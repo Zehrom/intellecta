@@ -1,0 +1,152 @@
+# Templates for the knowledge skill
+
+Starting points. Adapt field names to what the base's `.kb.yml` defines. Everything defaults to `en-US` (or the language set in `.kb.yml`).
+
+## .kb.yml
+
+```yaml
+# Configuration for this knowledge base
+name: knowledge             # root folder name
+language: en-US
+index: README.md
+structure: numbered-thematic  # numbered-thematic | thematic | flat
+role: official              # single | official | personal
+legacy_archive: _archive/
+html_artifacts: false
+temperatura_padrao: fria    # default temperature for new entries
+max_quentes: 5              # recommended hot-entry limit per base
+# Optional — only when parallel bases exist
+routing:
+  promotes_to: ../docs-official
+  rule: "drafts and strategy stay here; consolidated reference goes to the official base"
+```
+
+## Index (README.md of the base)
+
+```markdown
+# Knowledge Base: <name>
+
+Updated: <YYYY-MM-DD> · Scope: <project/study/product/topic> · Role: <official/personal/single>
+
+## Fundamentals (read in order)
+
+1. [Title](01-file.md)
+2. [Title](02-file.md)
+
+## Theme map
+
+| Folder | Description | Entry points |
+| --- | --- | --- |
+| `flows/` | <summary> | [item](flows/item.md) |
+
+## Recent items
+
+| Date | Type | Item | Source |
+| --- | --- | --- | --- |
+| <YYYY-MM-DD> | decision/source/insight | [title](path.md) | <reference> |
+
+## Open questions
+
+| Question | Status | Next step |
+| --- | --- | --- |
+| <question> | To validate | <action> |
+```
+
+## Knowledge entry
+
+```markdown
+---
+id: stable-kebab-case-id            # unique in the base; key in the wiki and rag-index
+title: Entry title
+type: <concept/decision/procedure/insight/source/question>
+collection: <Concepts/Decisions/...> # inferred from parent folder if omitted
+status: <approved | to validate | obsolete>
+updated: <YYYY-MM-DD>
+owner: <name or team>               # optional
+tags: [<tag>, <tag>]
+favorite: false                     # true = selected by default when the wiki opens
+temperatura: fria                   # quente = loaded every session | fria = on demand
+---
+
+# <title>
+
+## Summary
+<main idea in a few lines>
+
+## Details
+- <fact, rule, pattern, or explanation>
+
+## Implications
+- <how this changes decisions, work, or next steps>
+
+## Related
+- [<related entry>](path.md)
+```
+
+## Decision
+
+```markdown
+# Decision: <title>
+
+Date: <YYYY-MM-DD> · Status: <proposed | approved | reverted | superseded> · Source: <reference>
+
+## Context
+<situation that led to the decision>
+
+## Decision
+<what was decided>
+
+## Alternatives considered
+- <alternative>: <why accepted/rejected>
+
+## Consequences
+- <effect, risk, tradeoff, or dependency>
+```
+
+## Source
+
+```markdown
+# Source: <title>
+
+Type: <document/link/conversation/meeting/code> · Location: <path/URL> · Accessed: <YYYY-MM-DD> · Reliability: <high/medium/low>
+
+## Relevance
+<why it matters to the base>
+
+## Extracted points
+- <point>
+
+## Limitations
+- <gap, uncertainty, or bias>
+```
+
+## Open question
+
+```markdown
+# Open question: <question>
+
+Created: <YYYY-MM-DD> · Status: <open | to validate | resolved> · Source: <reference>
+
+## Why it matters
+<impact>
+
+## What we already know
+- <known fact>
+
+## Next step
+<how to resolve/validate>
+```
+
+## Next action
+
+```markdown
+# Action: <verb + object>
+
+Status: <pending | in progress | done | blocked> · Owner: <name> · Due: <date or none> · Source: <reference>
+
+## Expected result
+<completion criterion>
+
+## Dependencies
+- <dependency>
+```

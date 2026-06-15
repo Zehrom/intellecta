@@ -1,146 +1,146 @@
 ---
 name: knowledge
-description: Cria, adota, consulta e mantem bases de conhecimento locais Markdown-first, configuraveis por projeto via .kb.yml. Substitui RAG localmente lendo o indice e indo direto na entrada certa, minimizando tokens. Use quando o usuario pedir base de conhecimento, knowledge base, KB, BdC, wiki/documentacao viva, registrar/consultar conhecimento de um projeto, consolidar fontes, decisoes, aprendizados, perguntas abertas, procedimentos, ou organizar conhecimento adquirido em arquivos Markdown pesquisaveis.
+description: Creates, adopts, queries, and maintains local Markdown-first knowledge bases, configurable per project via .kb.yml. Replaces RAG locally by reading the index and opening only the relevant entry, minimizing tokens. Use when the user asks for a knowledge base, KB, wiki, living documentation, to record/query project knowledge, consolidate sources, decisions, learnings, open questions, procedures, or organize acquired knowledge into searchable Markdown files.
 ---
 
-# Knowledge — Base de Conhecimento local
+# Knowledge — Local Knowledge Base
 
-## Objetivo
+## Purpose
 
-Transformar conhecimento adquirido em arquivos Markdown estruturados, rastreaveis e faceis de buscar localmente — sem servico de RAG. A base e a fonte da verdade; o agente le um indice leve e abre apenas a entrada relevante, minimizando leitura e gasto de token.
+Turn acquired knowledge into structured, traceable, locally searchable Markdown files — without a RAG service. The base is the source of truth; the agent reads a lightweight index and opens only the relevant entry, minimizing reads and token spend.
 
-Esta skill e **generica e configuravel**: nao impoe uma estrutura unica. Cada base define suas proprias convencoes uma vez, no arquivo `.kb.yml`, e a skill respeita dali em diante.
+This skill is **generic and configurable**: it does not impose a single structure. Each base defines its own conventions once in `.kb.yml`, and the skill respects them from that point on.
 
-## Principio central: a base manda
+## Core principle: the base is in charge
 
-Antes de aplicar qualquer convencao deste documento, **procure e leia o `.kb.yml` na raiz da base**. O que estiver la vence os defaults daqui. Os defaults abaixo so valem quando uma base nova esta sendo criada e o usuario nao especificou nada.
+Before applying any convention from this document, **find and read the `.kb.yml` at the root of the base**. Whatever is there overrides the defaults here. The defaults below only apply when a new base is being created and the user has not specified anything.
 
-## Deteccao e configuracao (sempre primeiro)
+## Detection and configuration (always first)
 
-1. Identifique a pasta da base alvo. Procure, na ordem: `.kb.yml` na raiz de uma pasta de conhecimento do projeto; pastas com nome `BaseDeConhecimento/`, `knowledge/`, `kb/`, `docs-md/`; ou o que o usuario apontar.
-2. **Se existir `.kb.yml`**: leia-o e siga as convencoes dele (nome, idioma, estrutura, indice, papel, roteamento). Nao reorganize a base para outro padrao sem pedido explicito.
-3. **Se NAO existir** mas houver uma base montada (ex.: `BaseDeConhecimento/` com README): trate como base existente, infira as convencoes a partir do que ja esta la e ofereca gravar um `.kb.yml` para fixa-las.
-4. **Se for criar uma base nova**: pergunte (ou confirme defaults) e grave o `.kb.yml`. Decisoes a tomar na criacao:
-   - **nome** da pasta raiz (ex.: `BaseDeConhecimento`, `knowledge`, `kb`)
-   - **idioma** (default `pt-BR`)
-   - **indice**: arquivo porta-de-entrada (default `README.md`)
-   - **estrutura**: `numerada-tematica` | `tematica` | `plana`
-   - **papel**: `unica` | `oficial` | `pessoal` (para projetos com mais de uma base)
-   - **roteamento** (opcional): para onde conteudo amadurecido deve ser promovido
+1. Identify the target base folder. Look in order for: `.kb.yml` at the root of a knowledge folder in the project; folders named `BaseDeConhecimento/`, `knowledge/`, `kb/`, `docs-md/`; or whatever the user points to.
+2. **If `.kb.yml` exists**: read it and follow its conventions (name, language, structure, index, role, routing). Do not reorganize the base to a different pattern unless explicitly asked.
+3. **If it does NOT exist** but a base is already in place (e.g. a `knowledge/` folder with a README): treat it as an existing base, infer conventions from what is already there, and offer to write a `.kb.yml` to lock them in.
+4. **If creating a new base**: ask (or confirm defaults) and write the `.kb.yml`. Decisions to make at creation time:
+   - **name** of the root folder (e.g. `knowledge`, `kb`, `docs`)
+   - **language** (default `en-US`)
+   - **index**: entry-point file (default `README.md`)
+   - **structure**: `numbered-thematic` | `thematic` | `flat`
+   - **role**: `single` | `official` | `personal` (for projects with more than one base)
+   - **routing** (optional): where mature content should be promoted to
 
-### `.kb.yml` — formato
+### `.kb.yml` — format
 
 ```yaml
-# Configuracao desta base de conhecimento
-nome: BaseDeConhecimento      # nome da pasta raiz da base
-idioma: pt-BR                 # idioma da documentacao
-indice: README.md             # arquivo de indice / porta de entrada
-estrutura: numerada-tematica  # numerada-tematica | tematica | plana
-papel: oficial                # unica | oficial | pessoal
-arquivo_legado: _arquivo/     # pasta para itens arquivados/desatualizados
-artefatos_html: false         # se true, gera wiki HTML derivada do Markdown
-# Opcional: regra de roteamento entre bases paralelas
-roteamento:
-  promove_para: ../Github/BaseDeConhecimento
-  regra: "ideias/estrategia ficam aqui; doc consolidada vai para a base oficial"
+# Configuration for this knowledge base
+name: knowledge             # root folder name
+language: en-US             # documentation language
+index: README.md            # index / entry-point file
+structure: numbered-thematic  # numbered-thematic | thematic | flat
+role: official              # single | official | personal
+legacy_archive: _archive/   # folder for archived / outdated items
+html_artifacts: false       # if true, generates a static HTML wiki
+# Optional: routing rule between parallel bases
+routing:
+  promotes_to: ../docs-official
+  rule: "drafts and strategy stay here; consolidated reference goes to the official base"
 ```
 
-## Estrutura (defaults, sobrepostos pelo .kb.yml)
+## Structure (defaults, overridden by .kb.yml)
 
-Para `estrutura: numerada-tematica` (default recomendado, espelha um projeto maduro):
+For `structure: numbered-thematic` (recommended default, mirrors a mature project):
 
-- `README.md` — indice: visao geral, mapa de temas, itens recentes, perguntas abertas.
-- `01-...md`, `02-...md` — fundamentos numerados, lidos em ordem.
-- subpastas tematicas (`fluxos/`, `arquitetura/`, `<frente>/`, ...) — cada uma com seu proprio `README.md` de indice quando crescer.
-- `_arquivo/` — documentos arquivados (desatualizados ou redundantes), mantidos so para historico.
+- `README.md` — index: overview, theme map, recent items, open questions.
+- `01-...md`, `02-...md` — numbered fundamentals, read in order.
+- Thematic subfolders (`flows/`, `architecture/`, `<domain>/`, ...) — each with its own `README.md` index when it grows.
+- `_archive/` — archived documents (outdated or redundant), kept for history only.
 
-Para `estrutura: plana`: poucos arquivos `.md` por tema + um `README.md` indice. Use em bases pequenas.
+For `structure: flat`: a few `.md` files per topic + one `README.md` index. Use in small bases.
 
-Markdown e a fonte da verdade. HTML, SVG, PDF, SQL e JSON podem coexistir como anexos, mas nao substituem a entrada Markdown que os explica.
+Markdown is the source of truth. HTML, SVG, PDF, SQL, and JSON may coexist as attachments, but they do not replace the Markdown entry that explains them.
 
-## Multiplas bases e roteamento
+## Multiple bases and routing
 
-Um projeto pode ter mais de uma base **de proposito** (ex.: uma pessoal/estrategica e uma oficial/compartilhavel). Nesse caso:
+A project may intentionally have more than one base (e.g. a personal/strategic one and an official/shared one). In that case:
 
-- Cada base tem seu proprio `.kb.yml` com `papel` distinto.
-- Nao force a fusao das bases. Mante-las separadas pode ser intencional.
-- Use `roteamento` para promover conteudo amadurecido de uma base para outra, registrando a versao consolidada no destino.
-- Ao gravar conhecimento novo, escolha a base pelo papel: raciocinio/estrategia/ideias em elaboracao na pessoal; referencia consolidada e compartilhavel na oficial.
+- Each base has its own `.kb.yml` with a distinct `role`.
+- Do not force a merge. Keeping them separate may be intentional.
+- Use `routing` to promote mature content from one base to another, recording the consolidated version at the destination.
+- When writing new knowledge, choose the base by role: reasoning / strategy / ideas in progress go in the personal base; consolidated, shareable reference goes in the official base.
 
-## Fluxo de captura (gravar conhecimento)
+## Capture flow (recording knowledge)
 
-Sempre que uma sessao produzir conhecimento reutilizavel (decisao, descoberta, procedimento, conceito, fonte), grave na base do projeto:
+Whenever a session produces reusable knowledge (decision, discovery, procedure, concept, source), record it in the project base:
 
-1. Decida a base (papel) e a subpasta tematica.
-2. Crie uma entrada **atomica**: um assunto por arquivo, nome em kebab-case por assunto.
-3. Extraia o que e reutilizavel — nao transcreva a conversa inteira.
-4. Inclua frontmatter adequado ao uso da base:
-   - **Com `artefatos_html: true`** (wiki HTML gerada): `id` (kebab-case estavel e unico), `title`, `type`, `collection`, `status`, `updated`, `owner`, `tags`, `favorite`.
-   - **Sem HTML**: frontmatter minimo `title`, `type`, `status`, `updated`, `tags`.
-5. Marque incertezas com `A validar`. Aponte a origem (conversa, arquivo, link, codigo).
-6. Atualize o `README.md` indice da base/subpasta (linha em "itens recentes" e/ou no mapa de temas).
-7. Converta datas relativas em absolutas (AAAA-MM-DD).
+1. Decide the base (role) and the thematic subfolder.
+2. Create an **atomic entry**: one topic per file, name in kebab-case by subject.
+3. Extract what is reusable — do not transcribe the whole conversation.
+4. Include frontmatter appropriate to the base's use:
+   - **With `html_artifacts: true`** (HTML wiki generated): `id` (stable kebab-case, unique in the base), `title`, `type`, `collection`, `status`, `updated`, `owner`, `tags`, `favorite`, `temperatura`.
+   - **Without HTML**: minimal frontmatter — `title`, `type`, `status`, `updated`, `tags`.
+5. Mark uncertainties as `to validate`. Point to the origin (conversation, file, link, code).
+6. Update the `README.md` index of the base/subfolder (line in "recent items" and/or theme map).
+7. Convert relative dates to absolute ones (YYYY-MM-DD).
 
-Quando uma escolha relevante surgir na conversa, crie uma entrada de **decisao**. Quando uma duvida importante surgir, crie uma **pergunta aberta**.
+When a relevant choice comes up in a conversation, create a **decision** entry. When an important question arises, create an **open question** entry.
 
-## Fluxo de consulta (substituir RAG, economizar token)
+## Query flow (replacing RAG, saving tokens)
 
-As entradas tem duas temperaturas:
-- **Quente** (`temperatura: quente`): entram no contexto a cada sessao. Use para arquitetura, convencoes ativas, decisoes em vigor. Limite recomendado: 5 por base.
-- **Fria** (default): carregadas sob demanda, quando o indice apontar para elas.
+Entries have two temperature levels:
+- **Hot** (`temperatura: quente`): loaded into context every session. Use for architecture, active conventions, live decisions. Recommended limit: 5 per base.
+- **Cold** (default): loaded on demand, when the index points to them.
 
-Ao responder usando a base, va do leve para o pesado:
+When answering using the base, go from light to heavy:
 
-1. Leia o `README.md` indice da base (mapa + itens recentes).
-2. Carregue **todas** as entradas com `temperatura: quente` — sao o contexto permanente da sessao.
-3. Use o mapa do indice para localizar entradas frias candidatas.
-4. Abra **apenas** as entradas frias relevantes — nao varra a base inteira.
-5. So entao, se necessario, desca para anexos (HTML/SQL/JSON) ou para o codigo.
-6. Distinga resposta confirmada, inferencia e lacuna. Em conflito, prefira a entrada mais recente/autoritativa e mencione o conflito.
-7. Se a pergunta revelar conhecimento novo, obsoleto ou ausente, sugira (ou faca) a atualizacao da base.
+1. Read the base's `README.md` index (map + recent items).
+2. Load **all** entries with `temperatura: quente` — they are the permanent session context.
+3. Use the index map to locate candidate cold entries.
+4. Open **only** the relevant cold entries — do not scan the whole base.
+5. Only then, if necessary, descend into attachments (HTML / SQL / JSON) or into code.
+6. Distinguish confirmed answers, inferences, and gaps. On conflict, prefer the more recent or authoritative entry and flag the conflict.
+7. If the question reveals new, obsolete, or missing knowledge, suggest (or make) the update.
 
-Essa ordem — indice -> quentes -> fria candidata -> anexo -> codigo — e o que substitui o RAG com gasto minimo de token.
+This order — index → hot entries → one cold entry → attachment → code — is what replaces RAG with minimal token spend.
 
-## Artefatos HTML (wiki navegavel e pesquisavel)
+## HTML artifacts (navigable, searchable wiki)
 
-Opcional, ligado por `artefatos_html: true` no `.kb.yml`. Gera uma wiki estatica em `<base>/docs/` que abre direto no navegador (inclusive via `file://`, sem servidor) com busca por titulo, tag e conteudo.
+Optional, enabled by `html_artifacts: true` in `.kb.yml`. Generates a static wiki under `<base>/docs/` that opens directly in the browser (including via `file://`, no server) with search by title, tag, and content.
 
-- Gerar/atualizar: `python <skill>/assets/build-wiki.py <caminho-da-base>`. O script le o `.kb.yml`, varre os `.md` (ignora `docs/`, `scripts/`, `.git`, `node_modules`, `assets`) e escreve `docs/index.html`, `docs/app.js`, `docs/styles.css`, `docs/data/search-index.js` e `docs/data/rag-index.jsonl`.
-- O `search-index.js` exporta `window.KNOWLEDGE_INDEX` (entradas com blocos, backlinks e temperatura) e `window.KB_STATS`. Carregado via `<script>` — funciona em `file://` sem CORS.
-- O `rag-index.jsonl` exporta uma linha JSON por entrada com texto achatado, pronto para ingestao em Chroma, Pinecone ou qualquer embedding pipeline.
-- A wiki tem sidebar com filtros dinamicos por `type`, indicador visual de entradas quentes, hero com stats, blocos (texto/tabela/lista) e painel "Citado por" com backlinks automaticos.
-- `docs/` e **artefato derivado**: nunca editar a mao; editar os `.md` e regerar. Regerar sempre que algum `.md` da base mudar.
-- Markdown segue sendo a fonte da verdade e o caminho primario de consulta do agente (indice -> entrada). A wiki HTML e para consumo humano no navegador.
+- Generate / update: `python <skill>/assets/build-wiki.py <path-to-base>`. The script reads `.kb.yml`, scans `.md` files (ignores `docs/`, `scripts/`, `.git`, `node_modules`, `assets`), and writes `docs/index.html`, `docs/app.js`, `docs/styles.css`, `docs/data/search-index.js`, and `docs/data/rag-index.jsonl`.
+- `search-index.js` exports `window.KNOWLEDGE_INDEX` (entries with blocks, backlinks, and temperature) and `window.KB_STATS`. Loaded via `<script>` — works under `file://` without CORS issues.
+- `rag-index.jsonl` exports one JSON line per entry with flattened text, ready for ingestion into Chroma, Pinecone, or any embedding pipeline.
+- The wiki has: sidebar with dynamic type filters and collapsible explorer tree grouped by collection; full-text search with accent normalization and inline highlight; dark mode toggle; hero with base stats; content blocks (text / table / list); "Cited by" panel with automatic backlinks; force-directed graph of backlinks with draggable nodes and directional edges.
+- `docs/` is a **derived artifact**: never edit by hand. Edit the `.md` files and regenerate. Regenerate whenever any `.md` in the base changes.
+- Markdown remains the source of truth and the primary retrieval path for the agent (index → entry). The HTML wiki is for human consumption in the browser.
 
-## Manutencao
+## Maintenance
 
-- Atualize o `README.md` indice ao criar, renomear ou remover entradas.
-- Nao sobrescreva decisoes antigas sem manter historico minimo; marque como `substituida` e aponte a sucessora.
-- Mescle duplicatas que tenham o mesmo assunto e a mesma conclusao.
-- Mova para `_arquivo/` o que ficou obsoleto, em vez de apagar, quando houver valor historico.
-- Promova perguntas abertas para decisoes/procedimentos quando resolvidas.
-- Ao terminar, verifique `git status` da base e sugira commit com mensagem clara.
+- Update the `README.md` index when creating, renaming, or removing entries.
+- Do not overwrite old decisions without keeping minimal history; mark them as `superseded` and point to the successor.
+- Merge duplicates that cover the same topic and reach the same conclusion.
+- Move to `_archive/` what has become obsolete rather than deleting it, when there is historical value.
+- Promote open questions to decisions or procedures when resolved.
+- When done, check `git status` of the base and suggest a commit with a clear message.
 
-## Linting periodico
+## Periodic linting
 
-Execute uma passada de linting ao iniciar um ciclo de trabalho novo ou quando a base crescer acima de 10 entradas:
+Run a linting pass when starting a new work cycle or when the base grows beyond 10 entries:
 
-1. **Status desatualizado**: entradas `a validar` que ja podem ser aprovadas ou descartadas; decisoes `substituida` ainda marcadas como `aprovada`.
-2. **Perguntas resolvidas**: perguntas abertas respondidas implicitamente por entradas mais recentes — promover para decisao ou procedimento.
-3. **Temperatura errada**: entradas muito consultadas que deveriam ser `quente`; entradas `quente` raramente acessadas que podem virar `fria`.
-4. **Lacunas**: temas mencionados em multiplas entradas mas sem entrada propria — criar rascunho com `status: a validar`.
-5. **Duplicatas**: entradas com mesmo assunto e mesma conclusao — mesclar.
-6. Atualize o `README.md` indice apos o linting.
-7. Verifique `git status` e commit: `chore(kb): linting pass AAAA-MM-DD`.
+1. **Stale status**: `to validate` entries that can now be approved or discarded; `superseded` decisions still marked as `approved`.
+2. **Resolved questions**: open questions implicitly answered by more recent entries — promote to decision or procedure.
+3. **Wrong temperature**: frequently consulted entries that should be `hot`; `hot` entries rarely accessed that can go `cold`.
+4. **Gaps**: topics mentioned in multiple entries but without a dedicated entry — create a draft with `status: to validate`.
+5. **Duplicates**: entries covering the same topic with the same conclusion — merge them.
+6. Update the `README.md` index after linting.
+7. Check `git status` and commit: `chore(kb): linting pass YYYY-MM-DD`.
 
-## Qualidade de uma entrada
+## Entry quality checklist
 
-- **Atomica**: um assunto especifico.
-- **Reutilizavel**: ajuda perguntas futuras, nao so a sessao atual.
-- **Rastreavel**: aponta origem/contexto.
-- **Atualizavel**: deixa claro o que mudou e quando.
-- **Acionavel**: mostra implicacoes, decisoes ou proximos passos quando existirem.
+- **Atomic**: one specific topic.
+- **Reusable**: helps future questions, not just the current session.
+- **Traceable**: points to origin/context.
+- **Updatable**: makes clear what changed and when.
+- **Actionable**: shows implications, decisions, or next steps when they exist.
 
-## Modelos
+## Templates
 
-Leia `references/modelos.md` para os formatos de `.kb.yml`, indice (README), entrada de conhecimento, decisao, fonte, pergunta aberta e proxima acao.
+Read `references/models.md` for the formats of `.kb.yml`, index (README), knowledge entry, decision, source, open question, and next action.
