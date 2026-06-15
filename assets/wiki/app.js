@@ -123,11 +123,8 @@ function highlight(text, term) {
   return text.replace(new RegExp(`(${esc})`, "gi"), "<mark>$1</mark>");
 }
 function entryText(e) {
-  const blockText = (e.blocks || []).map(b => {
-    const t = b.table ? [...b.table.headers, ...b.table.rows.flat()].join(" ") : "";
-    return [b.title, b.text, t].filter(Boolean).join(" ");
-  }).join(" ");
-  return normalize([e.title, e.type, e.collection, e.summary, blockText, ...(e.tags || [])].join(" "));
+  // searchText (achatado no build) ja inclui titulo, sintese, corpo e tags.
+  return normalize([e.type, e.collection, e.searchText || e.title].join(" "));
 }
 
 // ── Filtro e ordenação ────────────────────────────────────────────────────────
@@ -249,9 +246,29 @@ function tagClass(e) {
   return "info";
 }
 
-function renderArticle() {
+// Carregamento sob demanda do corpo (sharding). Chunk e .js (nao fetch) -> file:// ok.
+const __bodyCache = (window.__KB_BODY = window.__KB_BODY || {});
+function bodySlug(id) { return String(id).replace(/[^A-Za-z0-9._-]/g, "_"); }
+function loadBody(id) {
+  if (__bodyCache[id]) return Promise.resolve(__bodyCache[id]);
+  return new Promise(resolve => {
+    const s = document.createElement("script");
+    s.src = `data/entries/${bodySlug(id)}.js`;
+    s.onload  = () => resolve(__bodyCache[id] || []);
+    s.onerror = () => resolve([]);
+    document.head.appendChild(s);
+  });
+}
+
+async function renderArticle() {
   const entry = entries.find(e => e.id === currentId);
   if (!entry) return;
+  if (!entry.blocks) {
+    article.innerHTML = `<div style="padding:24px;color:var(--muted)">Carregando…</div>`;
+    const body = await loadBody(entry.id);
+    if (entry.id !== currentId) return;  // currentId mudou durante o load
+    entry.blocks = body;
+  }
   const term = searchInput.value.trim();
 
   const hotBadge  = entry.temperatura === "quente" ? `<span class="tag hot">Quente</span>` : "";

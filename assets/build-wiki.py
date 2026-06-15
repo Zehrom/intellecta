@@ -40,6 +40,11 @@ KEY_ALIASES = {
     "default_temperature": "temperatura_padrao",
     "max_hot": "max_quentes",
 }
+
+
+def entry_slug(entry_id: str) -> str:
+    """Nome de arquivo seguro para o chunk de uma entrada (espelha bodySlug() no app.js)."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(entry_id))
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
 # ── Theme palettes ────────────────────────────────────────────────────────────
@@ -402,8 +407,27 @@ def main() -> None:
     resolve_backlinks(entries, root)
     stats = compute_stats(entries, cfg)
 
-    # search-index.js — para a wiki HTML
-    payload = json.dumps(entries, ensure_ascii=False, indent=2)
+    # Sharding: indice leve (metadados + searchText achatado, SEM blocks pesados)
+    # carregado upfront; conteudo (blocks) por entrada em chunks .js sob demanda.
+    entries_dir = docs / "data" / "entries"
+    entries_dir.mkdir(parents=True, exist_ok=True)
+    for old in entries_dir.glob("*.js"):
+        old.unlink()  # remove chunks de entradas renomeadas/removidas
+
+    slim = []
+    for entry in entries:
+        meta = {k: v for k, v in entry.items() if k != "blocks"}
+        meta["searchText"] = entry_flat_text(entry)
+        slim.append(meta)
+        chunk = json.dumps(entry.get("blocks", []), ensure_ascii=False)
+        eid = json.dumps(entry["id"], ensure_ascii=False)
+        (entries_dir / (entry_slug(entry["id"]) + ".js")).write_text(
+            f"window.__KB_BODY=window.__KB_BODY||{{}};window.__KB_BODY[{eid}]={chunk};\n",
+            encoding="utf-8",
+        )
+
+    # search-index.js — indice leve para a wiki HTML
+    payload = json.dumps(slim, ensure_ascii=False, indent=2)
     stats_payload = json.dumps(stats, ensure_ascii=False)
     (docs / "data" / "search-index.js").write_text(
         f"window.KNOWLEDGE_INDEX = {payload};\nwindow.KB_STATS = {stats_payload};\n",
