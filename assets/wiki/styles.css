@@ -441,6 +441,17 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 .tag.hot { background: #fff0e6; color: #c04a1a; }
 
+.gap-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #c9a227;
+  vertical-align: middle;
+}
+[data-theme="dark"] .gap-dot { background: #f5c060; }
+
 /* ── Citado por ──────────────────────────────────────────────────────────── */
 
 .cited-by  { border-color: var(--surface-2); background: var(--surface-2); }

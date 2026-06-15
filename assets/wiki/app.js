@@ -151,8 +151,9 @@ function filtered() {
 
 function entryButton(e, term) {
   const hotDot = e.temperatura === "quente" ? '<span class="hot-dot" title="Entrada quente"></span>' : "";
+  const gapDot = e.gap ? '<span class="gap-dot" title="Lacuna — a investigar"></span>' : "";
   return `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
-    <strong>${highlight(escapeHtml(e.title), term)}${hotDot}</strong>
+    <strong>${highlight(escapeHtml(e.title), term)}${hotDot}${gapDot}</strong>
     <span>${escapeHtml(e.updated || "")}</span>
   </button>`;
 }
@@ -255,6 +256,9 @@ function renderArticle() {
 
   const hotBadge  = entry.temperatura === "quente" ? `<span class="tag hot">Quente</span>` : "";
   const statusTag = entry.status ? `<span class="tag ${tagClass(entry)}">${escapeHtml(entry.status)}</span>` : "";
+  const lowConf   = ["baixa", "low"].includes((entry.confidence || "").toLowerCase());
+  const confBadge = lowConf ? `<span class="tag warn" title="Confiança baixa">⚠ confiança baixa</span>` : "";
+  const gapBadge  = entry.gap ? `<span class="tag warn" title="Lacuna — a investigar">lacuna</span>` : "";
   const ownerTag  = entry.owner  ? `<span class="tag">${escapeHtml(entry.owner)}</span>`  : "";
   const entryTags = (entry.tags || []).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("");
 
@@ -275,7 +279,7 @@ function renderArticle() {
         <h2>${highlight(escapeHtml(entry.title), term)}</h2>
         <div class="meta">
           <span class="tag info">${escapeHtml(entry.type || "")}</span>
-          ${hotBadge}${statusTag}
+          ${hotBadge}${statusTag}${confBadge}${gapBadge}
           <span class="tag">Atualizado em ${escapeHtml(entry.updated || "")}</span>
           ${ownerTag}
         </div>
