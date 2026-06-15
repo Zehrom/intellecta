@@ -390,12 +390,15 @@ const TYPE_COLORS = {
   entrada:      "#627069",
 };
 
-let graphNodes  = [];
-let graphEdges  = [];
-let graphAnimId = null;
-let dragging    = null;
-let hoveredNode = null;
-let settled     = 0;
+let graphNodes     = [];
+let graphEdges     = [];
+let graphAnimId    = null;
+let dragging       = null;
+let hoveredNode    = null;
+let settled        = 0;
+let graphTransform = { x: 0, y: 0, scale: 1 };
+let isPanning      = false;
+let panStart       = { x: 0, y: 0, tx: 0, ty: 0 };
 
 function initGraph() {
   const canvas    = document.getElementById("graph-canvas");
@@ -410,8 +413,8 @@ function initGraph() {
     title:      e.title,
     type:       (e.type || "").toLowerCase(),
     temperatura: e.temperatura,
-    x:  cx + (Math.random() - 0.5) * 280,
-    y:  cy + (Math.random() - 0.5) * 280,
+    x:  (Math.random() - 0.5) * 280,
+    y:  (Math.random() - 0.5) * 280,
     vx: 0, vy: 0,
     r:  e.temperatura === "quente" ? 11 : 8,
   }));
@@ -428,10 +431,15 @@ function initGraph() {
   settled = 0;
   renderGraphLegend();
 
-  canvas.onmousemove = onGraphMove;
-  canvas.onmousedown = onGraphDown;
-  canvas.onmouseup   = () => { dragging = null; };
-  canvas.onclick     = onGraphClick;
+  graphTransform = { x: canvas.width / 2, y: canvas.height / 2, scale: 1 };
+
+  canvas.onmousemove  = onGraphMove;
+  canvas.onmousedown  = onGraphDown;
+  canvas.onmouseup    = onGraphUp;
+  canvas.onclick      = onGraphClick;
+  canvas.ondblclick   = onGraphDblClick;
+  canvas.onwheel      = onGraphWheel;
+  canvas.style.cursor = "default";
 
   if (graphAnimId) cancelAnimationFrame(graphAnimId);
 
@@ -446,10 +454,6 @@ function initGraph() {
 }
 
 function tick() {
-  const canvas = document.getElementById("graph-canvas");
-  const cx = canvas.width / 2, cy = canvas.height / 2;
-  const W  = canvas.width, H = canvas.height;
-
   for (let i = 0; i < graphNodes.length; i++) {
     for (let j = i + 1; j < graphNodes.length; j++) {
       const a = graphNodes[i], b = graphNodes[j];
@@ -473,12 +477,10 @@ function tick() {
 
   graphNodes.forEach(n => {
     if (n === dragging) return;
-    n.vx += (cx - n.x) * 0.015;
-    n.vy += (cy - n.y) * 0.015;
+    n.vx += -n.x * 0.015;  // gravidade em direção a (0,0)
+    n.vy += -n.y * 0.015;
     n.vx *= 0.82; n.vy *= 0.82;
-    n.x += n.vx;  n.y += n.vy;
-    n.x = Math.max(n.r + 4, Math.min(W - n.r - 4, n.x));
-    n.y = Math.max(n.r + 4, Math.min(H - n.r - 4, n.y));
+    n.x  += n.vx; n.y  += n.vy;
   });
 }
 
@@ -489,6 +491,10 @@ function drawGraph() {
   const dark = document.documentElement.dataset.theme === "dark";
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.translate(graphTransform.x, graphTransform.y);
+  ctx.scale(graphTransform.scale, graphTransform.scale);
 
   // Arestas com seta
   graphEdges.forEach(({ s, t }) => {
@@ -547,6 +553,17 @@ function drawGraph() {
       ctx.fillText(label, n.x, n.y - n.r - 8);
     }
   });
+
+  ctx.restore();
+
+  // Indicador de zoom (fora do transform — em screen space)
+  if (Math.abs(graphTransform.scale - 1) > 0.05) {
+    const pct = Math.round(graphTransform.scale * 100) + "%";
+    ctx.font = "11px Inter, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillStyle = dark ? "rgba(255,255,255,0.35)" : "rgba(22,32,28,0.3)";
+    ctx.fillText(pct, canvas.width - 14, canvas.height - 14);
+  }
 }
 
 function renderGraphLegend() {
@@ -556,24 +573,62 @@ function renderGraphLegend() {
     .join("");
 }
 
-function graphPos(e) {
+function screenPos(e) {
   const rect = e.target.getBoundingClientRect();
-  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  return { sx: e.clientX - rect.left, sy: e.clientY - rect.top };
 }
-function nodeAt(x, y) {
-  return graphNodes.find(n => (n.x - x) ** 2 + (n.y - y) ** 2 <= (n.r + 5) ** 2);
+function toWorld(sx, sy) {
+  return {
+    x: (sx - graphTransform.x) / graphTransform.scale,
+    y: (sy - graphTransform.y) / graphTransform.scale,
+  };
+}
+function nodeAt(sx, sy) {
+  const { x, y } = toWorld(sx, sy);
+  return graphNodes.find(n => (n.x - x) ** 2 + (n.y - y) ** 2 <= ((n.r + 5) / graphTransform.scale) ** 2);
+}
+function onGraphWheel(e) {
+  e.preventDefault();
+  const { sx, sy } = screenPos(e);
+  const factor = e.deltaY < 0 ? 1.15 : 0.87;
+  const newScale = Math.max(0.15, Math.min(6, graphTransform.scale * factor));
+  graphTransform.x = sx - (sx - graphTransform.x) * (newScale / graphTransform.scale);
+  graphTransform.y = sy - (sy - graphTransform.y) * (newScale / graphTransform.scale);
+  graphTransform.scale = newScale;
 }
 function onGraphMove(e) {
-  const { x, y } = graphPos(e);
-  if (dragging) { dragging.x = x; dragging.y = y; dragging.vx = 0; dragging.vy = 0; }
-  hoveredNode = nodeAt(x, y);
-  e.target.style.cursor = hoveredNode ? "pointer" : "default";
+  const { sx, sy } = screenPos(e);
+  if (isPanning) {
+    graphTransform.x = panStart.tx + (sx - panStart.x);
+    graphTransform.y = panStart.ty + (sy - panStart.y);
+    e.target.style.cursor = "grabbing";
+    return;
+  }
+  if (dragging) {
+    const w = toWorld(sx, sy);
+    dragging.x = w.x; dragging.y = w.y; dragging.vx = 0; dragging.vy = 0;
+  }
+  hoveredNode = nodeAt(sx, sy);
+  e.target.style.cursor = hoveredNode ? "pointer" : dragging ? "grabbing" : "default";
 }
-function onGraphDown(e) { dragging = nodeAt(...Object.values(graphPos(e))) || null; }
+function onGraphDown(e) {
+  const { sx, sy } = screenPos(e);
+  const node = nodeAt(sx, sy);
+  if (node) { dragging = node; }
+  else { isPanning = true; panStart = { x: sx, y: sy, tx: graphTransform.x, ty: graphTransform.y }; }
+}
+function onGraphUp(e) {
+  dragging = null; isPanning = false;
+  e.target.style.cursor = "default";
+}
 function onGraphClick(e) {
-  const { x, y } = graphPos(e);
-  const node = nodeAt(x, y);
+  if (isPanning) return;
+  const { sx, sy } = screenPos(e);
+  const node = nodeAt(sx, sy);
   if (node) { currentId = node.id; setView("list"); }
+}
+function onGraphDblClick(e) {
+  graphTransform = { x: 0, y: 0, scale: 1 };
 }
 
 // ── Eventos globais ───────────────────────────────────────────────────────────
