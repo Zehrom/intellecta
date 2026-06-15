@@ -136,9 +136,9 @@ function entryButton(e, term) {
   </button>`;
 }
 
-function treeGroup(label, items, term, indent) {
+function treeGroup(label, items, term, indent, modulePrefix) {
   const hasActive = items.some(e => e.id === currentId);
-  const key       = "kb-tree-" + normalize(label);
+  const key       = "kb-tree-" + (modulePrefix ? normalize(modulePrefix) + "-" : "") + normalize(label);
   const isOpen    = hasActive || localStorage.getItem(key) !== "closed";
   const cls       = indent ? "tree-group tree-group--nested" : "tree-group";
   return `<details class="${cls}" ${isOpen ? "open" : ""} data-col-key="${key}">
@@ -184,14 +184,14 @@ function renderResults() {
     const isFlat = mod === "" || (colKeys.length === 1 && colKeys[0] === mod);
 
     if (isFlat) {
-      return colKeys.map(col => treeGroup(col, colMap[col], term, false)).join("");
+      return colKeys.map(col => treeGroup(col, colMap[col], term, false, "")).join("");
     }
 
     // Nested: módulo com múltiplas collections ou collection diferente do módulo
     const hasActive = Object.values(colMap).flat().some(e => e.id === currentId);
     const modKey    = "kb-tree-mod-" + normalize(mod);
     const isOpen    = hasActive || localStorage.getItem(modKey) !== "closed";
-    const inner     = colKeys.map(col => treeGroup(col, colMap[col], term, true)).join("");
+    const inner     = colKeys.map(col => treeGroup(col, colMap[col], term, true, mod)).join("");
 
     return `<details class="tree-module" ${isOpen ? "open" : ""} data-mod-key="${modKey}">
       <summary class="tree-module-summary">
