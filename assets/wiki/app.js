@@ -1,128 +1,192 @@
-const entries = window.KNOWLEDGE_INDEX || [];
-const stats = window.KB_STATS || {};
+// ── Globals ───────────────────────────────────────────────────────────────────
+
+const entries   = window.KNOWLEDGE_INDEX || [];
+const kbStats   = window.KB_STATS || {};
 
 const searchInput = document.getElementById("search");
-const resultList = document.getElementById("results");
+const resultList  = document.getElementById("results");
 const resultCount = document.getElementById("result-count");
-const article = document.getElementById("article");
-const empty = document.getElementById("empty");
-const filtersEl = document.getElementById("filters");
-const statsEl = document.getElementById("stats");
+const article     = document.getElementById("article");
+const emptyEl     = document.getElementById("empty");
+const filtersEl   = document.getElementById("filters");
+const statsEl     = document.getElementById("stats");
 
 let currentType = "todos";
-let currentId = (entries.find((e) => e.favorite) || entries.find((e) => e.temperatura === "quente") || entries[0])?.id || "";
+let currentId   = (entries.find(e => e.favorite) || entries.find(e => e.temperatura === "quente") || entries[0])?.id || "";
+let currentView = "list";
 
-// ── Filtros dinâmicos ────────────────────────────────────────────────────────
+// ── Dark mode ─────────────────────────────────────────────────────────────────
 
-const types = ["todos", ...new Set(entries.map((e) => e.type).filter(Boolean))];
+const themeBtn = document.getElementById("theme-toggle");
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.textContent = theme === "dark" ? "◑" : "◐";
+  localStorage.setItem("kb-theme", theme);
+}
+
+applyTheme(localStorage.getItem("kb-theme") || "light");
+
+themeBtn.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  if (currentView === "graph") drawGraph();
+});
+
+// ── View tabs ─────────────────────────────────────────────────────────────────
+
+document.querySelectorAll(".view-tab").forEach(btn => {
+  btn.addEventListener("click", () => setView(btn.dataset.view));
+});
+
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll(".view-tab").forEach(t => {
+    t.classList.toggle("active", t.dataset.view === view);
+    t.setAttribute("aria-selected", t.dataset.view === view);
+  });
+
+  const graphEl = document.getElementById("graph-view");
+  if (view === "graph") {
+    graphEl.classList.add("visible");
+    article.style.display = "none";
+    emptyEl.style.display = "none";
+    initGraph();
+  } else {
+    graphEl.classList.remove("visible");
+    if (graphAnimId) { cancelAnimationFrame(graphAnimId); graphAnimId = null; }
+    article.style.display = "";
+    emptyEl.style.display = "";
+    renderResults();
+  }
+}
+
+// ── Filtros dinâmicos ─────────────────────────────────────────────────────────
+
+const types = ["todos", ...new Set(entries.map(e => e.type).filter(Boolean))];
 
 filtersEl.innerHTML = types
-  .map(
-    (t) =>
-      `<button class="filter ${t === "todos" ? "active" : ""}" type="button" data-type="${t}">${t === "todos" ? "Todos" : t}</button>`
-  )
+  .map(t => `<button class="filter ${t === "todos" ? "active" : ""}" type="button" data-type="${t}">${t === "todos" ? "Todos" : t}</button>`)
   .join("");
 
-filtersEl.querySelectorAll(".filter").forEach((btn) => {
+filtersEl.querySelectorAll(".filter").forEach(btn => {
   btn.addEventListener("click", () => {
-    filtersEl.querySelectorAll(".filter").forEach((b) => b.classList.remove("active"));
+    filtersEl.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     currentType = btn.dataset.type;
     renderResults();
   });
 });
 
-// ── Stats no hero ────────────────────────────────────────────────────────────
+// ── Stats no hero ─────────────────────────────────────────────────────────────
 
-if (statsEl && stats.total) {
+if (statsEl && kbStats.total) {
   statsEl.innerHTML = [
-    ["Entradas", stats.total],
-    ["Colecoes", stats.collections],
-    ["Quentes", stats.quentes ?? "—"],
-    ["Atualizada", stats.updated || "—"],
-  ]
-    .map(([label, val]) => `<div class="stat"><span>${label}</span><strong>${val}</strong></div>`)
-    .join("");
+    ["Entradas",   kbStats.total],
+    ["Colecoes",   kbStats.collections],
+    ["Quentes",    kbStats.quentes ?? "—"],
+    ["Atualizada", kbStats.updated || "—"],
+  ].map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`).join("");
 }
 
-// ── Utilitários ──────────────────────────────────────────────────────────────
+// ── Utilitários ───────────────────────────────────────────────────────────────
 
-function normalize(str) {
-  return String(str)
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+function normalize(s) {
+  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-
 function highlight(text, term) {
   if (!term.trim()) return text;
-  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return text.replace(new RegExp(`(${escaped})`, "gi"), "<mark>$1</mark>");
+  const esc = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(`(${esc})`, "gi"), "<mark>$1</mark>");
+}
+function entryText(e) {
+  const blockText = (e.blocks || []).map(b => {
+    const t = b.table ? [...b.table.headers, ...b.table.rows.flat()].join(" ") : "";
+    return [b.title, b.text, t].filter(Boolean).join(" ");
+  }).join(" ");
+  return normalize([e.title, e.type, e.collection, e.summary, blockText, ...(e.tags || [])].join(" "));
 }
 
-function entryText(entry) {
-  const blockText = (entry.blocks || [])
-    .map((b) => {
-      const tableText = b.table
-        ? [...b.table.headers, ...b.table.rows.flat()].join(" ")
-        : "";
-      return [b.title, b.text, tableText].filter(Boolean).join(" ");
-    })
-    .join(" ");
-  return normalize(
-    [entry.title, entry.type, entry.collection, entry.summary, blockText, ...(entry.tags || [])].join(" ")
-  );
-}
-
-// ── Filtro e ordenação ───────────────────────────────────────────────────────
+// ── Filtro e ordenação ────────────────────────────────────────────────────────
 
 function filtered() {
   const term = normalize(searchInput.value.trim());
   return entries
-    .filter((e) => {
-      const typeOk = currentType === "todos" || e.type === currentType;
+    .filter(e => {
+      const typeOk   = currentType === "todos" || e.type === currentType;
       const searchOk = !term || entryText(e).includes(term);
       return typeOk && searchOk;
     })
     .sort((a, b) => {
-      // Entradas quentes sobem ao topo
       if (a.temperatura === "quente" && b.temperatura !== "quente") return -1;
       if (b.temperatura === "quente" && a.temperatura !== "quente") return 1;
       return 0;
     });
 }
 
-// ── Lista de resultados ──────────────────────────────────────────────────────
+// ── Explorer tree (sidebar agrupada por collection) ───────────────────────────
 
 function renderResults() {
+  if (currentView === "graph") return;
+
   const matches = filtered();
   resultCount.textContent = `${matches.length} entrada${matches.length !== 1 ? "s" : ""}`;
-  empty.classList.toggle("visible", matches.length === 0);
-  article.classList.toggle("active", matches.length > 0);
 
-  if (!matches.find((e) => e.id === currentId) && matches[0]) {
+  if (!matches.find(e => e.id === currentId) && matches[0]) {
     currentId = matches[0].id;
   }
 
+  const showEmpty = matches.length === 0;
+  emptyEl.classList.toggle("visible", showEmpty);
+  article.classList.toggle("active", !showEmpty);
+
   const term = searchInput.value.trim();
-  resultList.innerHTML = matches
-    .map((e) => {
+
+  // Agrupa por collection mantendo ordem de aparição
+  const groups = {};
+  const order  = [];
+  matches.forEach(e => {
+    const col = e.collection || "Raiz";
+    if (!groups[col]) { groups[col] = []; order.push(col); }
+    groups[col].push(e);
+  });
+
+  resultList.innerHTML = order.map(col => {
+    const items     = groups[col];
+    const hasActive = items.some(e => e.id === currentId);
+    const colKey    = "kb-tree-" + normalize(col);
+    const saved     = localStorage.getItem(colKey);
+    const isOpen    = hasActive || saved !== "closed";
+
+    const buttons = items.map(e => {
       const hotDot = e.temperatura === "quente" ? '<span class="hot-dot" title="Entrada quente"></span>' : "";
       return `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
         <strong>${highlight(escapeHtml(e.title), term)}${hotDot}</strong>
-        <span>${escapeHtml(e.type || "")} · ${escapeHtml(e.updated || "")}</span>
+        <span>${escapeHtml(e.updated || "")}</span>
       </button>`;
-    })
-    .join("");
+    }).join("");
 
-  resultList.querySelectorAll(".result").forEach((btn) => {
+    return `<details class="tree-group" ${isOpen ? "open" : ""} data-col-key="${colKey}">
+      <summary class="tree-summary">
+        <span class="tree-chevron" aria-hidden="true"></span>
+        <span class="tree-label">${escapeHtml(col)}</span>
+        <span class="tree-count">${items.length}</span>
+      </summary>
+      <div class="tree-items">${buttons}</div>
+    </details>`;
+  }).join("");
+
+  // Persiste estado aberto/fechado por collection
+  resultList.querySelectorAll(".tree-group").forEach(det => {
+    det.addEventListener("toggle", () => {
+      localStorage.setItem(det.dataset.colKey, det.open ? "open" : "closed");
+    });
+  });
+
+  // Clique em entrada
+  resultList.querySelectorAll(".result").forEach(btn => {
     btn.addEventListener("click", () => {
       currentId = btn.dataset.id;
       renderResults();
@@ -133,51 +197,35 @@ function renderResults() {
   renderArticle();
 }
 
-// ── Artigo ───────────────────────────────────────────────────────────────────
+// ── Artigo ────────────────────────────────────────────────────────────────────
 
-function tagClass(entry) {
-  const s = (entry.status || "").toLowerCase();
+function tagClass(e) {
+  const s = (e.status || "").toLowerCase();
   if (s.includes("aprovado") || s.includes("confirmado")) return "good";
-  if (s.includes("validar") || s.includes("obsoleto")) return "warn";
+  if (s.includes("validar") || s.includes("obsoleto"))   return "warn";
   return "info";
 }
 
 function renderArticle() {
-  const entry = entries.find((e) => e.id === currentId);
+  const entry = entries.find(e => e.id === currentId);
   if (!entry) return;
   const term = searchInput.value.trim();
 
-  const hotBadge = entry.temperatura === "quente"
-    ? `<span class="tag hot" title="Carregada em toda sessao">Quente</span>`
-    : "";
-  const statusTag = entry.status
-    ? `<span class="tag ${tagClass(entry)}">${escapeHtml(entry.status)}</span>`
-    : "";
-  const ownerTag = entry.owner
-    ? `<span class="tag">${escapeHtml(entry.owner)}</span>`
-    : "";
-  const entryTags = (entry.tags || [])
-    .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
-    .join("");
+  const hotBadge  = entry.temperatura === "quente" ? `<span class="tag hot">Quente</span>` : "";
+  const statusTag = entry.status ? `<span class="tag ${tagClass(entry)}">${escapeHtml(entry.status)}</span>` : "";
+  const ownerTag  = entry.owner  ? `<span class="tag">${escapeHtml(entry.owner)}</span>`  : "";
+  const entryTags = (entry.tags || []).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("");
 
   const summaryBlock = entry.summary
-    ? `<section class="block"><h3>Sintese</h3><p>${highlight(escapeHtml(entry.summary), term)}</p></section>`
-    : "";
+    ? `<section class="block"><h3>Sintese</h3><p>${highlight(escapeHtml(entry.summary), term)}</p></section>` : "";
 
-  const blocks = (entry.blocks || []).map((b) => renderBlock(b, term)).join("");
+  const blocks = (entry.blocks || []).map(b => renderBlock(b, term)).join("");
 
-  // Citado por — backlinks reversos
-  const citedByEntries = (entry.cited_by || [])
-    .map((id) => entries.find((e) => e.id === id))
-    .filter(Boolean);
-  const citedByBlock = citedByEntries.length
-    ? `<section class="block cited-by">
-        <h3>Citado por</h3>
-        <div class="cited-list">
-          ${citedByEntries.map((e) => `<button class="cited-link" data-id="${e.id}">${escapeHtml(e.title)}</button>`).join("")}
-        </div>
-      </section>`
-    : "";
+  const citedByEntries = (entry.cited_by || []).map(id => entries.find(e => e.id === id)).filter(Boolean);
+  const citedByBlock   = citedByEntries.length
+    ? `<section class="block cited-by"><h3>Citado por</h3><div class="cited-list">
+        ${citedByEntries.map(e => `<button class="cited-link" data-id="${e.id}">${escapeHtml(e.title)}</button>`).join("")}
+       </div></section>` : "";
 
   article.innerHTML = `
     <div class="article-head">
@@ -185,8 +233,7 @@ function renderArticle() {
         <h2>${highlight(escapeHtml(entry.title), term)}</h2>
         <div class="meta">
           <span class="tag info">${escapeHtml(entry.type || "")}</span>
-          ${hotBadge}
-          ${statusTag}
+          ${hotBadge}${statusTag}
           <span class="tag">Atualizado em ${escapeHtml(entry.updated || "")}</span>
           ${ownerTag}
         </div>
@@ -194,70 +241,53 @@ function renderArticle() {
       </div>
       <div class="source-path">${escapeHtml(entry.source || "")}</div>
     </div>
-    <div class="section-grid">
-      ${summaryBlock}
-      ${blocks}
-      ${citedByBlock}
-    </div>
-  `;
+    <div class="section-grid">${summaryBlock}${blocks}${citedByBlock}</div>`;
 
-  article.querySelectorAll(".cited-link").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentId = btn.dataset.id;
-      renderResults();
-      renderArticle();
-    });
+  article.querySelectorAll(".cited-link").forEach(btn => {
+    btn.addEventListener("click", () => { currentId = btn.dataset.id; renderResults(); renderArticle(); });
   });
 }
 
-// ── Blocos ───────────────────────────────────────────────────────────────────
+// ── Blocos e Markdown ─────────────────────────────────────────────────────────
 
 function renderBlock(block, term) {
-  const heading = block.title ? `<h3>${escapeHtml(block.title)}</h3>` : "";
-
+  const h = block.title ? `<h3>${escapeHtml(block.title)}</h3>` : "";
   if (block.table) {
-    const hdrs = block.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
-    const rows = block.table.rows
-      .map((row) => `<tr>${row.map((c) => `<td>${highlight(escapeHtml(c), term)}</td>`).join("")}</tr>`)
-      .join("");
-    return `<section class="block">${heading}<div class="table-wrap"><table><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    const hdrs = block.table.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("");
+    const rows = block.table.rows.map(r => `<tr>${r.map(c => `<td>${highlight(escapeHtml(c), term)}</td>`).join("")}</tr>`).join("");
+    return `<section class="block">${h}<div class="table-wrap"><table><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
-
-  return `<section class="block">${heading}${renderMarkdown(block.text || "", term)}</section>`;
+  return `<section class="block">${h}${renderMarkdown(block.text || "", term)}</section>`;
 }
-
-// ── Parser Markdown ──────────────────────────────────────────────────────────
 
 function renderMarkdown(md, term) {
   const lines = md.split(/\r?\n/);
-  const out = [];
-  let list = "";
-  let inTable = false;
+  const out   = [];
+  let list = "", inTable = false;
 
   function close() {
-    if (list) out.push(`</${list}>`);
+    if (list)    out.push(`</${list}>`);
     if (inTable) out.push("</tbody></table>");
-    list = "";
-    inTable = false;
+    list = ""; inTable = false;
   }
 
   lines.forEach((line, i) => {
-    const t = line.trim();
+    const t    = line.trim();
     const next = (lines[i + 1] || "").trim();
     if (!t) { close(); return; }
 
     if (/^\|.*\|$/.test(t)) {
       if (/^\|(?:\s*:?-+:?\s*\|)+$/.test(t)) return;
-      const cells = t.slice(1, -1).split("|").map((c) => highlight(escapeHtml(c.trim()), term));
+      const cells = t.slice(1, -1).split("|").map(c => highlight(escapeHtml(c.trim()), term));
       if (!inTable) {
         close();
-        const isHeader = /^\|(?:\s*:?-+:?\s*\|)+$/.test(next);
-        out.push(`<table><${isHeader ? "thead" : "tbody"}><tr>`);
-        out.push(cells.map((c) => `<${isHeader ? "th" : "td"}>${c}</${isHeader ? "th" : "td"}>`).join(""));
-        out.push(`</tr></${isHeader ? "thead" : "tbody"}>${isHeader ? "<tbody>" : ""}`);
+        const isH = /^\|(?:\s*:?-+:?\s*\|)+$/.test(next);
+        out.push(`<table><${isH ? "thead" : "tbody"}><tr>`);
+        out.push(cells.map(c => `<${isH ? "th" : "td"}>${c}</${isH ? "th" : "td"}>`).join(""));
+        out.push(`</tr></${isH ? "thead" : "tbody"}>${isH ? "<tbody>" : ""}`);
         inTable = true;
       } else {
-        out.push(`<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`);
+        out.push(`<tr>${cells.map(c => `<td>${c}</td>`).join("")}</tr>`);
       }
       return;
     }
@@ -266,15 +296,13 @@ function renderMarkdown(md, term) {
     if (t.startsWith("## "))  { close(); out.push(`<h2>${highlight(escapeHtml(t.slice(3)), term)}</h2>`); return; }
     if (t.startsWith("# "))   { close(); out.push(`<h1>${highlight(escapeHtml(t.slice(2)), term)}</h1>`); return; }
 
-    const ol = t.match(/^\d+\.\s+(.+)/);
-    const ul = t.match(/^[-*]\s+(.+)/);
+    const ol = t.match(/^\d+\.\s+(.+)/), ul = t.match(/^[-*]\s+(.+)/);
     if (ol || ul) {
       const dt = ol ? "ol" : "ul";
       if (list !== dt) { close(); out.push(`<${dt}>`); list = dt; }
       out.push(`<li>${highlight(escapeHtml((ol || ul)[1]), term)}</li>`);
       return;
     }
-
     close();
     out.push(`<p>${highlight(escapeHtml(t), term)}</p>`);
   });
@@ -283,15 +311,215 @@ function renderMarkdown(md, term) {
   return out.join("");
 }
 
-// ── Eventos ──────────────────────────────────────────────────────────────────
+// ── Grafo force-directed (vanilla, sem dependências externas) ─────────────────
+
+const TYPE_COLORS = {
+  conceito:     "#16745b",
+  decisao:      "#275c9d",
+  procedimento: "#7c3aed",
+  insight:      "#d97706",
+  fonte:        "#6b7280",
+  pergunta:     "#dc2626",
+  entrada:      "#627069",
+};
+
+let graphNodes  = [];
+let graphEdges  = [];
+let graphAnimId = null;
+let dragging    = null;
+let hoveredNode = null;
+let settled     = 0;
+
+function initGraph() {
+  const canvas    = document.getElementById("graph-canvas");
+  const container = document.getElementById("graph-view");
+  canvas.width    = container.clientWidth  || 800;
+  canvas.height   = Math.max(480, window.innerHeight - 280);
+
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+
+  graphNodes = entries.map(e => ({
+    id:         e.id,
+    title:      e.title,
+    type:       (e.type || "").toLowerCase(),
+    temperatura: e.temperatura,
+    x:  cx + (Math.random() - 0.5) * 280,
+    y:  cy + (Math.random() - 0.5) * 280,
+    vx: 0, vy: 0,
+    r:  e.temperatura === "quente" ? 11 : 8,
+  }));
+
+  graphEdges = [];
+  entries.forEach(e => {
+    const si = graphNodes.findIndex(n => n.id === e.id);
+    (e.links_to || []).forEach(tid => {
+      const ti = graphNodes.findIndex(n => n.id === tid);
+      if (si >= 0 && ti >= 0) graphEdges.push({ s: si, t: ti });
+    });
+  });
+
+  settled = 0;
+  renderGraphLegend();
+
+  canvas.onmousemove = onGraphMove;
+  canvas.onmousedown = onGraphDown;
+  canvas.onmouseup   = () => { dragging = null; };
+  canvas.onclick     = onGraphClick;
+
+  if (graphAnimId) cancelAnimationFrame(graphAnimId);
+
+  function loop() {
+    if (settled < 300) { tick(); settled++; }
+    else if (settled < 600 && settled % 3 === 0) { tick(); settled++; }
+    else settled++;
+    drawGraph();
+    graphAnimId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function tick() {
+  const canvas = document.getElementById("graph-canvas");
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const W  = canvas.width, H = canvas.height;
+
+  for (let i = 0; i < graphNodes.length; i++) {
+    for (let j = i + 1; j < graphNodes.length; j++) {
+      const a = graphNodes[i], b = graphNodes[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d2 = dx * dx + dy * dy || 0.1;
+      const d  = Math.sqrt(d2);
+      const f  = 1800 / d2;
+      a.vx -= (dx / d) * f; a.vy -= (dy / d) * f;
+      b.vx += (dx / d) * f; b.vy += (dy / d) * f;
+    }
+  }
+
+  graphEdges.forEach(({ s, t }) => {
+    const a = graphNodes[s], b = graphNodes[t];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d  = Math.sqrt(dx * dx + dy * dy) || 1;
+    const f  = (d - 110) * 0.04;
+    a.vx += (dx / d) * f; a.vy += (dy / d) * f;
+    b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
+  });
+
+  graphNodes.forEach(n => {
+    if (n === dragging) return;
+    n.vx += (cx - n.x) * 0.015;
+    n.vy += (cy - n.y) * 0.015;
+    n.vx *= 0.82; n.vy *= 0.82;
+    n.x += n.vx;  n.y += n.vy;
+    n.x = Math.max(n.r + 4, Math.min(W - n.r - 4, n.x));
+    n.y = Math.max(n.r + 4, Math.min(H - n.r - 4, n.y));
+  });
+}
+
+function drawGraph() {
+  const canvas = document.getElementById("graph-canvas");
+  if (!canvas) return;
+  const ctx  = canvas.getContext("2d");
+  const dark = document.documentElement.dataset.theme === "dark";
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Arestas com seta
+  graphEdges.forEach(({ s, t }) => {
+    const a = graphNodes[s], b = graphNodes[t];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d  = Math.sqrt(dx * dx + dy * dy) || 1;
+    const ex = b.x - (dx / d) * (b.r + 3);
+    const ey = b.y - (dy / d) * (b.r + 3);
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = dark ? "rgba(255,255,255,0.12)" : "rgba(22,32,28,0.1)";
+    ctx.lineWidth   = 1.5;
+    ctx.stroke();
+
+    const ang = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - 9 * Math.cos(ang - 0.4), ey - 9 * Math.sin(ang - 0.4));
+    ctx.lineTo(ex - 9 * Math.cos(ang + 0.4), ey - 9 * Math.sin(ang + 0.4));
+    ctx.closePath();
+    ctx.fillStyle = dark ? "rgba(255,255,255,0.18)" : "rgba(22,32,28,0.13)";
+    ctx.fill();
+  });
+
+  // Nós
+  graphNodes.forEach(n => {
+    const isActive  = n.id === currentId;
+    const isHovered = n === hoveredNode;
+    const color     = TYPE_COLORS[n.type] || "#627069";
+
+    if (n.temperatura === "quente") {
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(224,92,42,0.2)"; ctx.fill();
+    }
+
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r + (isActive || isHovered ? 2 : 0), 0, Math.PI * 2);
+    ctx.fillStyle = isActive ? "#16745b" : color;
+    ctx.fill();
+
+    if (isActive || isHovered) {
+      ctx.strokeStyle = dark ? "#e8f0ec" : "#16201c";
+      ctx.lineWidth   = 2; ctx.stroke();
+    }
+
+    // Label (sempre visível se ≤15 entradas; senão só em hover/active)
+    if (isHovered || isActive || graphNodes.length <= 15) {
+      const label = n.title.length > 22 ? n.title.slice(0, 20) + "…" : n.title;
+      ctx.font = `${isActive ? "bold " : ""}11px Inter, sans-serif`;
+      ctx.textAlign = "center";
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = dark ? "rgba(15,21,18,0.75)" : "rgba(245,247,246,0.85)";
+      ctx.fillRect(n.x - tw / 2 - 3, n.y - n.r - 19, tw + 6, 14);
+      ctx.fillStyle = dark ? "#e8f0ec" : "#16201c";
+      ctx.fillText(label, n.x, n.y - n.r - 8);
+    }
+  });
+}
+
+function renderGraphLegend() {
+  const seen = [...new Set(entries.map(e => (e.type || "").toLowerCase()))];
+  document.getElementById("graph-legend").innerHTML = seen
+    .map(t => `<span class="legend-item"><span class="legend-dot" style="background:${TYPE_COLORS[t] || "#627069"}"></span>${escapeHtml(t)}</span>`)
+    .join("");
+}
+
+function graphPos(e) {
+  const rect = e.target.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+function nodeAt(x, y) {
+  return graphNodes.find(n => (n.x - x) ** 2 + (n.y - y) ** 2 <= (n.r + 5) ** 2);
+}
+function onGraphMove(e) {
+  const { x, y } = graphPos(e);
+  if (dragging) { dragging.x = x; dragging.y = y; dragging.vx = 0; dragging.vy = 0; }
+  hoveredNode = nodeAt(x, y);
+  e.target.style.cursor = hoveredNode ? "pointer" : "default";
+}
+function onGraphDown(e) { dragging = nodeAt(...Object.values(graphPos(e))) || null; }
+function onGraphClick(e) {
+  const { x, y } = graphPos(e);
+  const node = nodeAt(x, y);
+  if (node) { currentId = node.id; setView("list"); }
+}
+
+// ── Eventos globais ───────────────────────────────────────────────────────────
 
 searchInput.addEventListener("input", renderResults);
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "/" && document.activeElement !== searchInput) {
-    e.preventDefault();
-    searchInput.focus();
-  }
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== searchInput) { e.preventDefault(); searchInput.focus(); }
+  if (e.key === "Escape") searchInput.blur();
+});
+
+window.addEventListener("resize", () => {
+  if (currentView === "graph" && graphAnimId) { cancelAnimationFrame(graphAnimId); graphAnimId = null; initGraph(); }
 });
 
 renderResults();

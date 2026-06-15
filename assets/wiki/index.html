@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{LANG}}">
+<html lang="{{LANG}}" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,20 +11,21 @@
       <aside>
         <div class="brand">
           <span class="mark" aria-hidden="true">K</span>
-          <div>
+          <div class="brand-text">
             <strong>{{NOME}}</strong>
             <span>Base de conhecimento</span>
           </div>
+          <button class="theme-toggle" id="theme-toggle" title="Alternar dark mode" aria-label="Alternar tema">◐</button>
         </div>
 
         <div class="search-wrap">
-          <input id="search" type="search" placeholder="Pesquisar..." autocomplete="off" />
+          <input id="search" type="search" placeholder="Pesquisar... ( / )" autocomplete="off" />
         </div>
 
         <div class="filters" id="filters" role="group" aria-label="Filtros por tipo"></div>
 
         <p class="result-count" id="result-count"></p>
-        <div class="results" id="results"></div>
+        <nav class="results" id="results" aria-label="Entradas da base"></nav>
       </aside>
 
       <main>
@@ -37,8 +38,18 @@
         </section>
 
         <div class="content">
+          <div class="view-tabs" id="view-tabs" role="tablist">
+            <button class="view-tab active" data-view="list" role="tab" aria-selected="true">Lista</button>
+            <button class="view-tab" data-view="graph" role="tab" aria-selected="false">Grafo</button>
+          </div>
+
           <div class="empty" id="empty">Nenhuma entrada encontrada para esta busca.</div>
           <article class="article" id="article"></article>
+
+          <div class="graph-view" id="graph-view">
+            <canvas id="graph-canvas"></canvas>
+            <div class="graph-legend" id="graph-legend"></div>
+          </div>
         </div>
       </main>
     </div>
