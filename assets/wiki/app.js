@@ -30,7 +30,28 @@ applyTheme(localStorage.getItem("kb-theme") || "light");
 themeBtn.addEventListener("click", () => {
   applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   if (currentView === "graph") drawGraph();
+  runMermaid();
 });
+
+// ── Mermaid ───────────────────────────────────────────────────────────────────
+
+function mermaidTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "default";
+}
+
+function runMermaid() {
+  if (typeof mermaid === "undefined") return;
+  const nodes = article.querySelectorAll(".mermaid");
+  if (!nodes.length) return;
+  // Reset processed flag so mermaid re-renders on theme switch
+  nodes.forEach(el => { el.removeAttribute("data-processed"); el.innerHTML = el.textContent; });
+  mermaid.initialize({ startOnLoad: false, theme: mermaidTheme() });
+  mermaid.run({ nodes });
+}
+
+if (typeof mermaid !== "undefined") {
+  mermaid.initialize({ startOnLoad: false, theme: mermaidTheme() });
+}
 
 // ── View tabs ─────────────────────────────────────────────────────────────────
 
@@ -267,6 +288,8 @@ function renderArticle() {
   article.querySelectorAll(".cited-link").forEach(btn => {
     btn.addEventListener("click", () => { currentId = btn.dataset.id; renderResults(); renderArticle(); });
   });
+
+  runMermaid();
 }
 
 // ── Blocos e Markdown ─────────────────────────────────────────────────────────
@@ -284,7 +307,7 @@ function renderBlock(block, term) {
 function renderMarkdown(md, term) {
   const lines = md.split(/\r?\n/);
   const out   = [];
-  let list = "", inTable = false;
+  let list = "", inTable = false, inFence = false, fenceLang = "", fenceLines = [];
 
   function close() {
     if (list)    out.push(`</${list}>`);
@@ -295,6 +318,29 @@ function renderMarkdown(md, term) {
   lines.forEach((line, i) => {
     const t    = line.trim();
     const next = (lines[i + 1] || "").trim();
+
+    // Fenced code blocks
+    if (!inFence && t.startsWith("```")) {
+      close();
+      inFence = true; fenceLang = t.slice(3).trim().toLowerCase(); fenceLines = [];
+      return;
+    }
+    if (inFence) {
+      if (t === "```") {
+        const content = fenceLines.join("\n");
+        if (fenceLang === "mermaid") {
+          out.push(`<div class="mermaid">${escapeHtml(content)}</div>`);
+        } else {
+          const lang = fenceLang ? ` class="language-${escapeHtml(fenceLang)}"` : "";
+          out.push(`<pre><code${lang}>${escapeHtml(content)}</code></pre>`);
+        }
+        inFence = false; fenceLang = ""; fenceLines = [];
+      } else {
+        fenceLines.push(line);
+      }
+      return;
+    }
+
     if (!t) { close(); return; }
 
     if (/^\|.*\|$/.test(t)) {
