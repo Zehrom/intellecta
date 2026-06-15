@@ -399,6 +399,7 @@ let settled        = 0;
 let graphTransform = { x: 0, y: 0, scale: 1 };
 let isPanning      = false;
 let panStart       = { x: 0, y: 0, tx: 0, ty: 0 };
+let pointerDown    = { x: 0, y: 0 };
 
 function initGraph() {
   const canvas    = document.getElementById("graph-canvas");
@@ -541,8 +542,7 @@ function drawGraph() {
       ctx.lineWidth   = 2; ctx.stroke();
     }
 
-    // Label (sempre visível se ≤15 entradas; senão só em hover/active)
-    if (isHovered || isActive || graphNodes.length <= 15) {
+    if (isHovered || isActive) {
       const label = n.title.length > 22 ? n.title.slice(0, 20) + "…" : n.title;
       ctx.font = `${isActive ? "bold " : ""}11px Inter, sans-serif`;
       ctx.textAlign = "center";
@@ -613,6 +613,7 @@ function onGraphMove(e) {
 }
 function onGraphDown(e) {
   const { sx, sy } = screenPos(e);
+  pointerDown = { x: sx, y: sy };
   const node = nodeAt(sx, sy);
   if (node) { dragging = node; }
   else { isPanning = true; panStart = { x: sx, y: sy, tx: graphTransform.x, ty: graphTransform.y }; }
@@ -622,8 +623,9 @@ function onGraphUp(e) {
   e.target.style.cursor = "default";
 }
 function onGraphClick(e) {
-  if (isPanning) return;
   const { sx, sy } = screenPos(e);
+  const moved = Math.abs(sx - pointerDown.x) + Math.abs(sy - pointerDown.y);
+  if (moved > 5) return;  // foi drag, não clique
   const node = nodeAt(sx, sy);
   if (node) { currentId = node.id; setView("list"); }
 }
