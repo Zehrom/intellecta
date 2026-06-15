@@ -1,0 +1,4 @@
+interface:
+  display_name: "Knowledge"
+  short_description: "Base de conhecimento local Markdown-first: grava, organiza e consulta conhecimento sem RAG."
+  default_prompt: "Use a skill knowledge para registrar/consultar conhecimento deste projeto numa base de conhecimento local em Markdown. Leia o .kb.yml da base (se existir) antes de aplicar convencoes; senao, ajude a configurar uma."
