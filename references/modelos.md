@@ -13,6 +13,8 @@ estrutura: numerada-tematica  # numerada-tematica | tematica | plana
 papel: oficial                # unica | oficial | pessoal
 arquivo_legado: _arquivo/
 artefatos_html: false
+temperatura_padrao: fria      # quente | fria — default para novas entradas
+max_quentes: 5                # limite recomendado de entradas quentes por base
 # Opcional — apenas quando houver bases paralelas
 roteamento:
   promove_para: ../Github/BaseDeConhecimento
@@ -54,15 +56,16 @@ Atualizado em: <AAAA-MM-DD> · Escopo: <projeto/estudo/produto/tema> · Papel: <
 
 ```markdown
 ---
-id: <id-estavel-em-kebab-case>          # unico na base; usado como chave na wiki HTML
+id: <id-estavel-em-kebab-case>          # unico na base; chave na wiki e no rag-index
 title: <titulo>
 type: <conceito/decisao/procedimento/insight/fonte/pergunta>
-collection: <Conceitos/Decisoes/...>    # subpasta de origem; gerado automaticamente se omitido
+collection: <Conceitos/Decisoes/...>    # subpasta de origem; inferido automaticamente se omitido
 status: <aprovado | a validar | obsoleto>
 updated: <AAAA-MM-DD>
 owner: <nome ou equipe>                 # opcional
 tags: [<tag>, <tag>]
-favorite: false                         # true = entrada padrao ao abrir a wiki
+favorite: false                         # true = entrada selecionada ao abrir a wiki
+temperatura: fria                       # quente = carregada em toda sessao | fria = sob demanda
 ---
 
 # <titulo>

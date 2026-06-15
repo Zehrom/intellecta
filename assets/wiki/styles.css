@@ -406,6 +406,51 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
+/* ── Hot indicator ──────────────────────────────────────── */
+
+.hot-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #e05c2a;
+  vertical-align: middle;
+}
+
+.tag.hot {
+  background: #fff0e6;
+  color: #c04a1a;
+}
+
+/* ── Citado por ─────────────────────────────────────────── */
+
+.cited-by {
+  border-color: var(--surface-2);
+  background: var(--surface-2);
+}
+
+.cited-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cited-link {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+.cited-link:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
 /* ── Highlight ──────────────────────────────────────── */
 
 mark {

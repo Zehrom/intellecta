@@ -10,9 +10,9 @@ const filtersEl = document.getElementById("filters");
 const statsEl = document.getElementById("stats");
 
 let currentType = "todos";
-let currentId = (entries.find((e) => e.favorite) || entries[0])?.id || "";
+let currentId = (entries.find((e) => e.favorite) || entries.find((e) => e.temperatura === "quente") || entries[0])?.id || "";
 
-// ── Filtros dinâmicos por tipo ───────────────────────────────────────────────
+// ── Filtros dinâmicos ────────────────────────────────────────────────────────
 
 const types = ["todos", ...new Set(entries.map((e) => e.type).filter(Boolean))];
 
@@ -38,19 +38,17 @@ if (statsEl && stats.total) {
   statsEl.innerHTML = [
     ["Entradas", stats.total],
     ["Colecoes", stats.collections],
+    ["Quentes", stats.quentes ?? "—"],
     ["Atualizada", stats.updated || "—"],
   ]
-    .map(
-      ([label, val]) =>
-        `<div class="stat"><span>${label}</span><strong>${val}</strong></div>`
-    )
+    .map(([label, val]) => `<div class="stat"><span>${label}</span><strong>${val}</strong></div>`)
     .join("");
 }
 
 // ── Utilitários ──────────────────────────────────────────────────────────────
 
 function normalize(str) {
-  return str
+  return String(str)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
@@ -83,18 +81,25 @@ function entryText(entry) {
   );
 }
 
-// ── Filtro ───────────────────────────────────────────────────────────────────
+// ── Filtro e ordenação ───────────────────────────────────────────────────────
 
 function filtered() {
   const term = normalize(searchInput.value.trim());
-  return entries.filter((e) => {
-    const typeOk = currentType === "todos" || e.type === currentType;
-    const searchOk = !term || entryText(e).includes(term);
-    return typeOk && searchOk;
-  });
+  return entries
+    .filter((e) => {
+      const typeOk = currentType === "todos" || e.type === currentType;
+      const searchOk = !term || entryText(e).includes(term);
+      return typeOk && searchOk;
+    })
+    .sort((a, b) => {
+      // Entradas quentes sobem ao topo
+      if (a.temperatura === "quente" && b.temperatura !== "quente") return -1;
+      if (b.temperatura === "quente" && a.temperatura !== "quente") return 1;
+      return 0;
+    });
 }
 
-// ── Renderização da lista ────────────────────────────────────────────────────
+// ── Lista de resultados ──────────────────────────────────────────────────────
 
 function renderResults() {
   const matches = filtered();
@@ -108,13 +113,13 @@ function renderResults() {
 
   const term = searchInput.value.trim();
   resultList.innerHTML = matches
-    .map(
-      (e) =>
-        `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
-          <strong>${highlight(escapeHtml(e.title), term)}</strong>
-          <span>${escapeHtml(e.type || "")} · ${escapeHtml(e.updated || "")}</span>
-        </button>`
-    )
+    .map((e) => {
+      const hotDot = e.temperatura === "quente" ? '<span class="hot-dot" title="Entrada quente"></span>' : "";
+      return `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
+        <strong>${highlight(escapeHtml(e.title), term)}${hotDot}</strong>
+        <span>${escapeHtml(e.type || "")} · ${escapeHtml(e.updated || "")}</span>
+      </button>`;
+    })
     .join("");
 
   resultList.querySelectorAll(".result").forEach((btn) => {
@@ -128,7 +133,7 @@ function renderResults() {
   renderArticle();
 }
 
-// ── Renderização do artigo ───────────────────────────────────────────────────
+// ── Artigo ───────────────────────────────────────────────────────────────────
 
 function tagClass(entry) {
   const s = (entry.status || "").toLowerCase();
@@ -142,13 +147,15 @@ function renderArticle() {
   if (!entry) return;
   const term = searchInput.value.trim();
 
+  const hotBadge = entry.temperatura === "quente"
+    ? `<span class="tag hot" title="Carregada em toda sessao">Quente</span>`
+    : "";
   const statusTag = entry.status
     ? `<span class="tag ${tagClass(entry)}">${escapeHtml(entry.status)}</span>`
     : "";
   const ownerTag = entry.owner
     ? `<span class="tag">${escapeHtml(entry.owner)}</span>`
     : "";
-  const datTag = `<span class="tag">Atualizado em ${escapeHtml(entry.updated || "")}</span>`;
   const entryTags = (entry.tags || [])
     .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
     .join("");
@@ -159,14 +166,28 @@ function renderArticle() {
 
   const blocks = (entry.blocks || []).map((b) => renderBlock(b, term)).join("");
 
+  // Citado por — backlinks reversos
+  const citedByEntries = (entry.cited_by || [])
+    .map((id) => entries.find((e) => e.id === id))
+    .filter(Boolean);
+  const citedByBlock = citedByEntries.length
+    ? `<section class="block cited-by">
+        <h3>Citado por</h3>
+        <div class="cited-list">
+          ${citedByEntries.map((e) => `<button class="cited-link" data-id="${e.id}">${escapeHtml(e.title)}</button>`).join("")}
+        </div>
+      </section>`
+    : "";
+
   article.innerHTML = `
     <div class="article-head">
       <div>
         <h2>${highlight(escapeHtml(entry.title), term)}</h2>
         <div class="meta">
           <span class="tag info">${escapeHtml(entry.type || "")}</span>
+          ${hotBadge}
           ${statusTag}
-          ${datTag}
+          <span class="tag">Atualizado em ${escapeHtml(entry.updated || "")}</span>
           ${ownerTag}
         </div>
         ${entryTags ? `<div class="entry-tags">${entryTags}</div>` : ""}
@@ -176,24 +197,28 @@ function renderArticle() {
     <div class="section-grid">
       ${summaryBlock}
       ${blocks}
+      ${citedByBlock}
     </div>
   `;
+
+  article.querySelectorAll(".cited-link").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentId = btn.dataset.id;
+      renderResults();
+      renderArticle();
+    });
+  });
 }
 
-// ── Renderização de blocos ───────────────────────────────────────────────────
+// ── Blocos ───────────────────────────────────────────────────────────────────
 
 function renderBlock(block, term) {
   const heading = block.title ? `<h3>${escapeHtml(block.title)}</h3>` : "";
 
   if (block.table) {
-    const hdrs = block.table.headers
-      .map((h) => `<th>${escapeHtml(h)}</th>`)
-      .join("");
+    const hdrs = block.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
     const rows = block.table.rows
-      .map(
-        (row) =>
-          `<tr>${row.map((c) => `<td>${highlight(escapeHtml(c), term)}</td>`).join("")}</tr>`
-      )
+      .map((row) => `<tr>${row.map((c) => `<td>${highlight(escapeHtml(c), term)}</td>`).join("")}</tr>`)
       .join("");
     return `<section class="block">${heading}<div class="table-wrap"><table><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
@@ -223,10 +248,7 @@ function renderMarkdown(md, term) {
 
     if (/^\|.*\|$/.test(t)) {
       if (/^\|(?:\s*:?-+:?\s*\|)+$/.test(t)) return;
-      const cells = t
-        .slice(1, -1)
-        .split("|")
-        .map((c) => highlight(escapeHtml(c.trim()), term));
+      const cells = t.slice(1, -1).split("|").map((c) => highlight(escapeHtml(c.trim()), term));
       if (!inTable) {
         close();
         const isHeader = /^\|(?:\s*:?-+:?\s*\|)+$/.test(next);
@@ -240,9 +262,9 @@ function renderMarkdown(md, term) {
       return;
     }
 
-    if (t.startsWith("# "))  { close(); out.push(`<h1>${highlight(escapeHtml(t.slice(2)), term)}</h1>`); return; }
-    if (t.startsWith("## ")) { close(); out.push(`<h2>${highlight(escapeHtml(t.slice(3)), term)}</h2>`); return; }
     if (t.startsWith("### ")) { close(); out.push(`<h3>${highlight(escapeHtml(t.slice(4)), term)}</h3>`); return; }
+    if (t.startsWith("## "))  { close(); out.push(`<h2>${highlight(escapeHtml(t.slice(3)), term)}</h2>`); return; }
+    if (t.startsWith("# "))   { close(); out.push(`<h1>${highlight(escapeHtml(t.slice(2)), term)}</h1>`); return; }
 
     const ol = t.match(/^\d+\.\s+(.+)/);
     const ul = t.match(/^[-*]\s+(.+)/);

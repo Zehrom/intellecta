@@ -3,14 +3,12 @@
 Uso:
     python build-wiki.py <caminho-da-base>   # default: diretorio atual
 
-Le o .kb.yml da base (nome, idioma, indice), varre os .md, e escreve:
-    <base>/docs/index.html
-    <base>/docs/app.js
-    <base>/docs/styles.css
-    <base>/docs/data/search-index.js   (window.KNOWLEDGE_INDEX + window.KB_STATS)
+Le o .kb.yml da base, varre os .md e escreve em docs/:
+    index.html, app.js, styles.css
+    data/search-index.js   — window.KNOWLEDGE_INDEX + window.KB_STATS
+    data/rag-index.jsonl   — uma linha JSON por entrada, pronto para embedding
 
-A wiki abre direto do file:// (o indice e um .js carregado por <script>,
-sem fetch, entao nao esbarra em CORS local). Markdown e a fonte da verdade;
+A wiki abre direto via file:// (sem servidor). Markdown e a fonte da verdade;
 docs/ e artefato derivado — nao editar a mao.
 """
 from __future__ import annotations
@@ -23,6 +21,7 @@ from pathlib import Path
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
 EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets"}
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
 
 def parse_scalar(value: str):
@@ -35,7 +34,14 @@ def parse_scalar(value: str):
 
 
 def read_kb_config(root: Path) -> dict:
-    cfg = {"nome": root.name, "idioma": "pt-BR", "indice": "README.md", "artefatos_html": False}
+    cfg = {
+        "nome": root.name,
+        "idioma": "pt-BR",
+        "indice": "README.md",
+        "artefatos_html": False,
+        "temperatura_padrao": "fria",
+        "max_quentes": 5,
+    }
     f = root / ".kb.yml"
     if f.exists():
         for raw in f.read_text(encoding="utf-8").splitlines():
@@ -48,7 +54,7 @@ def read_kb_config(root: Path) -> dict:
 
 
 def parse_blocks(body: str) -> list:
-    """Divide o corpo em blocos por secao ## — texto, tabela ou lista."""
+    """Divide o corpo em blocos por secao ## — texto ou tabela."""
     blocks = []
     parts = re.split(r"^## (.+)$", body, flags=re.MULTILINE)
     intro = parts[0].strip()
@@ -73,7 +79,7 @@ def parse_blocks(body: str) -> list:
     return blocks
 
 
-def parse_document(path: Path, root: Path) -> dict:
+def parse_document(path: Path, root: Path, cfg: dict) -> dict:
     raw = path.read_text(encoding="utf-8")
     metadata, body = {}, raw
     match = re.match(r"^---\s*\n(.*?)\n---\s*\n?", raw, re.DOTALL)
@@ -105,17 +111,85 @@ def parse_document(path: Path, root: Path) -> dict:
         "owner": metadata.get("owner", ""),
         "tags": metadata.get("tags", []),
         "favorite": metadata.get("favorite", False),
+        "temperatura": metadata.get("temperatura", cfg.get("temperatura_padrao", "fria")),
         "summary": paragraphs[0] if paragraphs else "",
         "blocks": parse_blocks(body),
+        "_raw_links": extract_raw_links(rel, body),
     }
+
+
+def extract_raw_links(source: str, body: str) -> list[str]:
+    """Extrai hrefs .md do corpo e resolve relativo ao arquivo-fonte."""
+    entry_dir = Path(source).parent
+    hrefs = []
+    for href in LINK_RE.findall(body):
+        if href.startswith("http"):
+            continue
+        resolved = (entry_dir / href).as_posix()
+        hrefs.append(resolved)
+    return hrefs
+
+
+def resolve_backlinks(entries: list, root: Path) -> None:
+    """Popula links_to e cited_by em cada entrada."""
+    # Mapeia source relativa → id
+    source_to_id = {e["source"]: e["id"] for e in entries}
+
+    for entry in entries:
+        resolved_ids = []
+        for href in entry.pop("_raw_links", []):
+            # Normaliza: remove ../ e ./
+            try:
+                normalized = Path(href).as_posix()
+                # Tenta match direto
+                target = source_to_id.get(normalized + ".md") or source_to_id.get(normalized)
+                if not target:
+                    # Tenta sem extensao
+                    for src, eid in source_to_id.items():
+                        if src.replace(".md", "") == normalized:
+                            target = eid
+                            break
+                if target and target != entry["id"]:
+                    resolved_ids.append(target)
+            except Exception:
+                pass
+        entry["links_to"] = list(set(resolved_ids))
+
+    # Computa cited_by (indice reverso)
+    cited_by: dict[str, list[str]] = {e["id"]: [] for e in entries}
+    for entry in entries:
+        for target_id in entry["links_to"]:
+            if target_id in cited_by:
+                cited_by[target_id].append(entry["id"])
+
+    for entry in entries:
+        entry["cited_by"] = cited_by.get(entry["id"], [])
+
+
+def entry_flat_text(entry: dict) -> str:
+    """Texto achatado de uma entrada para RAG embedding."""
+    parts = [entry.get("title", ""), entry.get("summary", "")]
+    for block in entry.get("blocks", []):
+        if block.get("title"):
+            parts.append(block["title"])
+        if block.get("text"):
+            parts.append(block["text"])
+        if block.get("table"):
+            parts.extend(block["table"].get("headers", []))
+            for row in block["table"].get("rows", []):
+                parts.extend(row)
+    parts.extend(entry.get("tags", []))
+    return " ".join(p for p in parts if p)
 
 
 def compute_stats(entries: list, cfg: dict) -> dict:
     collections = len(set(e["collection"] for e in entries if e["collection"]))
     dates = sorted([e["updated"] for e in entries if e["updated"]], reverse=True)
+    quentes = sum(1 for e in entries if e.get("temperatura") == "quente")
     return {
         "total": len(entries),
         "collections": collections,
+        "quentes": quentes,
         "updated": dates[0] if dates else "",
         "nome": str(cfg["nome"]),
     }
@@ -134,9 +208,11 @@ def main() -> None:
     docs = root / "docs"
     (docs / "data").mkdir(parents=True, exist_ok=True)
 
-    entries = [parse_document(p, root) for p in iter_markdown(root)]
+    entries = [parse_document(p, root, cfg) for p in iter_markdown(root)]
+    resolve_backlinks(entries, root)
     stats = compute_stats(entries, cfg)
 
+    # search-index.js — para a wiki HTML
     payload = json.dumps(entries, ensure_ascii=False, indent=2)
     stats_payload = json.dumps(stats, ensure_ascii=False)
     (docs / "data" / "search-index.js").write_text(
@@ -144,6 +220,28 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    # rag-index.jsonl — para ingestao em pipeline de embedding
+    rag_lines = []
+    for entry in entries:
+        rag_lines.append(json.dumps({
+            "id": entry["id"],
+            "title": entry["title"],
+            "type": entry["type"],
+            "collection": entry["collection"],
+            "source": entry["source"],
+            "updated": entry["updated"],
+            "status": entry["status"],
+            "owner": entry["owner"],
+            "tags": entry["tags"],
+            "temperatura": entry["temperatura"],
+            "links_to": entry["links_to"],
+            "text": entry_flat_text(entry),
+        }, ensure_ascii=False))
+    (docs / "data" / "rag-index.jsonl").write_text(
+        "\n".join(rag_lines) + "\n", encoding="utf-8"
+    )
+
+    # Templates HTML/JS/CSS
     index_html = (TEMPLATE_DIR / "index.html").read_text(encoding="utf-8")
     index_html = (
         index_html
@@ -154,7 +252,12 @@ def main() -> None:
     shutil.copyfile(TEMPLATE_DIR / "app.js", docs / "app.js")
     shutil.copyfile(TEMPLATE_DIR / "styles.css", docs / "styles.css")
 
-    print(f"[knowledge] base '{cfg['nome']}' | {len(entries)} entradas -> {docs / 'index.html'}")
+    quentes = stats["quentes"]
+    print(
+        f"[knowledge] base '{cfg['nome']}' | {len(entries)} entradas "
+        f"({quentes} quente{'s' if quentes != 1 else ''}) "
+        f"-> {docs / 'index.html'} + rag-index.jsonl"
+    )
 
 
 if __name__ == "__main__":

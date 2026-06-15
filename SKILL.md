@@ -85,24 +85,30 @@ Quando uma escolha relevante surgir na conversa, crie uma entrada de **decisao**
 
 ## Fluxo de consulta (substituir RAG, economizar token)
 
+As entradas tem duas temperaturas:
+- **Quente** (`temperatura: quente`): entram no contexto a cada sessao. Use para arquitetura, convencoes ativas, decisoes em vigor. Limite recomendado: 5 por base.
+- **Fria** (default): carregadas sob demanda, quando o indice apontar para elas.
+
 Ao responder usando a base, va do leve para o pesado:
 
-1. Leia primeiro o `README.md` indice da base (mapa + itens recentes).
-2. Use os nomes de arquivo previsiveis e o mapa para localizar a entrada candidata.
-3. Abra **apenas** a(s) entrada(s) relevante(s) — nao varra a base inteira.
-4. So entao, se necessario, desca para anexos (HTML/SQL/JSON) ou para o codigo.
-5. Distinga resposta confirmada, inferencia e lacuna. Em conflito entre entradas, prefira a mais recente/autoritativa e mencione o conflito.
-6. Se a pergunta revelar conhecimento novo, obsoleto ou ausente, sugira (ou faca) a atualizacao da base.
+1. Leia o `README.md` indice da base (mapa + itens recentes).
+2. Carregue **todas** as entradas com `temperatura: quente` — sao o contexto permanente da sessao.
+3. Use o mapa do indice para localizar entradas frias candidatas.
+4. Abra **apenas** as entradas frias relevantes — nao varra a base inteira.
+5. So entao, se necessario, desca para anexos (HTML/SQL/JSON) ou para o codigo.
+6. Distinga resposta confirmada, inferencia e lacuna. Em conflito, prefira a entrada mais recente/autoritativa e mencione o conflito.
+7. Se a pergunta revelar conhecimento novo, obsoleto ou ausente, sugira (ou faca) a atualizacao da base.
 
-Essa ordem — indice -> entrada -> anexo -> codigo — e o que substitui o RAG: busca dirigida por convencao de nomes e indice, lendo o minimo necessario.
+Essa ordem — indice -> quentes -> fria candidata -> anexo -> codigo — e o que substitui o RAG com gasto minimo de token.
 
 ## Artefatos HTML (wiki navegavel e pesquisavel)
 
 Opcional, ligado por `artefatos_html: true` no `.kb.yml`. Gera uma wiki estatica em `<base>/docs/` que abre direto no navegador (inclusive via `file://`, sem servidor) com busca por titulo, tag e conteudo.
 
-- Gerar/atualizar: `python <skill>/assets/build-wiki.py <caminho-da-base>`. O script le o `.kb.yml`, varre os `.md` (ignora `docs/`, `scripts/`, `.git`, `node_modules`, `assets`) e escreve `docs/index.html`, `docs/app.js`, `docs/styles.css` e `docs/data/search-index.js`.
-- O `search-index.js` exporta `window.KNOWLEDGE_INDEX` (entradas com blocos estruturados) e `window.KB_STATS` (total, colecoes, data de atualizacao). Carregado via `<script>` — funciona em `file://` sem CORS.
-- A wiki tem sidebar pesquisavel com filtros dinamicos por `type`, hero com stats e renderizacao de blocos (texto, tabela, lista).
+- Gerar/atualizar: `python <skill>/assets/build-wiki.py <caminho-da-base>`. O script le o `.kb.yml`, varre os `.md` (ignora `docs/`, `scripts/`, `.git`, `node_modules`, `assets`) e escreve `docs/index.html`, `docs/app.js`, `docs/styles.css`, `docs/data/search-index.js` e `docs/data/rag-index.jsonl`.
+- O `search-index.js` exporta `window.KNOWLEDGE_INDEX` (entradas com blocos, backlinks e temperatura) e `window.KB_STATS`. Carregado via `<script>` — funciona em `file://` sem CORS.
+- O `rag-index.jsonl` exporta uma linha JSON por entrada com texto achatado, pronto para ingestao em Chroma, Pinecone ou qualquer embedding pipeline.
+- A wiki tem sidebar com filtros dinamicos por `type`, indicador visual de entradas quentes, hero com stats, blocos (texto/tabela/lista) e painel "Citado por" com backlinks automaticos.
 - `docs/` e **artefato derivado**: nunca editar a mao; editar os `.md` e regerar. Regerar sempre que algum `.md` da base mudar.
 - Markdown segue sendo a fonte da verdade e o caminho primario de consulta do agente (indice -> entrada). A wiki HTML e para consumo humano no navegador.
 
@@ -114,6 +120,18 @@ Opcional, ligado por `artefatos_html: true` no `.kb.yml`. Gera uma wiki estatica
 - Mova para `_arquivo/` o que ficou obsoleto, em vez de apagar, quando houver valor historico.
 - Promova perguntas abertas para decisoes/procedimentos quando resolvidas.
 - Ao terminar, verifique `git status` da base e sugira commit com mensagem clara.
+
+## Linting periodico
+
+Execute uma passada de linting ao iniciar um ciclo de trabalho novo ou quando a base crescer acima de 10 entradas:
+
+1. **Status desatualizado**: entradas `a validar` que ja podem ser aprovadas ou descartadas; decisoes `substituida` ainda marcadas como `aprovada`.
+2. **Perguntas resolvidas**: perguntas abertas respondidas implicitamente por entradas mais recentes — promover para decisao ou procedimento.
+3. **Temperatura errada**: entradas muito consultadas que deveriam ser `quente`; entradas `quente` raramente acessadas que podem virar `fria`.
+4. **Lacunas**: temas mencionados em multiplas entradas mas sem entrada propria — criar rascunho com `status: a validar`.
+5. **Duplicatas**: entradas com mesmo assunto e mesma conclusao — mesclar.
+6. Atualize o `README.md` indice apos o linting.
+7. Verifique `git status` e commit: `chore(kb): linting pass AAAA-MM-DD`.
 
 ## Qualidade de uma entrada
 
