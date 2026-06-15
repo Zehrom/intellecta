@@ -543,7 +543,7 @@ function drawGraph() {
     }
 
     if (isHovered || isActive) {
-      const label = n.title.length > 22 ? n.title.slice(0, 20) + "…" : n.title;
+      const label = isHovered ? n.title : (n.title.length > 22 ? n.title.slice(0, 20) + "…" : n.title);
       ctx.font = `${isActive ? "bold " : ""}11px Inter, sans-serif`;
       ctx.textAlign = "center";
       const tw = ctx.measureText(label).width;
