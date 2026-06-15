@@ -16,12 +16,12 @@
 /* ── Dark mode ──────────────────────────────────────────────────────────── */
 
 [data-theme="dark"] {
-  --bg:       #0f1512;
-  --surface:  #1a2420;
-  --surface-2:#1f2e29;
-  --ink:      #e8f0ec;
-  --muted:    #7a9a8d;
-  --line:     #2a3d36;
+  --bg:       #0d0d0d;
+  --surface:  #181818;
+  --surface-2:#212121;
+  --ink:      #eaeaea;
+  --muted:    #888888;
+  --line:     #2c2c2c;
   --shadow:   0 16px 40px rgba(0,0,0,0.4);
 }
 

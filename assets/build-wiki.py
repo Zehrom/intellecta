@@ -45,8 +45,26 @@ def _darken(h: str, factor: float = 0.6) -> tuple[int, int, int]:
     return int(r * factor), int(g * factor), int(b * factor)
 
 
+def _dark_surfaces(accent: str) -> dict[str, str]:
+    """Very subtle accent-tinted dark surfaces derived from the accent color."""
+    ar, ag, ab = _hex_to_rgb(accent)
+
+    def tint(base: int, strength: float) -> str:
+        r = int(base + (ar - base) * strength)
+        g = int(base + (ag - base) * strength)
+        b = int(base + (ab - base) * strength)
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    return {
+        "bg":        tint(13,  0.09),
+        "surface":   tint(24,  0.08),
+        "surface_2": tint(33,  0.07),
+        "line":      tint(44,  0.07),
+    }
+
+
 def build_theme_style(cfg: dict) -> str:
-    """Returns a <style> block overriding accent tokens, or empty string for forest default."""
+    """Returns a <style> block overriding accent tokens and dark-mode surfaces."""
     theme = str(cfg.get("theme", "forest")).lower()
 
     if theme == "custom":
@@ -57,32 +75,44 @@ def build_theme_style(cfg: dict) -> str:
         accent   = palette["accent"]
         accent_2 = palette["accent_2"]
 
-    # Skip injecting anything if it's the default palette
-    if theme == "forest":
-        return ""
-
     r1, g1, b1 = _hex_to_rgb(accent)
     r2, g2, b2 = _hex_to_rgb(accent_2)
     dr1, dg1, db1 = _darken(accent)
     dr2, dg2, db2 = _darken(accent_2)
+    dk = _dark_surfaces(accent)
 
-    return (
-        "<style>\n"
-        ":root {\n"
-        f"  --accent: {accent};\n"
-        f"  --accent-2: {accent_2};\n"
-        "}\n"
-        ".hero {\n"
-        f"  background: linear-gradient(120deg, rgba({r1},{g1},{b1},0.95), rgba({r2},{g2},{b2},0.9)), {accent};\n"
-        "}\n"
-        "[data-theme=\"dark\"] .hero {\n"
-        f"  background: linear-gradient(120deg, rgba({dr1},{dg1},{db1},0.95), rgba({dr2},{dg2},{db2},0.9)), #0f1512;\n"
-        "}\n"
-        ".search-wrap input:focus {\n"
-        f"  box-shadow: 0 0 0 3px rgba({r1},{g1},{b1},0.14);\n"
-        "}\n"
-        "</style>"
-    )
+    lines = ["<style>"]
+
+    # Accent overrides (skip for forest — base CSS already has forest values)
+    if theme != "forest":
+        lines += [
+            ":root {",
+            f"  --accent: {accent};",
+            f"  --accent-2: {accent_2};",
+            "}",
+        ]
+
+    # Dark mode: tinted surfaces (always, every palette)
+    lines += [
+        "[data-theme=\"dark\"] {",
+        f"  --bg:       {dk['bg']};",
+        f"  --surface:  {dk['surface']};",
+        f"  --surface-2:{dk['surface_2']};",
+        f"  --line:     {dk['line']};",
+        "}",
+        ".hero {",
+        f"  background: linear-gradient(120deg, rgba({r1},{g1},{b1},0.95), rgba({r2},{g2},{b2},0.9)), {accent};",
+        "}",
+        "[data-theme=\"dark\"] .hero {",
+        f"  background: linear-gradient(120deg, rgba({dr1},{dg1},{db1},0.95), rgba({dr2},{dg2},{db2},0.9)), {dk['bg']};",
+        "}",
+        ".search-wrap input:focus {",
+        f"  box-shadow: 0 0 0 3px rgba({r1},{g1},{b1},0.14);",
+        "}",
+        "</style>",
+    ]
+
+    return "\n".join(lines)
 
 
 def parse_scalar(value: str):
