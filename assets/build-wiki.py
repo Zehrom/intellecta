@@ -25,6 +25,21 @@ from pathlib import Path
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
 EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
 EXCLUDE_FILES = {"log.md"}  # fontes em raw/ e o log de operacoes nao viram entradas
+
+# Chaves do .kb.yml aceitas em ingles (docs) ou portugues (codigo). Normaliza
+# qualquer grafia para a chave canonica que o resto do script consome.
+KEY_ALIASES = {
+    "name": "nome",
+    "language": "idioma",
+    "index": "indice",
+    "structure": "estrutura",
+    "role": "papel",
+    "description": "descricao",
+    "legacy_archive": "arquivo_legado",
+    "html_artifacts": "artefatos_html",
+    "default_temperature": "temperatura_padrao",
+    "max_hot": "max_quentes",
+}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
 # ── Theme palettes ────────────────────────────────────────────────────────────
@@ -144,7 +159,8 @@ def read_kb_config(root: Path) -> dict:
             if not line.strip() or line[0] in " \t" or ":" not in line:
                 continue
             key, value = line.split(":", 1)
-            cfg[key.strip()] = parse_scalar(value)
+            key = KEY_ALIASES.get(key.strip(), key.strip())
+            cfg[key] = parse_scalar(value)
     return cfg
 
 

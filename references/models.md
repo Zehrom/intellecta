@@ -2,6 +2,8 @@
 
 Starting points. Adapt field names to what the base's `.kb.yml` defines. Everything defaults to `en-US` (or the language set in `.kb.yml`).
 
+`.kb.yml` keys are accepted in English or Portuguese and normalized internally (`name`/`nome`, `language`/`idioma`, `index`/`indice`, `structure`/`estrutura`, `role`/`papel`, `description`/`descricao`, `legacy_archive`/`arquivo_legado`, `html_artifacts`/`artefatos_html`, `default_temperature`/`temperatura_padrao`, `max_hot`/`max_quentes`).
+
 ## .kb.yml
 
 ```yaml

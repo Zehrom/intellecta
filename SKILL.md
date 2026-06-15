@@ -46,6 +46,8 @@ routing:
   rule: "drafts and strategy stay here; consolidated reference goes to the official base"
 ```
 
+`.kb.yml` keys may be written in **English or Portuguese** — both are accepted and normalized (`name`/`nome`, `language`/`idioma`, `index`/`indice`, `structure`/`estrutura`, `role`/`papel`, `description`/`descricao`, `legacy_archive`/`arquivo_legado`, `html_artifacts`/`artefatos_html`, `default_temperature`/`temperatura_padrao`, `max_hot`/`max_quentes`).
+
 ## Structure (defaults, overridden by .kb.yml)
 
 For `structure: numbered-thematic` (recommended default, mirrors a mature project):
