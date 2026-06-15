@@ -126,7 +126,30 @@ function filtered() {
     });
 }
 
-// ── Explorer tree (sidebar agrupada por collection) ───────────────────────────
+// ── Explorer tree (dois níveis: module → collection) ─────────────────────────
+
+function entryButton(e, term) {
+  const hotDot = e.temperatura === "quente" ? '<span class="hot-dot" title="Entrada quente"></span>' : "";
+  return `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
+    <strong>${highlight(escapeHtml(e.title), term)}${hotDot}</strong>
+    <span>${escapeHtml(e.updated || "")}</span>
+  </button>`;
+}
+
+function treeGroup(label, items, term, indent) {
+  const hasActive = items.some(e => e.id === currentId);
+  const key       = "kb-tree-" + normalize(label);
+  const isOpen    = hasActive || localStorage.getItem(key) !== "closed";
+  const cls       = indent ? "tree-group tree-group--nested" : "tree-group";
+  return `<details class="${cls}" ${isOpen ? "open" : ""} data-col-key="${key}">
+    <summary class="tree-summary">
+      <span class="tree-chevron" aria-hidden="true"></span>
+      <span class="tree-label">${escapeHtml(label)}</span>
+      <span class="tree-count">${items.length}</span>
+    </summary>
+    <div class="tree-items">${items.map(e => entryButton(e, term)).join("")}</div>
+  </details>`;
+}
 
 function renderResults() {
   if (currentView === "graph") return;
@@ -134,9 +157,7 @@ function renderResults() {
   const matches = filtered();
   resultCount.textContent = `${matches.length} entrada${matches.length !== 1 ? "s" : ""}`;
 
-  if (!matches.find(e => e.id === currentId) && matches[0]) {
-    currentId = matches[0].id;
-  }
+  if (!matches.find(e => e.id === currentId) && matches[0]) currentId = matches[0].id;
 
   const showEmpty = matches.length === 0;
   emptyEl.classList.toggle("visible", showEmpty);
@@ -144,54 +165,54 @@ function renderResults() {
 
   const term = searchInput.value.trim();
 
-  // Agrupa por collection mantendo ordem de aparição
-  const groups = {};
-  const order  = [];
+  // Agrupa: module → collection → entries
+  const modMap   = {};
+  const modOrder = [];
   matches.forEach(e => {
+    const mod = e.module || "";
     const col = e.collection || "Raiz";
-    if (!groups[col]) { groups[col] = []; order.push(col); }
-    groups[col].push(e);
+    if (!modMap[mod]) { modMap[mod] = {}; modOrder.push(mod); }
+    if (!modMap[mod][col]) modMap[mod][col] = [];
+    modMap[mod][col].push(e);
   });
 
-  resultList.innerHTML = order.map(col => {
-    const items     = groups[col];
-    const hasActive = items.some(e => e.id === currentId);
-    const colKey    = "kb-tree-" + normalize(col);
-    const saved     = localStorage.getItem(colKey);
-    const isOpen    = hasActive || saved !== "closed";
+  resultList.innerHTML = modOrder.map(mod => {
+    const colMap  = modMap[mod];
+    const colKeys = Object.keys(colMap);
 
-    const buttons = items.map(e => {
-      const hotDot = e.temperatura === "quente" ? '<span class="hot-dot" title="Entrada quente"></span>' : "";
-      return `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
-        <strong>${highlight(escapeHtml(e.title), term)}${hotDot}</strong>
-        <span>${escapeHtml(e.updated || "")}</span>
-      </button>`;
-    }).join("");
+    // Flat: sem módulo (root) ou módulo com uma única collection de mesmo nome
+    const isFlat = mod === "" || (colKeys.length === 1 && colKeys[0] === mod);
 
-    return `<details class="tree-group" ${isOpen ? "open" : ""} data-col-key="${colKey}">
-      <summary class="tree-summary">
+    if (isFlat) {
+      return colKeys.map(col => treeGroup(col, colMap[col], term, false)).join("");
+    }
+
+    // Nested: módulo com múltiplas collections ou collection diferente do módulo
+    const hasActive = Object.values(colMap).flat().some(e => e.id === currentId);
+    const modKey    = "kb-tree-mod-" + normalize(mod);
+    const isOpen    = hasActive || localStorage.getItem(modKey) !== "closed";
+    const inner     = colKeys.map(col => treeGroup(col, colMap[col], term, true)).join("");
+
+    return `<details class="tree-module" ${isOpen ? "open" : ""} data-mod-key="${modKey}">
+      <summary class="tree-module-summary">
         <span class="tree-chevron" aria-hidden="true"></span>
-        <span class="tree-label">${escapeHtml(col)}</span>
-        <span class="tree-count">${items.length}</span>
+        <span class="tree-label">${escapeHtml(mod)}</span>
+        <span class="tree-count">${Object.values(colMap).flat().length}</span>
       </summary>
-      <div class="tree-items">${buttons}</div>
+      <div class="tree-module-inner">${inner}</div>
     </details>`;
   }).join("");
 
-  // Persiste estado aberto/fechado por collection
-  resultList.querySelectorAll(".tree-group").forEach(det => {
-    det.addEventListener("toggle", () => {
-      localStorage.setItem(det.dataset.colKey, det.open ? "open" : "closed");
-    });
+  // Persiste estado
+  resultList.querySelectorAll(".tree-group[data-col-key]").forEach(det => {
+    det.addEventListener("toggle", () => localStorage.setItem(det.dataset.colKey, det.open ? "open" : "closed"));
+  });
+  resultList.querySelectorAll(".tree-module[data-mod-key]").forEach(det => {
+    det.addEventListener("toggle", () => localStorage.setItem(det.dataset.modKey, det.open ? "open" : "closed"));
   });
 
-  // Clique em entrada
   resultList.querySelectorAll(".result").forEach(btn => {
-    btn.addEventListener("click", () => {
-      currentId = btn.dataset.id;
-      renderResults();
-      renderArticle();
-    });
+    btn.addEventListener("click", () => { currentId = btn.dataset.id; renderResults(); renderArticle(); });
   });
 
   renderArticle();

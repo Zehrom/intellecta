@@ -169,7 +169,7 @@ aside {
 
 .result-count { color: var(--muted); font-size: 11px; margin: 0 0 6px; }
 
-/* ── Explorer tree ───────────────────────────────────────────────────────── */
+/* ── Explorer tree (dois níveis: module → collection) ────────────────────── */
 
 .results { display: grid; gap: 2px; }
 
@@ -219,6 +219,40 @@ details[open] > .tree-summary .tree-chevron { transform: rotate(90deg); }
 }
 
 .tree-items { display: grid; gap: 2px; padding-left: 12px; padding-bottom: 4px; }
+
+/* ── Módulo (nível superior da tree de 2 níveis) ─────────────────────────── */
+
+details.tree-module > summary { list-style: none; }
+details.tree-module > summary::-webkit-details-marker { display: none; }
+
+.tree-module { margin-bottom: 4px; }
+
+.tree-module-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+  list-style: none;
+  border-left: 3px solid var(--accent);
+}
+.tree-module-summary:hover { background: var(--surface-2); }
+details[open] > .tree-module-summary .tree-chevron { transform: rotate(90deg); }
+
+.tree-module-inner {
+  padding-left: 10px;
+  padding-top: 2px;
+}
+
+/* Collections aninhadas dentro de módulo ficam com indent menor */
+.tree-group--nested { margin-bottom: 1px; }
+.tree-group--nested .tree-items { padding-left: 8px; }
 
 /* ── Entradas na tree ────────────────────────────────────────────────────── */
 

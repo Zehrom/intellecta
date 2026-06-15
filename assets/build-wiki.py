@@ -189,11 +189,15 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
     ]
 
     rel = path.relative_to(root).as_posix()
+    parts = path.relative_to(root).parts
     parent = path.parent.name
+    top_folder = parts[0] if len(parts) > 1 else None
+    inferred_module = top_folder.replace("-", " ").title() if top_folder else ""
 
     return {
         "id": metadata.get("id", rel[:-3]),
         "type": metadata.get("type", "Entrada"),
+        "module": metadata.get("module", inferred_module),
         "collection": metadata.get("collection", parent.title() if path.parent != root else "Raiz"),
         "title": metadata.get("title", path.stem.replace("-", " ").title()),
         "source": rel,
