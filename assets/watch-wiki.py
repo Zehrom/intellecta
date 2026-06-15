@@ -15,7 +15,8 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
 BUILD = SKILL_DIR / "build-wiki.py"
-EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets"}
+EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_FILES = {"log.md"}
 INTERVAL = 1.0
 
 
@@ -23,6 +24,8 @@ def snapshot(root: Path) -> dict:
     sig = {}
     for path in root.rglob("*.md"):
         if set(path.relative_to(root).parts[:-1]) & EXCLUDE_DIRS:
+            continue
+        if path.name.lower() in EXCLUDE_FILES:
             continue
         try:
             sig[str(path)] = path.stat().st_mtime

@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
-EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets"}
+EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_FILES = {"log.md"}  # fontes em raw/ e o log de operacoes nao viram entradas
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
 # ── Theme palettes ────────────────────────────────────────────────────────────
@@ -308,6 +309,8 @@ def compute_stats(entries: list, cfg: dict) -> dict:
 def iter_markdown(root: Path):
     for path in sorted(root.rglob("*.md")):
         if set(path.relative_to(root).parts[:-1]) & EXCLUDE_DIRS:
+            continue
+        if path.name.lower() in EXCLUDE_FILES:
             continue
         yield path
 

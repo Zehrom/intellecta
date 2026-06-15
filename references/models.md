@@ -153,3 +153,16 @@ Status: <pending | in progress | done | blocked> · Owner: <name> · Due: <date 
 ## Dependencies
 - <dependency>
 ```
+
+## Operations log (`log.md`, base root)
+
+Append-only. The agent adds one line per operation; never rewrite history. Newest day on top.
+
+```markdown
+# Operations log
+
+## YYYY-MM-DD
+- ingest: `raw/<source>` → created [[entry-id]]; updated [[other-id]]
+- decision: recorded [[decision-id]]
+- lint: merged [[a]] into [[b]]; flagged [[c]] as `lacuna: true`
+```

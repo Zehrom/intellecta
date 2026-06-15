@@ -68,6 +68,14 @@ A project may intentionally have more than one base (e.g. a personal/strategic o
 - Use `routing` to promote mature content from one base to another, recording the consolidated version at the destination.
 - When writing new knowledge, choose the base by role: reasoning / strategy / ideas in progress go in the personal base; consolidated, shareable reference goes in the official base.
 
+## Sources (`raw/`) and operations log (`log.md`)
+
+Optional but recommended for traceability (the "LLM Wiki" pattern):
+
+- **`raw/`** holds immutable source material — pasted documents, transcripts, exported pages, code excerpts. The agent reads `raw/` but never edits it, so every claim stays verifiable against its origin. Files under `raw/` are NOT ingested as wiki entries.
+- Knowledge entries cite their origin by linking to the `raw/` path (e.g. `Source: raw/2026-06-15-call.md`), giving source-level traceability instead of lossy chunks.
+- **`log.md`** (at the base root) is an append-only operations log written by the agent — one dated line per capture / ingest / decision / lint operation, noting which entries were created or updated. It is the base's memory of how it evolved. The build never touches it and does not treat it as an entry.
+
 ## Capture flow (recording knowledge)
 
 Whenever a session produces reusable knowledge (decision, discovery, procedure, concept, source), record it in the project base:
@@ -82,6 +90,7 @@ Whenever a session produces reusable knowledge (decision, discovery, procedure, 
 5. Mark uncertainties as `to validate`. Point to the origin (conversation, file, link, code).
 6. Update the `README.md` index of the base/subfolder (line in "recent items" and/or theme map).
 7. Convert relative dates to absolute ones (YYYY-MM-DD).
+8. If the base uses `log.md`, append a one-line record of the operation (date · what was ingested · which entries were created/updated).
 
 When a relevant choice comes up in a conversation, create a **decision** entry. When an important question arises, create an **open question** entry.
 
