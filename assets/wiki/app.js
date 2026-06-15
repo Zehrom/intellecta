@@ -1,154 +1,275 @@
 const entries = window.KNOWLEDGE_INDEX || [];
-const searchInput = document.querySelector("#search");
-const entryList = document.querySelector("#entry-list");
-const entryContent = document.querySelector("#entry-content");
-const resultCount = document.querySelector("#result-count");
-let activeId = "";
+const stats = window.KB_STATS || {};
 
-function escapeHtml(value) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+const searchInput = document.getElementById("search");
+const resultList = document.getElementById("results");
+const resultCount = document.getElementById("result-count");
+const article = document.getElementById("article");
+const empty = document.getElementById("empty");
+const filtersEl = document.getElementById("filters");
+const statsEl = document.getElementById("stats");
+
+let currentType = "todos";
+let currentId = (entries.find((e) => e.favorite) || entries[0])?.id || "";
+
+// ── Filtros dinâmicos por tipo ───────────────────────────────────────────────
+
+const types = ["todos", ...new Set(entries.map((e) => e.type).filter(Boolean))];
+
+filtersEl.innerHTML = types
+  .map(
+    (t) =>
+      `<button class="filter ${t === "todos" ? "active" : ""}" type="button" data-type="${t}">${t === "todos" ? "Todos" : t}</button>`
+  )
+  .join("");
+
+filtersEl.querySelectorAll(".filter").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filtersEl.querySelectorAll(".filter").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentType = btn.dataset.type;
+    renderResults();
+  });
+});
+
+// ── Stats no hero ────────────────────────────────────────────────────────────
+
+if (statsEl && stats.total) {
+  statsEl.innerHTML = [
+    ["Entradas", stats.total],
+    ["Colecoes", stats.collections],
+    ["Atualizada", stats.updated || "—"],
+  ]
+    .map(
+      ([label, val]) =>
+        `<div class="stat"><span>${label}</span><strong>${val}</strong></div>`
+    )
+    .join("");
 }
 
-function inlineMarkdown(value) {
-  return escapeHtml(value)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+// ── Utilitários ──────────────────────────────────────────────────────────────
+
+function normalize(str) {
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
 }
 
-function renderMarkdown(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const output = [];
-  let listType = "";
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function highlight(text, term) {
+  if (!term.trim()) return text;
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(`(${escaped})`, "gi"), "<mark>$1</mark>");
+}
+
+function entryText(entry) {
+  const blockText = (entry.blocks || [])
+    .map((b) => {
+      const tableText = b.table
+        ? [...b.table.headers, ...b.table.rows.flat()].join(" ")
+        : "";
+      return [b.title, b.text, tableText].filter(Boolean).join(" ");
+    })
+    .join(" ");
+  return normalize(
+    [entry.title, entry.type, entry.collection, entry.summary, blockText, ...(entry.tags || [])].join(" ")
+  );
+}
+
+// ── Filtro ───────────────────────────────────────────────────────────────────
+
+function filtered() {
+  const term = normalize(searchInput.value.trim());
+  return entries.filter((e) => {
+    const typeOk = currentType === "todos" || e.type === currentType;
+    const searchOk = !term || entryText(e).includes(term);
+    return typeOk && searchOk;
+  });
+}
+
+// ── Renderização da lista ────────────────────────────────────────────────────
+
+function renderResults() {
+  const matches = filtered();
+  resultCount.textContent = `${matches.length} entrada${matches.length !== 1 ? "s" : ""}`;
+  empty.classList.toggle("visible", matches.length === 0);
+  article.classList.toggle("active", matches.length > 0);
+
+  if (!matches.find((e) => e.id === currentId) && matches[0]) {
+    currentId = matches[0].id;
+  }
+
+  const term = searchInput.value.trim();
+  resultList.innerHTML = matches
+    .map(
+      (e) =>
+        `<button class="result ${e.id === currentId ? "active" : ""}" type="button" data-id="${e.id}">
+          <strong>${highlight(escapeHtml(e.title), term)}</strong>
+          <span>${escapeHtml(e.type || "")} · ${escapeHtml(e.updated || "")}</span>
+        </button>`
+    )
+    .join("");
+
+  resultList.querySelectorAll(".result").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentId = btn.dataset.id;
+      renderResults();
+      renderArticle();
+    });
+  });
+
+  renderArticle();
+}
+
+// ── Renderização do artigo ───────────────────────────────────────────────────
+
+function tagClass(entry) {
+  const s = (entry.status || "").toLowerCase();
+  if (s.includes("aprovado") || s.includes("confirmado")) return "good";
+  if (s.includes("validar") || s.includes("obsoleto")) return "warn";
+  return "info";
+}
+
+function renderArticle() {
+  const entry = entries.find((e) => e.id === currentId);
+  if (!entry) return;
+  const term = searchInput.value.trim();
+
+  const statusTag = entry.status
+    ? `<span class="tag ${tagClass(entry)}">${escapeHtml(entry.status)}</span>`
+    : "";
+  const ownerTag = entry.owner
+    ? `<span class="tag">${escapeHtml(entry.owner)}</span>`
+    : "";
+  const datTag = `<span class="tag">Atualizado em ${escapeHtml(entry.updated || "")}</span>`;
+  const entryTags = (entry.tags || [])
+    .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
+    .join("");
+
+  const summaryBlock = entry.summary
+    ? `<section class="block"><h3>Sintese</h3><p>${highlight(escapeHtml(entry.summary), term)}</p></section>`
+    : "";
+
+  const blocks = (entry.blocks || []).map((b) => renderBlock(b, term)).join("");
+
+  article.innerHTML = `
+    <div class="article-head">
+      <div>
+        <h2>${highlight(escapeHtml(entry.title), term)}</h2>
+        <div class="meta">
+          <span class="tag info">${escapeHtml(entry.type || "")}</span>
+          ${statusTag}
+          ${datTag}
+          ${ownerTag}
+        </div>
+        ${entryTags ? `<div class="entry-tags">${entryTags}</div>` : ""}
+      </div>
+      <div class="source-path">${escapeHtml(entry.source || "")}</div>
+    </div>
+    <div class="section-grid">
+      ${summaryBlock}
+      ${blocks}
+    </div>
+  `;
+}
+
+// ── Renderização de blocos ───────────────────────────────────────────────────
+
+function renderBlock(block, term) {
+  const heading = block.title ? `<h3>${escapeHtml(block.title)}</h3>` : "";
+
+  if (block.table) {
+    const hdrs = block.table.headers
+      .map((h) => `<th>${escapeHtml(h)}</th>`)
+      .join("");
+    const rows = block.table.rows
+      .map(
+        (row) =>
+          `<tr>${row.map((c) => `<td>${highlight(escapeHtml(c), term)}</td>`).join("")}</tr>`
+      )
+      .join("");
+    return `<section class="block">${heading}<div class="table-wrap"><table><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  return `<section class="block">${heading}${renderMarkdown(block.text || "", term)}</section>`;
+}
+
+// ── Parser Markdown ──────────────────────────────────────────────────────────
+
+function renderMarkdown(md, term) {
+  const lines = md.split(/\r?\n/);
+  const out = [];
+  let list = "";
   let inTable = false;
 
-  function closeBlocks() {
-    if (listType) output.push(`</${listType}>`);
-    if (inTable) output.push("</tbody></table>");
-    listType = "";
+  function close() {
+    if (list) out.push(`</${list}>`);
+    if (inTable) out.push("</tbody></table>");
+    list = "";
     inTable = false;
   }
 
-  lines.forEach((line, index) => {
-    const trimmed = line.trim();
-    const nextLine = (lines[index + 1] || "").trim();
+  lines.forEach((line, i) => {
+    const t = line.trim();
+    const next = (lines[i + 1] || "").trim();
+    if (!t) { close(); return; }
 
-    if (!trimmed) {
-      closeBlocks();
-      return;
-    }
-
-    if (/^\|.*\|$/.test(trimmed)) {
-      if (/^\|(?:\s*:?-+:?\s*\|)+$/.test(trimmed)) return;
-      const cells = trimmed.slice(1, -1).split("|").map((cell) => inlineMarkdown(cell.trim()));
+    if (/^\|.*\|$/.test(t)) {
+      if (/^\|(?:\s*:?-+:?\s*\|)+$/.test(t)) return;
+      const cells = t
+        .slice(1, -1)
+        .split("|")
+        .map((c) => highlight(escapeHtml(c.trim()), term));
       if (!inTable) {
-        closeBlocks();
-        const isHeader = /^\|(?:\s*:?-+:?\s*\|)+$/.test(nextLine);
-        output.push(`<table><${isHeader ? "thead" : "tbody"}><tr>`);
-        output.push(cells.map((cell) => `<${isHeader ? "th" : "td"}>${cell}</${isHeader ? "th" : "td"}>`).join(""));
-        output.push(`</tr></${isHeader ? "thead" : "tbody"}>${isHeader ? "<tbody>" : ""}`);
+        close();
+        const isHeader = /^\|(?:\s*:?-+:?\s*\|)+$/.test(next);
+        out.push(`<table><${isHeader ? "thead" : "tbody"}><tr>`);
+        out.push(cells.map((c) => `<${isHeader ? "th" : "td"}>${c}</${isHeader ? "th" : "td"}>`).join(""));
+        out.push(`</tr></${isHeader ? "thead" : "tbody"}>${isHeader ? "<tbody>" : ""}`);
         inTable = true;
       } else {
-        output.push(`<tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`);
+        out.push(`<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`);
       }
       return;
     }
 
-    if (trimmed.startsWith("# ")) {
-      closeBlocks();
-      output.push(`<h1>${inlineMarkdown(trimmed.slice(2))}</h1>`);
+    if (t.startsWith("# "))  { close(); out.push(`<h1>${highlight(escapeHtml(t.slice(2)), term)}</h1>`); return; }
+    if (t.startsWith("## ")) { close(); out.push(`<h2>${highlight(escapeHtml(t.slice(3)), term)}</h2>`); return; }
+    if (t.startsWith("### ")) { close(); out.push(`<h3>${highlight(escapeHtml(t.slice(4)), term)}</h3>`); return; }
+
+    const ol = t.match(/^\d+\.\s+(.+)/);
+    const ul = t.match(/^[-*]\s+(.+)/);
+    if (ol || ul) {
+      const dt = ol ? "ol" : "ul";
+      if (list !== dt) { close(); out.push(`<${dt}>`); list = dt; }
+      out.push(`<li>${highlight(escapeHtml((ol || ul)[1]), term)}</li>`);
       return;
     }
 
-    if (trimmed.startsWith("## ")) {
-      closeBlocks();
-      output.push(`<h2>${inlineMarkdown(trimmed.slice(3))}</h2>`);
-      return;
-    }
-
-    const ordered = trimmed.match(/^\d+\.\s+(.+)/);
-    const unordered = trimmed.match(/^-\s+(.+)/);
-    if (ordered || unordered) {
-      const desiredType = ordered ? "ol" : "ul";
-      if (listType !== desiredType) {
-        closeBlocks();
-        output.push(`<${desiredType}>`);
-        listType = desiredType;
-      }
-      output.push(`<li>${inlineMarkdown((ordered || unordered)[1])}</li>`);
-      return;
-    }
-
-    closeBlocks();
-    output.push(`<p>${inlineMarkdown(trimmed)}</p>`);
+    close();
+    out.push(`<p>${highlight(escapeHtml(t), term)}</p>`);
   });
 
-  closeBlocks();
-  return output.join("");
+  close();
+  return out.join("");
 }
 
-function renderEntry(entry) {
-  activeId = entry.id;
-  entryContent.innerHTML = `
-    <div class="meta">
-      <span>${escapeHtml(entry.type)}</span>
-      <span>·</span>
-      <span>${escapeHtml(entry.status)}</span>
-      <span>·</span>
-      <span>Atualizado em ${escapeHtml(entry.updated)}</span>
-    </div>
-    <div class="tags">
-      ${entry.tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
-    </div>
-    ${renderMarkdown(entry.content)}
-  `;
-  renderList(filterEntries(searchInput.value));
-}
+// ── Eventos ──────────────────────────────────────────────────────────────────
 
-function filterEntries(query) {
-  const terms = query.toLocaleLowerCase("pt-BR").trim().split(/\s+/).filter(Boolean);
-  if (!terms.length) return entries;
-  return entries.filter((entry) => {
-    const haystack = [
-      entry.title,
-      entry.type,
-      entry.collection,
-      entry.summary,
-      entry.content,
-      ...entry.tags,
-    ].join(" ").toLocaleLowerCase("pt-BR");
-    return terms.every((term) => haystack.includes(term));
-  });
-}
+searchInput.addEventListener("input", renderResults);
 
-function renderList(filteredEntries) {
-  resultCount.textContent = filteredEntries.length;
-  entryList.innerHTML = filteredEntries.map((entry) => `
-    <button class="entry-link ${entry.id === activeId ? "is-active" : ""}" data-id="${entry.id}">
-      <strong>${escapeHtml(entry.title)}</strong>
-      <span>${escapeHtml(entry.collection)} · ${escapeHtml(entry.updated)}</span>
-    </button>
-  `).join("");
-
-  entryList.querySelectorAll(".entry-link").forEach((button) => {
-    button.addEventListener("click", () => {
-      const entry = entries.find((item) => item.id === button.dataset.id);
-      if (entry) renderEntry(entry);
-    });
-  });
-}
-
-searchInput.addEventListener("input", () => renderList(filterEntries(searchInput.value)));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "/" && document.activeElement !== searchInput) {
-    event.preventDefault();
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== searchInput) {
+    e.preventDefault();
     searchInput.focus();
   }
 });
 
-renderList(entries);
-const initialEntry = entries.find((entry) => entry.favorite) || entries[0];
-if (initialEntry) renderEntry(initialEntry);
+renderResults();

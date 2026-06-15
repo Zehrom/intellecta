@@ -74,7 +74,9 @@ Sempre que uma sessao produzir conhecimento reutilizavel (decisao, descoberta, p
 1. Decida a base (papel) e a subpasta tematica.
 2. Crie uma entrada **atomica**: um assunto por arquivo, nome em kebab-case por assunto.
 3. Extraia o que e reutilizavel — nao transcreva a conversa inteira.
-4. Inclua frontmatter minimo (`title`, `type`, `status`, `updated`, `tags`) quando a base usar; senao, cabecalho claro.
+4. Inclua frontmatter adequado ao uso da base:
+   - **Com `artefatos_html: true`** (wiki HTML gerada): `id` (kebab-case estavel e unico), `title`, `type`, `collection`, `status`, `updated`, `owner`, `tags`, `favorite`.
+   - **Sem HTML**: frontmatter minimo `title`, `type`, `status`, `updated`, `tags`.
 5. Marque incertezas com `A validar`. Aponte a origem (conversa, arquivo, link, codigo).
 6. Atualize o `README.md` indice da base/subpasta (linha em "itens recentes" e/ou no mapa de temas).
 7. Converta datas relativas em absolutas (AAAA-MM-DD).
@@ -98,9 +100,10 @@ Essa ordem — indice -> entrada -> anexo -> codigo — e o que substitui o RAG:
 
 Opcional, ligado por `artefatos_html: true` no `.kb.yml`. Gera uma wiki estatica em `<base>/docs/` que abre direto no navegador (inclusive via `file://`, sem servidor) com busca por titulo, tag e conteudo.
 
-- Gerar/atualizar: `python <skill>/assets/build-wiki.py <caminho-da-base>`. O script le o `.kb.yml`, varre os `.md` (ignora `docs/`, `scripts/`, `_arquivo` nao e ignorado) e escreve `docs/index.html`, `docs/app.js`, `docs/styles.css` e `docs/data/search-index.js`.
-- O indice de busca e um `.js` (`window.KNOWLEDGE_INDEX = [...]`), carregado por `<script>` — por isso funciona em `file://` sem esbarrar em CORS.
-- `docs/` e **artefato derivado**: nunca editar a mao; editar os `.md` e regerar. Regerar sempre que `knowledge`/`.md` mudar.
+- Gerar/atualizar: `python <skill>/assets/build-wiki.py <caminho-da-base>`. O script le o `.kb.yml`, varre os `.md` (ignora `docs/`, `scripts/`, `.git`, `node_modules`, `assets`) e escreve `docs/index.html`, `docs/app.js`, `docs/styles.css` e `docs/data/search-index.js`.
+- O `search-index.js` exporta `window.KNOWLEDGE_INDEX` (entradas com blocos estruturados) e `window.KB_STATS` (total, colecoes, data de atualizacao). Carregado via `<script>` — funciona em `file://` sem CORS.
+- A wiki tem sidebar pesquisavel com filtros dinamicos por `type`, hero com stats e renderizacao de blocos (texto, tabela, lista).
+- `docs/` e **artefato derivado**: nunca editar a mao; editar os `.md` e regerar. Regerar sempre que algum `.md` da base mudar.
 - Markdown segue sendo a fonte da verdade e o caminho primario de consulta do agente (indice -> entrada). A wiki HTML e para consumo humano no navegador.
 
 ## Manutencao

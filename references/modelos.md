@@ -54,11 +54,15 @@ Atualizado em: <AAAA-MM-DD> · Escopo: <projeto/estudo/produto/tema> · Papel: <
 
 ```markdown
 ---
+id: <id-estavel-em-kebab-case>          # unico na base; usado como chave na wiki HTML
 title: <titulo>
 type: <conceito/decisao/procedimento/insight/fonte/pergunta>
+collection: <Conceitos/Decisoes/...>    # subpasta de origem; gerado automaticamente se omitido
 status: <aprovado | a validar | obsoleto>
 updated: <AAAA-MM-DD>
+owner: <nome ou equipe>                 # opcional
 tags: [<tag>, <tag>]
+favorite: false                         # true = entrada padrao ao abrir a wiki
 ---
 
 # <titulo>

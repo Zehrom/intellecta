@@ -1,47 +1,49 @@
 <!doctype html>
 <html lang="{{LANG}}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Wiki estática da base de conhecimento {{NOME}}">
-  <title>{{NOME}} | Base de Conhecimento</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="hero">
-    <div class="hero__content">
-      <span class="eyebrow">Base de conhecimento</span>
-      <h1>{{NOME}}</h1>
-      <p>Decisões, conceitos e procedimentos transformados em memória pesquisável.</p>
-      <label class="search">
-        <span aria-hidden="true">⌕</span>
-        <input id="search" type="search" placeholder="Buscar por título, tag ou conteúdo..." autofocus>
-        <kbd>/</kbd>
-      </label>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{NOME}} | Wiki</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside>
+        <div class="brand">
+          <span class="mark" aria-hidden="true">K</span>
+          <div>
+            <strong>{{NOME}}</strong>
+            <span>Base de conhecimento</span>
+          </div>
+        </div>
+
+        <div class="search-wrap">
+          <input id="search" type="search" placeholder="Pesquisar..." autocomplete="off" />
+        </div>
+
+        <div class="filters" id="filters" role="group" aria-label="Filtros por tipo"></div>
+
+        <p class="result-count" id="result-count"></p>
+        <div class="results" id="results"></div>
+      </aside>
+
+      <main>
+        <section class="hero">
+          <div class="hero-inner">
+            <h1>{{NOME}}</h1>
+            <p>Decisoes, conceitos e procedimentos em memoria pesquisavel.</p>
+            <div class="stats" id="stats" aria-label="Resumo da base"></div>
+          </div>
+        </section>
+
+        <div class="content">
+          <div class="empty" id="empty">Nenhuma entrada encontrada para esta busca.</div>
+          <article class="article" id="article"></article>
+        </div>
+      </main>
     </div>
-  </header>
 
-  <main class="layout">
-    <aside class="sidebar">
-      <div class="sidebar__heading">
-        <span>Entradas</span>
-        <strong id="result-count">0</strong>
-      </div>
-      <nav id="entry-list" aria-label="Entradas da base"></nav>
-    </aside>
-
-    <article id="entry-content" class="content">
-      <div class="empty-state">
-        <p>Selecione uma entrada para começar.</p>
-      </div>
-    </article>
-  </main>
-
-  <footer>
-    Fonte canônica: Markdown · Atualizado pelo build da skill <code>knowledge</code>
-  </footer>
-
-  <script src="data/search-index.js"></script>
-  <script src="app.js"></script>
-</body>
+    <script src="data/search-index.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>
