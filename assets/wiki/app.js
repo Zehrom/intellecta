@@ -497,8 +497,21 @@ function drawGraph() {
   ctx.translate(graphTransform.x, graphTransform.y);
   ctx.scale(graphTransform.scale, graphTransform.scale);
 
-  // Arestas com seta
-  graphEdges.forEach(({ s, t }) => {
+  // Calcula vizinhos do nó em hover para o efeito de dimming
+  let relatedNodes = null, relatedEdges = null;
+  if (hoveredNode) {
+    const hi = graphNodes.indexOf(hoveredNode);
+    relatedEdges = new Set();
+    relatedNodes = new Set([hi]);
+    graphEdges.forEach((e, i) => {
+      if (e.s === hi || e.t === hi) { relatedEdges.add(i); relatedNodes.add(e.s); relatedNodes.add(e.t); }
+    });
+  }
+
+  // Arestas
+  graphEdges.forEach(({ s, t }, i) => {
+    const dim = relatedEdges && !relatedEdges.has(i);
+    ctx.globalAlpha = dim ? 0.12 : 1;
     const a = graphNodes[s], b = graphNodes[t];
     const dx = b.x - a.x, dy = b.y - a.y;
     const d  = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -521,12 +534,15 @@ function drawGraph() {
     ctx.fillStyle = dark ? "rgba(255,255,255,0.18)" : "rgba(22,32,28,0.13)";
     ctx.fill();
   });
+  ctx.globalAlpha = 1;
 
   // Nós
-  graphNodes.forEach(n => {
+  graphNodes.forEach((n, i) => {
     const isActive  = n.id === currentId;
     const isHovered = n === hoveredNode;
+    const dim       = relatedNodes && !relatedNodes.has(i);
     const color     = TYPE_COLORS[n.type] || "#627069";
+    ctx.globalAlpha = dim ? 0.2 : 1;
 
     if (n.temperatura === "quente") {
       ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 5, 0, Math.PI * 2);
@@ -539,36 +555,27 @@ function drawGraph() {
 
     if (isActive || isHovered) {
       ctx.strokeStyle = dark ? "#e8f0ec" : "#16201c";
-      ctx.lineWidth   = 2; ctx.stroke();
+      ctx.lineWidth = 2; ctx.stroke();
     }
 
-    // Label truncado sempre visível
-    const shortLabel = n.title.length > 22 ? n.title.slice(0, 20) + "…" : n.title;
-    ctx.font = `${isActive ? "bold " : ""}11px Inter, sans-serif`;
-    ctx.textAlign = "center";
-    const tw = ctx.measureText(shortLabel).width;
-    ctx.fillStyle = dark ? "rgba(15,21,18,0.72)" : "rgba(245,247,246,0.82)";
-    ctx.fillRect(n.x - tw / 2 - 3, n.y - n.r - 19, tw + 6, 14);
-    ctx.fillStyle = dark ? "#e8f0ec" : "#16201c";
-    ctx.fillText(shortLabel, n.x, n.y - n.r - 8);
+    // Label truncado sempre visível (exceto o nó em hover — nome completo sai na segunda passagem)
+    if (!dim && !isHovered) {
+      const shortLabel = n.title.length > 22 ? n.title.slice(0, 20) + "…" : n.title;
+      ctx.font = `${isActive ? "bold " : ""}11px Inter, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = dark ? "#e8f0ec" : "#16201c";
+      ctx.fillText(shortLabel, n.x, n.y - n.r - 8);
+    }
   });
+  ctx.globalAlpha = 1;
 
-  // Hover: nome completo por cima de tudo
+  // Hover: nome completo por cima de tudo, sem fundo
   if (hoveredNode) {
-    const n     = hoveredNode;
-    const label = n.title;
+    const n = hoveredNode;
     ctx.font = "bold 12px Inter, sans-serif";
     ctx.textAlign = "center";
-    const tw = ctx.measureText(label).width;
-    const bx = n.x - tw / 2 - 6, by = n.y - n.r - 26, bw = tw + 12, bh = 18;
-    ctx.fillStyle   = dark ? "#1a2420" : "#ffffff";
-    ctx.strokeStyle = dark ? "#2a3d36" : "#d8e0dc";
-    ctx.lineWidth   = 1;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, 4);
-    ctx.fill(); ctx.stroke();
     ctx.fillStyle = dark ? "#e8f0ec" : "#16201c";
-    ctx.fillText(label, n.x, n.y - n.r - 12);
+    ctx.fillText(n.title, n.x, n.y - n.r - 10);
   }
 
   ctx.restore();
