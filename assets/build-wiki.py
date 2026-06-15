@@ -23,6 +23,67 @@ TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
 EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
+# ── Theme palettes ────────────────────────────────────────────────────────────
+
+PALETTES: dict[str, dict[str, str]] = {
+    "forest":   {"accent": "#16745b", "accent_2": "#275c9d"},
+    "ocean":    {"accent": "#1a6fa8", "accent_2": "#0d5c6b"},
+    "amethyst": {"accent": "#7c3aed", "accent_2": "#4f46e5"},
+    "amber":    {"accent": "#d97706", "accent_2": "#b45309"},
+    "rose":     {"accent": "#be123c", "accent_2": "#9f1239"},
+    "slate":    {"accent": "#334155", "accent_2": "#1e3a5f"},
+}
+
+
+def _hex_to_rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def _darken(h: str, factor: float = 0.6) -> tuple[int, int, int]:
+    r, g, b = _hex_to_rgb(h)
+    return int(r * factor), int(g * factor), int(b * factor)
+
+
+def build_theme_style(cfg: dict) -> str:
+    """Returns a <style> block overriding accent tokens, or empty string for forest default."""
+    theme = str(cfg.get("theme", "forest")).lower()
+
+    if theme == "custom":
+        accent   = str(cfg.get("accent_color",   "#16745b"))
+        accent_2 = str(cfg.get("accent_color_2", "#275c9d"))
+    else:
+        palette  = PALETTES.get(theme, PALETTES["forest"])
+        accent   = palette["accent"]
+        accent_2 = palette["accent_2"]
+
+    # Skip injecting anything if it's the default palette
+    if theme == "forest":
+        return ""
+
+    r1, g1, b1 = _hex_to_rgb(accent)
+    r2, g2, b2 = _hex_to_rgb(accent_2)
+    dr1, dg1, db1 = _darken(accent)
+    dr2, dg2, db2 = _darken(accent_2)
+
+    return (
+        "<style>\n"
+        ":root {\n"
+        f"  --accent: {accent};\n"
+        f"  --accent-2: {accent_2};\n"
+        "}\n"
+        ".hero {\n"
+        f"  background: linear-gradient(120deg, rgba({r1},{g1},{b1},0.95), rgba({r2},{g2},{b2},0.9)), {accent};\n"
+        "}\n"
+        "[data-theme=\"dark\"] .hero {\n"
+        f"  background: linear-gradient(120deg, rgba({dr1},{dg1},{db1},0.95), rgba({dr2},{dg2},{db2},0.9)), #0f1512;\n"
+        "}\n"
+        ".search-wrap input:focus {\n"
+        f"  box-shadow: 0 0 0 3px rgba({r1},{g1},{b1},0.14);\n"
+        "}\n"
+        "</style>"
+    )
+
 
 def parse_scalar(value: str):
     value = value.strip()
@@ -246,7 +307,8 @@ def main() -> None:
     index_html = (
         index_html
         .replace("{{NOME}}", str(cfg["nome"]))
-        .replace("{{LANG}}", str(cfg["idioma"]))
+        .replace("{{LANG}}", str(cfg.get("idioma", cfg.get("language", "en-US"))))
+        .replace("{{THEME_STYLE}}", build_theme_style(cfg))
     )
     (docs / "index.html").write_text(index_html, encoding="utf-8")
     shutil.copyfile(TEMPLATE_DIR / "app.js", docs / "app.js")
