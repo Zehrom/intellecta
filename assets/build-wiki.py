@@ -7,6 +7,9 @@ Le o .kb.yml da base, varre os .md e escreve em docs/:
     index.html, app.js, styles.css
     data/search-index.js   — window.KNOWLEDGE_INDEX + window.KB_STATS
     data/rag-index.jsonl   — uma linha JSON por entrada, pronto para embedding
+E na raiz da base:
+    llms.txt               — indice curado para LLMs (padrao llms.txt), links
+                             relativos aos .md reais; quentes em primeiro lugar
 
 A wiki abre direto via file:// (sem servidor). Markdown e a fonte da verdade;
 docs/ e artefato derivado — nao editar a mao.
@@ -181,12 +184,18 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
                 metadata[key.strip()] = parse_scalar(value)
         body = raw[match.end():].strip()
 
-    paragraphs = [
-        line.strip()
-        for line in body.splitlines()
-        if line.strip() and not line.lstrip().startswith(("#", "|", "-", ">"))
-        and not re.match(r"^\d+\.", line.strip())
-    ]
+    paragraphs = []
+    in_fence = False
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence or not stripped:
+            continue
+        if stripped.startswith(("#", "|", "-", ">")) or re.match(r"^\d+\.", stripped):
+            continue
+        paragraphs.append(stripped)
 
     rel = path.relative_to(root).as_posix()
     parts = path.relative_to(root).parts
@@ -297,6 +306,60 @@ def iter_markdown(root: Path):
         yield path
 
 
+def _oneline(text: str, limit: int = 140) -> str:
+    """Achata para uma linha e trunca, para o sumario de cada link no llms.txt."""
+    flat = re.sub(r"\s+", " ", text or "").strip()
+    return (flat[: limit - 1] + "…") if len(flat) > limit else flat
+
+
+def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
+    """Indice curado no padrao llms.txt (https://llmstxt.org).
+
+    Links relativos a raiz da base — apontam para os .md reais, para um agente
+    abrir so a entrada certa. Entradas quentes vem primeiro; o resto agrupado
+    por modulo/colecao. E artefato derivado: regerar quando os .md mudarem.
+    """
+    nome = str(cfg["nome"])
+
+    # Resumo (blockquote): descricao do .kb.yml, ou 1o paragrafo do indice.
+    desc = str(cfg.get("descricao", cfg.get("description", ""))).strip()
+    if not desc:
+        index_name = str(cfg.get("indice", cfg.get("index", "README.md")))
+        index_file = root / index_name
+        if index_file.exists():
+            for line in index_file.read_text(encoding="utf-8").splitlines():
+                s = line.strip()
+                if s and not s.startswith(("#", "|", "-", ">", "[")) and not re.match(r"^\d+\.", s):
+                    desc = s
+                    break
+
+    out = [f"# {nome}", ""]
+    if desc:
+        out += [f"> {_oneline(desc, 200)}", ""]
+
+    def link_line(e: dict) -> str:
+        note = _oneline(e.get("summary", ""))
+        return f"- [{e['title']}]({e['source']})" + (f": {note}" if note else "")
+
+    hot = [e for e in entries if e.get("temperatura") == "quente"]
+    if hot:
+        out.append("## Quentes (contexto sempre carregado)")
+        out += [link_line(e) for e in sorted(hot, key=lambda e: e["title"])]
+        out.append("")
+
+    cold = [e for e in entries if e.get("temperatura") != "quente"]
+    groups: dict[str, list] = {}
+    for e in cold:
+        key = e.get("module") or e.get("collection") or "Geral"
+        groups.setdefault(str(key), []).append(e)
+    for key in sorted(groups):
+        out.append(f"## {key}")
+        out += [link_line(e) for e in sorted(groups[key], key=lambda e: e["title"])]
+        out.append("")
+
+    return "\n".join(out).rstrip() + "\n"
+
+
 def main() -> None:
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
     cfg = read_kb_config(root)
@@ -336,6 +399,9 @@ def main() -> None:
         "\n".join(rag_lines) + "\n", encoding="utf-8"
     )
 
+    # llms.txt — indice curado para LLMs, na raiz da base (links -> .md reais)
+    (root / "llms.txt").write_text(build_llms_txt(entries, cfg, root), encoding="utf-8")
+
     # Templates HTML/JS/CSS
     index_html = (TEMPLATE_DIR / "index.html").read_text(encoding="utf-8")
     index_html = (
@@ -352,7 +418,7 @@ def main() -> None:
     print(
         f"[knowledge] base '{cfg['nome']}' | {len(entries)} entradas "
         f"({quentes} quente{'s' if quentes != 1 else ''}) "
-        f"-> {docs / 'index.html'} + rag-index.jsonl"
+        f"-> {docs / 'index.html'} + rag-index.jsonl + llms.txt"
     )
 
 
