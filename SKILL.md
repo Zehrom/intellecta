@@ -94,6 +94,15 @@ Ao responder usando a base, va do leve para o pesado:
 
 Essa ordem — indice -> entrada -> anexo -> codigo — e o que substitui o RAG: busca dirigida por convencao de nomes e indice, lendo o minimo necessario.
 
+## Artefatos HTML (wiki navegavel e pesquisavel)
+
+Opcional, ligado por `artefatos_html: true` no `.kb.yml`. Gera uma wiki estatica em `<base>/docs/` que abre direto no navegador (inclusive via `file://`, sem servidor) com busca por titulo, tag e conteudo.
+
+- Gerar/atualizar: `python <skill>/assets/build-wiki.py <caminho-da-base>`. O script le o `.kb.yml`, varre os `.md` (ignora `docs/`, `scripts/`, `_arquivo` nao e ignorado) e escreve `docs/index.html`, `docs/app.js`, `docs/styles.css` e `docs/data/search-index.js`.
+- O indice de busca e um `.js` (`window.KNOWLEDGE_INDEX = [...]`), carregado por `<script>` — por isso funciona em `file://` sem esbarrar em CORS.
+- `docs/` e **artefato derivado**: nunca editar a mao; editar os `.md` e regerar. Regerar sempre que `knowledge`/`.md` mudar.
+- Markdown segue sendo a fonte da verdade e o caminho primario de consulta do agente (indice -> entrada). A wiki HTML e para consumo humano no navegador.
+
 ## Manutencao
 
 - Atualize o `README.md` indice ao criar, renomear ou remover entradas.
