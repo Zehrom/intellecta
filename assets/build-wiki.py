@@ -216,6 +216,8 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
         "tags": metadata.get("tags", []),
         "favorite": metadata.get("favorite", False),
         "temperatura": metadata.get("temperatura", cfg.get("temperatura_padrao", "fria")),
+        "confidence": str(metadata.get("confianca", metadata.get("confidence", ""))).lower(),
+        "gap": bool(metadata.get("lacuna", metadata.get("gap", False))),
         "summary": paragraphs[0] if paragraphs else "",
         "blocks": parse_blocks(body),
         "_raw_links": extract_raw_links(rel, body),
@@ -290,10 +292,14 @@ def compute_stats(entries: list, cfg: dict) -> dict:
     collections = len(set(e["collection"] for e in entries if e["collection"]))
     dates = sorted([e["updated"] for e in entries if e["updated"]], reverse=True)
     quentes = sum(1 for e in entries if e.get("temperatura") == "quente")
+    low_conf = sum(1 for e in entries if e.get("confidence") in {"baixa", "low"})
+    gaps = sum(1 for e in entries if e.get("gap"))
     return {
         "total": len(entries),
         "collections": collections,
         "quentes": quentes,
+        "low_confidence": low_conf,
+        "gaps": gaps,
         "updated": dates[0] if dates else "",
         "nome": str(cfg["nome"]),
     }
@@ -339,7 +345,14 @@ def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
 
     def link_line(e: dict) -> str:
         note = _oneline(e.get("summary", ""))
-        return f"- [{e['title']}]({e['source']})" + (f": {note}" if note else "")
+        marks = []
+        if e.get("gap"):
+            marks.append("a investigar")
+        if e.get("confidence") in {"baixa", "low"}:
+            marks.append("confiança: baixa")
+        suffix = f" ⟨{', '.join(marks)}⟩" if marks else ""
+        base = f"- [{e['title']}]({e['source']})"
+        return base + (f": {note}" if note else "") + suffix
 
     hot = [e for e in entries if e.get("temperatura") == "quente"]
     if hot:
@@ -392,6 +405,8 @@ def main() -> None:
             "owner": entry["owner"],
             "tags": entry["tags"],
             "temperatura": entry["temperatura"],
+            "confidence": entry["confidence"],
+            "gap": entry["gap"],
             "links_to": entry["links_to"],
             "text": entry_flat_text(entry),
         }, ensure_ascii=False))
@@ -415,9 +430,13 @@ def main() -> None:
     shutil.copyfile(TEMPLATE_DIR / "styles.css", docs / "styles.css")
 
     quentes = stats["quentes"]
+    flags = f"{quentes} quente{'s' if quentes != 1 else ''}"
+    if stats["gaps"]:
+        flags += f", {stats['gaps']} lacuna{'s' if stats['gaps'] != 1 else ''}"
+    if stats["low_confidence"]:
+        flags += f", {stats['low_confidence']} baixa confianca"
     print(
-        f"[knowledge] base '{cfg['nome']}' | {len(entries)} entradas "
-        f"({quentes} quente{'s' if quentes != 1 else ''}) "
+        f"[knowledge] base '{cfg['nome']}' | {len(entries)} entradas ({flags}) "
         f"-> {docs / 'index.html'} + rag-index.jsonl + llms.txt"
     )
 

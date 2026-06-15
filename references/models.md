@@ -11,6 +11,7 @@ language: en-US
 index: README.md
 structure: numbered-thematic  # numbered-thematic | thematic | flat
 role: official              # single | official | personal
+description: ...            # optional one-liner — becomes the llms.txt summary
 legacy_archive: _archive/
 html_artifacts: false
 temperatura_padrao: fria    # default temperature for new entries
@@ -66,6 +67,8 @@ owner: <name or team>               # optional
 tags: [<tag>, <tag>]
 favorite: false                     # true = selected by default when the wiki opens
 temperatura: fria                   # quente = loaded every session | fria = on demand
+confidence: high                    # optional — high | medium | low (how well-sourced)
+lacuna: false                       # optional — true marks a known stub / unexplored topic
 ---
 
 # <title>

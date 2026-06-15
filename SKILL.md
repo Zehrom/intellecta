@@ -37,6 +37,7 @@ language: en-US             # documentation language
 index: README.md            # index / entry-point file
 structure: numbered-thematic  # numbered-thematic | thematic | flat
 role: official              # single | official | personal
+description: ...            # optional one-liner; becomes the llms.txt summary
 legacy_archive: _archive/   # folder for archived / outdated items
 html_artifacts: false       # if true, generates a static HTML wiki
 # Optional: routing rule between parallel bases
@@ -77,6 +78,7 @@ Whenever a session produces reusable knowledge (decision, discovery, procedure, 
 4. Include frontmatter appropriate to the base's use:
    - **With `html_artifacts: true`** (HTML wiki generated): `id` (stable kebab-case, unique in the base), `title`, `type`, `collection`, `status`, `updated`, `owner`, `tags`, `favorite`, `temperatura`.
    - **Without HTML**: minimal frontmatter — `title`, `type`, `status`, `updated`, `tags`.
+   - **Optional quality signals** (any base): `confidence` (`high`/`medium`/`low`, or `alta`/`media`/`baixa`) — how well-sourced the claim is; and `lacuna: true` (alias `gap: true`) — a known stub / topic referenced but not yet explored. Both are picked up by `build-wiki.py` (stats, `llms.txt` markers, `rag-index.jsonl`) and drive the linting pass.
 5. Mark uncertainties as `to validate`. Point to the origin (conversation, file, link, code).
 6. Update the `README.md` index of the base/subfolder (line in "recent items" and/or theme map).
 7. Convert relative dates to absolute ones (YYYY-MM-DD).
@@ -130,7 +132,7 @@ Run a linting pass when starting a new work cycle or when the base grows beyond 
 1. **Stale status**: `to validate` entries that can now be approved or discarded; `superseded` decisions still marked as `approved`.
 2. **Resolved questions**: open questions implicitly answered by more recent entries — promote to decision or procedure.
 3. **Wrong temperature**: frequently consulted entries that should be `hot`; `hot` entries rarely accessed that can go `cold`.
-4. **Gaps**: topics mentioned in multiple entries but without a dedicated entry — create a draft with `status: to validate`.
+4. **Gaps & confidence**: topics referenced across entries but with no dedicated entry — create a stub marked `lacuna: true`; revisit existing `lacuna` stubs that can now be filled in. Entries with `confidence: low` — gather sources to raise confidence, or flag for review.
 5. **Duplicates**: entries covering the same topic with the same conclusion — merge them.
 6. Update the `README.md` index after linting.
 7. Check `git status` and commit: `chore(kb): linting pass YYYY-MM-DD`.
