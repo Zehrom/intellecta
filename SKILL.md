@@ -106,6 +106,7 @@ This order — index → hot entries → one cold entry → attachment → code 
 Optional, enabled by `html_artifacts: true` in `.kb.yml`. Generates a static wiki under `<base>/docs/` that opens directly in the browser (including via `file://`, no server) with search by title, tag, and content.
 
 - Generate / update: `python <skill>/assets/build-wiki.py <path-to-base>`. The script reads `.kb.yml`, scans `.md` files (ignores `docs/`, `scripts/`, `.git`, `node_modules`, `assets`), and writes `docs/index.html`, `docs/app.js`, `docs/styles.css`, `docs/data/search-index.js`, and `docs/data/rag-index.jsonl`.
+- Auto-regenerate while editing: `python <skill>/assets/watch-wiki.py <path-to-base>` watches the base (`.md` + `.kb.yml`, 1s polling, no dependencies) and rebuilds `docs/` on every save. Leave it running in a terminal.
 - `search-index.js` exports `window.KNOWLEDGE_INDEX` (entries with blocks, backlinks, and temperature) and `window.KB_STATS`. Loaded via `<script>` — works under `file://` without CORS issues.
 - `rag-index.jsonl` exports one JSON line per entry with flattened text, ready for ingestion into Chroma, Pinecone, or any embedding pipeline.
 - The wiki has: sidebar with dynamic type filters and collapsible explorer tree grouped by collection; full-text search with accent normalization and inline highlight; dark mode toggle; hero with base stats; content blocks (text / table / list); "Cited by" panel with automatic backlinks; force-directed graph of backlinks with draggable nodes and directional edges.
