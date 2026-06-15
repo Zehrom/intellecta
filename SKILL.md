@@ -138,7 +138,7 @@ Optional, enabled by `html_artifacts: true` in `.kb.yml`. Generates a static wik
 
 ## Periodic linting
 
-Run a linting pass when starting a new work cycle or when the base grows beyond 10 entries:
+Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base>` — it flags broken internal `.md` links and hot overflow (`> max_quentes`) as **errors** (exit 1), plus orphans, stale `to validate`, low confidence, gaps, duplicate titles, and missing frontmatter as **warnings**. The index (`README.md`) is exempt. Then review by hand:
 
 1. **Stale status**: `to validate` entries that can now be approved or discarded; `superseded` decisions still marked as `approved`.
 2. **Resolved questions**: open questions implicitly answered by more recent entries — promote to decision or procedure.
