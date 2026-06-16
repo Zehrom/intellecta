@@ -1,0 +1,12 @@
+{
+  "//": "Example MCP server config. Add this 'knowledge' entry to your client's mcpServers (Claude Desktop, Cursor, Windsurf, ...). Use ABSOLUTE paths: first arg = mcp-kb.py, second arg = your knowledge base. No pip install — stdlib only.",
+  "mcpServers": {
+    "knowledge": {
+      "command": "python",
+      "args": [
+        "/absolute/path/to/knowledge-skill/assets/mcp-kb.py",
+        "/absolute/path/to/your-kb"
+      ]
+    }
+  }
+}

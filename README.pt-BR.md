@@ -5,7 +5,7 @@
 **Memória de projeto durável e barata em tokens para agentes de IA — Markdown puro, sem RAG.**
 `capturar → linkar → lintar`
 
-Uma skill para **Claude Code** e **Codex CLI**. O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
+Uma skill para **Claude Code** e **Codex CLI** — e um **servidor MCP** para qualquer outro cliente (Cursor, Windsurf, Claude Desktop). O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
 
 ---
 
@@ -189,6 +189,35 @@ Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma 
 
 ---
 
+## Qualquer cliente MCP (Cursor, Windsurf, Claude Desktop)
+
+A mesma base é alcançável por qualquer cliente MCP através de um servidor embutido — implementado em Python stdlib puro, **sem o SDK `mcp`, sem `pip install`**. Adicione ao `mcpServers` do seu cliente (template em [`references/mcp.json`](references/mcp.json)):
+
+```json
+{
+  "mcpServers": {
+    "knowledge": {
+      "command": "python",
+      "args": ["/caminho/abs/para/knowledge-skill/assets/mcp-kb.py", "/caminho/abs/para/sua-kb"]
+    }
+  }
+}
+```
+
+Ele expõe o fluxo index-first como ferramentas:
+
+| Ferramenta | O que faz |
+|------------|-----------|
+| `kb_index` | o índice leve — ids, títulos, tipos, sínteses, sem corpos. Leia primeiro. |
+| `kb_hot` | texto completo de todas as entradas quentes — carregue uma vez por tarefa |
+| `kb_search` | busca full-text → ids + trechos, para localizar a entrada fria |
+| `kb_get` | Markdown completo de uma entrada por id |
+| `kb_capture` | cria uma entrada nova (nunca sobrescreve) — persiste memória de qualquer cliente |
+
+Mesma disciplina de recuperação, mesma fonte Markdown — agora também de editores e apps de desktop.
+
+---
+
 ## Início rápido
 
 ```bash
@@ -288,13 +317,15 @@ knowledge-skill/
 ├── README.pt-BR.md         # este arquivo
 ├── references/
 │   ├── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
-│   └── kb.gitignore        # .gitignore pronto para uma base de conhecimento
+│   ├── kb.gitignore        # .gitignore pronto para uma base de conhecimento
+│   └── mcp.json            # exemplo de config mcpServers
 ├── assets/
 │   ├── build-wiki.py       # gerador da wiki estática (Python stdlib puro)
 │   ├── watch-wiki.py       # regenera docs/ ao salvar (polling 1s, sem deps)
 │   ├── lint-kb.py          # linter da base (links quebrados, órfãs, …)
 │   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)
 │   ├── tokens-kb.py        # mede o custo em tokens index-first vs base inteira
+│   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expõe a base a qualquer cliente
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
 ├── scripts/
 │   └── check-readme-sync.py # confere se README.md e README.pt-BR.md estão sincronizados
@@ -326,6 +357,7 @@ knowledge-skill/
 | Dark mode              | ✓         | ✓        | ✓      | ✓      |
 | Zero deps pip / npm    | ✓         | —        | —      | —      |
 | Skill Claude Code + Codex | ✓      | —        | —      | —      |
+| Servidor MCP (qualquer cliente, sem SDK) | ✓ | — | — | — |
 
 ---
 
