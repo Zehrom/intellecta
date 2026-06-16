@@ -2,32 +2,45 @@
 
 [English](README.md) · **Português (BR)**
 
-**O método LLM-Wiki, feito de verdade** — um jeito de dar à IA memória durável e barata em tokens de um projeto, não só mais um app de notas.
+**Memória de projeto durável e barata em tokens para agentes de IA — Markdown puro, sem RAG.**
+`capturar → linkar → lintar`
 
-O conhecimento vive como Markdown puro no disco; o agente lê um índice leve primeiro e abre só o que precisa — **capturar → linkar → lintar**. Os arquivos-fonte são a verdade, e todo o resto (wiki navegável, índice de máquina, feed de embeddings) é gerado a partir deles. A wiki opcional abre direto do `file://` — sem servidor, sem pipeline de build, sem Node.js. Funciona como skill no **Claude Code** e no **Codex CLI**.
+Uma skill para **Claude Code** e **Codex CLI**. O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
 
 ---
 
-## O problema que ela resolve
+## O problema
 
-Sessões de LLM são sem estado. Toda vez que você abre uma conversa nova, o agente começa do zero — sem memória de decisões passadas, escolhas de arquitetura, perguntas em aberto ou lições aprendidas. Você reexplica tudo (caro) ou perde contexto (caro de outro jeito).
+Sessões de LLM são sem estado. Cada conversa nova começa do zero — sem memória de decisões passadas, convenções ou perguntas em aberto. Você reexplica tudo (caro) ou perde contexto (caro de outro jeito).
 
-A resposta usual é RAG: fatiar documentos, gerar embeddings, indexar, recuperar. Funciona em escala, mas é infraestrutura pesada para um dev sozinho ou um time pequeno trabalhando local.
+A resposta usual é RAG: fatiar, gerar embeddings, indexar, recuperar. Funciona em escala, mas é maquinário pesado para um dev sozinho ou um time pequeno trabalhando local — e transforma seu texto em fragmentos com perda que você não relê.
 
-**A `knowledge` segue um caminho mais simples:** uma base Markdown estruturada com um índice leve. O agente lê o índice primeiro e abre só a entrada relevante. Sem embeddings. Sem banco vetorial. Só arquivos.
+---
+
+## O método — LLM-Wiki
+
+A `knowledge` é opinativa. Cinco princípios:
+
+- **Markdown é a verdade.** Todo o resto — wiki, índices, embeddings — é gerado e descartável. Edita o `.md`, regenera.
+- **Índice antes do conteúdo.** O agente lê um índice leve e abre *uma* entrada. Nunca carrega a base inteira.
+- **Quente e frio.** Um punhado de entradas sempre-ativas (arquitetura, decisões vivas) entra em toda sessão; o resto carrega sob demanda.
+- **Toda afirmação é rastreável.** Fontes imutáveis em `raw/` mais um `log.md` append-only — sem afirmações órfãs.
+- **Capturar não custa nada.** Solta uma nota com título e corpo; tipo, id, data e links são inferidos.
+
+O loop é **`capturar → linkar → lintar`**: escreve a nota, deixa os backlinks se formarem, roda o linter. É essa a disciplina inteira.
 
 ---
 
 ## Por que é diferente
 
-A maioria das ferramentas de conhecimento foi feita para humanos primeiro e colou IA depois. A `knowledge` é **LLM-native desde a base**, continuando Markdown puro no disco. O trunfo não é uma feature isolada — é uma combinação que ninguém entrega junto:
+Obsidian, Quartz e Notion foram feitos para humanos primeiro e colaram IA depois. A `knowledge` é LLM-native continuando Markdown puro no disco. O trunfo não é uma feature — é a combinação que ninguém entrega junto:
 
-- **Recuperação econômica em token, não busca-e-despejo.** Camadas quente/fria + leitura índice-primeiro: o agente carrega um punhado de entradas sempre-ativas mais a que precisa, não a base inteira. Obsidian e Quartz não têm a noção de "o que o agente sempre deve saber".
+- **Recuperação econômica em token, não busca-e-despejo.** Quente/frio + índice-primeiro: o agente carrega umas poucas entradas sempre-ativas mais a que precisa, não a base inteira. Nenhuma outra ferramenta tem a noção de "o que o agente sempre deve saber".
 - **Uma fonte, três faces.** O mesmo Markdown vira uma wiki humana (grafo, busca, dark mode), um índice de máquina (`llms.txt`) e um feed de embeddings (`rag-index.jsonl`) — tudo gerado, nunca sincronizado à mão.
-- **Mantida pelo agente, com travas.** É uma *skill*, não só uma pasta: o agente captura, linka e linta a base por regras explícitas — fontes imutáveis em `raw/`, um `log.md` append-only e um linter que pega links quebrados, órfãs e entradas obsoletas.
-- **Zero infraestrutura.** Sem banco vetorial, sem servidor, sem Node, sem `pip install`; abre direto do `file://`. Recall nível-RAG para conhecimento de projeto sem a operação de RAG.
+- **Mantida pelo agente, com travas.** É uma *skill*, não uma pasta passiva: captura, linka e linta por regras explícitas, com um linter que pega links quebrados, órfãs e entradas obsoletas.
+- **Zero infraestrutura.** Sem banco vetorial, sem servidor, sem Node, sem `pip install`; abre do `file://`. Recall nível-RAG para conhecimento de projeto sem a operação de RAG.
 
-Em resumo: o **padrão "LLM Wiki"** (raw → wiki → lint) feito de verdade, dual-tool (Claude Code + Codex) e navegável. Veja a tabela de comparação abaixo.
+Veja a tabela de comparação abaixo.
 
 ---
 
@@ -38,7 +51,7 @@ Em resumo: o **padrão "LLM Wiki"** (raw → wiki → lint) feito de verdade, du
 - Recuperação índice-primeiro: `README.md` → entradas quentes → uma entrada fria → fim. Substitui RAG para a maior parte do conhecimento de projeto a uma fração do custo em tokens.
 - Backlinks automáticos: `links_to` (referências de saída) e `cited_by` (índice reverso) calculados no build a partir dos links Markdown.
 - Índice `llms.txt` na raiz da base (padrão llms.txt) — um mapa legível por máquina com links para as entradas reais, quentes primeiro.
-- Rastreabilidade nível-fonte: fontes imutáveis em `raw/` + log de operações append-only em `log.md` (o padrão "LLM Wiki").
+- Rastreabilidade nível-fonte: fontes imutáveis em `raw/` + log de operações append-only em `log.md`.
 
 **Para a wiki (consumo humano)**
 - Wiki HTML estática gerada por um único script Python — abre em qualquer navegador via `file://`
@@ -96,18 +109,25 @@ sua-kb/
 
 ### Frontmatter da entrada
 
+Uma captura precisa só de um título e um corpo — o próprio bloco de frontmatter é opcional. O build (e o `frontmatter-kb.py`) inferem `id`, `type` (pela pasta), `collection` e `updated` (de uma data no corpo, senão o mtime do arquivo):
+
+```markdown
+# Um conceito que se sustenta sozinho
+
+O corpo vai aqui. Nada mais é necessário.
+```
+
+Adicione frontmatter só para sobrescrever uma inferência ou habilitar um recurso:
+
 ```yaml
 ---
-id: id-estavel-em-kebab-case    # único na base; chave na wiki e no rag-index
-title: Título da entrada
-type: conceito                  # rótulo livre; ex.: nota | conceito | decisao | procedimento | insight | fonte | pergunta
-collection: Conceitos           # inferido da pasta pai se omitido
+title: Título da entrada        # senão o primeiro H1, depois o nome do arquivo
+type: conceito                  # senão inferido da pasta (decisoes → decisao, …)
 status: aprovado                # aprovado | a validar | obsoleto
-updated: 2026-06-15
-owner: time-ou-nome
 tags: [tag-a, tag-b]
 favorite: false                 # true = selecionada por padrão ao abrir a wiki
-temperatura: fria               # quente = carrega toda sessão | fria = sob demanda
+temperatura: quente             # quente = carrega toda sessão | fria (padrão) = sob demanda
+confianca: alta                 # sinal de qualidade: alta | media | baixa  (lacuna: true marca uma lacuna)
 ---
 ```
 
@@ -149,20 +169,20 @@ Este repo é a própria skill. Aponte suas ferramentas para ele com junctions de
 ```powershell
 # Claude Code
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
-         -Target "C:\caminho\para\Mundoeme"
+         -Target "C:\caminho\para\knowledge-skill"
 
 # Codex CLI
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
-         -Target "C:\caminho\para\Mundoeme"
+         -Target "C:\caminho\para\knowledge-skill"
 ```
 
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /caminho/para/Mundoeme ~/.claude/skills/knowledge
+ln -s /caminho/para/knowledge-skill ~/.claude/skills/knowledge
 
 # Codex CLI
-ln -s /caminho/para/Mundoeme ~/.codex/skills/knowledge
+ln -s /caminho/para/knowledge-skill ~/.codex/skills/knowledge
 ```
 
 Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma vez, ambos veem a atualização na hora.
@@ -173,10 +193,10 @@ Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma 
 
 ```bash
 # 1. Clone a skill (onde preferir)
-git clone https://github.com/Mundoeme/Mundoeme
+git clone https://github.com/seu-usuario/knowledge-skill
 
 # 2. Linke no seu tool (veja Instalação acima para junctions no Windows)
-ln -s "$(pwd)/Mundoeme" ~/.claude/skills/knowledge
+ln -s "$(pwd)/knowledge-skill" ~/.claude/skills/knowledge
 
 # 3. Crie uma base de conhecimento nova
 mkdir minha-kb && cd minha-kb
@@ -247,7 +267,7 @@ Limite recomendado: **5 entradas quentes por base**. Quentes devem ser coisas qu
 ## Estrutura do repo
 
 ```
-Mundoeme/
+knowledge-skill/
 ├── SKILL.md                # instruções da skill (frontmatter name + description)
 ├── README.md               # versão em inglês
 ├── README.pt-BR.md         # este arquivo

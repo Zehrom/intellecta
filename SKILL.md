@@ -72,7 +72,7 @@ A project may intentionally have more than one base (e.g. a personal/strategic o
 
 ## Sources (`raw/`) and operations log (`log.md`)
 
-Optional but recommended for traceability (the "LLM Wiki" pattern):
+Optional but recommended for traceability (part of the LLM-Wiki method):
 
 - **`raw/`** holds immutable source material — pasted documents, transcripts, exported pages, code excerpts. The agent reads `raw/` but never edits it, so every claim stays verifiable against its origin. Files under `raw/` are NOT ingested as wiki entries.
 - Knowledge entries cite their origin by linking to the `raw/` path (e.g. `Source: raw/2026-06-15-call.md`), giving source-level traceability instead of lossy chunks.
