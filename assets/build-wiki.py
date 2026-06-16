@@ -174,6 +174,8 @@ def parse_blocks(body: str) -> list:
     blocks = []
     parts = re.split(r"^## (.+)$", body, flags=re.MULTILINE)
     intro = parts[0].strip()
+    # Remove um titulo H1 inicial — ja exibido no cabecalho do artigo, viraria bloco solto.
+    intro = re.sub(r"^#\s+.*(?:\n|$)", "", intro, count=1).strip()
     if intro:
         blocks.append({"title": "", "text": intro})
     for i in range(1, len(parts), 2):

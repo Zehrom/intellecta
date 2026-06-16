@@ -295,9 +295,6 @@ async function renderArticle() {
   const ownerTag  = entry.owner  ? `<span class="tag">${escapeHtml(entry.owner)}</span>`  : "";
   const entryTags = (entry.tags || []).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("");
 
-  const summaryBlock = entry.summary
-    ? `<section class="block"><h3>Sintese</h3><p>${fmt(entry.summary, term)}</p></section>` : "";
-
   const blocks = (entry.blocks || []).map(b => renderBlock(b, term)).join("");
 
   const citedByEntries = (entry.cited_by || []).map(id => entries.find(e => e.id === id)).filter(Boolean);
@@ -320,7 +317,7 @@ async function renderArticle() {
       </div>
       <div class="source-path">${escapeHtml(entry.source || "")}</div>
     </div>
-    <div class="section-grid">${summaryBlock}${blocks}${citedByBlock}</div>`;
+    <div class="section-grid">${blocks}${citedByBlock}</div>`;
 
   article.querySelectorAll(".cited-link").forEach(btn => {
     btn.addEventListener("click", () => { currentId = btn.dataset.id; renderResults(); renderArticle(); });
