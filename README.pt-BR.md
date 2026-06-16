@@ -43,7 +43,7 @@ Em resumo: o **padrão "LLM Wiki"** (raw → wiki → lint) feito de verdade, du
 **Para a wiki (consumo humano)**
 - Wiki HTML estática gerada por um único script Python — abre em qualquer navegador via `file://`
 - Busca full-text com normalização de acentos e destaque inline — índice sharded: metadados leves + `searchText` upfront, conteúdo de cada entrada carregado sob demanda (escala sem enviar a base inteira)
-- Artigo flui como documento: Markdown inline (negrito/itálico/código/links, citações, réguas, tabelas) e diagramas Mermaid
+- Artigo flui como documento: Markdown inline (negrito/itálico/código/links, citações, réguas, tabelas) e diagramas Mermaid (o Mermaid vem embutido localmente — renderiza 100% offline, sem CDN)
 - Toggle de dark mode (persistido) + paletas de tema por base — tingidas pelo accent, via `theme:` no `.kb.yml`
 - Árvore de navegação recolhível agrupada por módulo → coleção, estado persistido por nó
 - Grafo force-directed de backlinks — arrasta nós, zoom/pan, foco no hover, clica para navegar

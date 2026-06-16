@@ -501,6 +501,14 @@ def main() -> None:
     shutil.copyfile(TEMPLATE_DIR / "app.js", docs / "app.js")
     shutil.copyfile(TEMPLATE_DIR / "styles.css", docs / "styles.css")
 
+    # vendor (ex.: mermaid.min.js) — copia para docs/ para a wiki rodar offline / file://
+    vendor_src = TEMPLATE_DIR / "vendor"
+    if vendor_src.is_dir():
+        (docs / "vendor").mkdir(exist_ok=True)
+        for f in sorted(vendor_src.glob("*")):
+            if f.is_file():
+                shutil.copyfile(f, docs / "vendor" / f.name)
+
     quentes = stats["quentes"]
     flags = f"{quentes} quente{'s' if quentes != 1 else ''}"
     if stats["gaps"]:

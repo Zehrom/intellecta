@@ -1,0 +1,2 @@
+# Dependências vendorizadas: tratar como binário (sem conversão de line-ending)
+assets/wiki/vendor/*.min.js -text
