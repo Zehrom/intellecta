@@ -153,6 +153,17 @@ A base can be its own Git repository — recommended for anything worth keeping,
 - `log.md` records *what/why* (operations); Git records the *diff*. They complement each other.
 - **Secrets & binaries:** `raw/` may hold pasted material — never commit credentials; keep large binaries out (or use Git LFS).
 
+## Normalizing frontmatter (bulk)
+
+When a base accumulates free-form docs without frontmatter (the wiki is frontmatter-driven), normalize them in one pass instead of relying on build-time fallbacks:
+
+`python <skill>/assets/frontmatter-kb.py <path-to-base>` runs a **dry-run** (lists what it would change); add `--write` to apply.
+
+- **Fill-only**: never overwrites an existing value — only adds the missing keys (`id`, `title`, `type`, `collection`, `status`, `updated`, `tags`, `temperatura`). Safe to re-run; idempotent.
+- No frontmatter at all → creates the block at the top, leaving the H1/body untouched. Partial frontmatter → inserts the missing keys before the closing `---`.
+- `updated` is taken from a date in the body (`atualizado em DD/MM/YYYY` or an ISO date) when present, else the file's mtime. `title` from the first H1, else the filename.
+- Skips `README.md` (the index) and the excluded files/dirs. Review the diff and commit (`chore(kb): normalize frontmatter`); since it edits source `.md`, keep it under Git.
+
 ## Periodic linting
 
 Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base>` — it flags broken internal `.md` links and hot overflow (`> max_quentes`) as **errors** (exit 1), plus orphans, stale `to validate`, low confidence, gaps, duplicate titles, and missing frontmatter as **warnings**. The index (`README.md`) is exempt. Then review by hand:

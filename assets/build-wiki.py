@@ -23,9 +23,12 @@ import shutil
 import sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em — / ✓
+
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
 EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
-EXCLUDE_FILES = {"log.md"}  # fontes em raw/ e o log de operacoes nao viram entradas
+EXCLUDE_FILES = {"log.md", "claude.md"}  # log, instrucoes de agente e raw/ nao viram entradas
 
 # Chaves do .kb.yml aceitas em ingles (docs) ou portugues (codigo). Normaliza
 # qualquer grafia para a chave canonica que o resto do script consome.

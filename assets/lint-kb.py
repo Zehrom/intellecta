@@ -18,8 +18,11 @@ import sys
 from datetime import date
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓
+
 EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
-EXCLUDE_FILES = {"log.md"}
+EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 STALE_DAYS = 90
 KEY_ALIASES = {"max_hot": "max_quentes", "default_temperature": "temperatura_padrao"}
