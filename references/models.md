@@ -168,3 +168,17 @@ Append-only. The agent adds one line per operation; never rewrite history. Newes
 - decision: recorded [[decision-id]]
 - lint: merged [[a]] into [[b]]; flagged [[c]] as `lacuna: true`
 ```
+
+## Git (base como repositório próprio)
+
+`.gitignore` pronto em `kb.gitignore` (copie para a raiz da base como `.gitignore`). Regra: versiona a fonte, ignora o build (`docs/`).
+
+Convenção de commits (Conventional Commits, escopo `kb`):
+
+```text
+docs(kb): add <título da entrada>      # entrada nova
+docs(kb): update <título da entrada>   # edição
+docs(kb): ingest <fonte>               # capturado de raw/
+chore(kb): lint pass YYYY-MM-DD        # manutenção / linting
+chore(kb): rebuild wiki                # só quando docs/ é versionado
+```

@@ -1,0 +1,16 @@
+# .gitignore para uma base de conhecimento knowledge
+# Regra: versionar a FONTE (.md, .kb.yml, raw/, log.md, llms.txt); ignorar o BUILD.
+
+# Wiki derivada — regenerada por build-wiki.py (search-index.js muda a cada build)
+docs/
+# Publicando a wiki no GitHub Pages? Comente a linha acima para versionar docs/
+# (ou gere docs/ no CI). Escolha um caminho, não os dois.
+
+# Ruido de SO / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Workspace do Obsidian (se você também abre a base no Obsidian)
+.obsidian/
