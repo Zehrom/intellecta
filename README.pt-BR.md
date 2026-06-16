@@ -1,0 +1,258 @@
+# knowledge
+
+[English](README.md) · **Português (BR)**
+
+Uma skill de base de conhecimento Markdown-first para **Claude Code** e **Codex CLI**.
+
+Mantém o conhecimento estruturado local, versionado e econômico em tokens — com uma wiki estática opcional que abre direto do `file://`, sem servidor, sem pipeline de build, sem Node.js.
+
+---
+
+## O problema que ela resolve
+
+Sessões de LLM são sem estado. Toda vez que você abre uma conversa nova, o agente começa do zero — sem memória de decisões passadas, escolhas de arquitetura, perguntas em aberto ou lições aprendidas. Você reexplica tudo (caro) ou perde contexto (caro de outro jeito).
+
+A resposta usual é RAG: fatiar documentos, gerar embeddings, indexar, recuperar. Funciona em escala, mas é infraestrutura pesada para um dev sozinho ou um time pequeno trabalhando local.
+
+**A `knowledge` segue um caminho mais simples:** uma base Markdown estruturada com um índice leve. O agente lê o índice primeiro e abre só a entrada relevante. Sem embeddings. Sem banco vetorial. Só arquivos.
+
+---
+
+## Por que é diferente
+
+A maioria das ferramentas de conhecimento foi feita para humanos primeiro e colou IA depois. A `knowledge` é **LLM-native desde a base**, continuando Markdown puro no disco. O trunfo não é uma feature isolada — é uma combinação que ninguém entrega junto:
+
+- **Recuperação econômica em token, não busca-e-despejo.** Camadas quente/fria + leitura índice-primeiro: o agente carrega um punhado de entradas sempre-ativas mais a que precisa, não a base inteira. Obsidian e Quartz não têm a noção de "o que o agente sempre deve saber".
+- **Uma fonte, três faces.** O mesmo Markdown vira uma wiki humana (grafo, busca, dark mode), um índice de máquina (`llms.txt`) e um feed de embeddings (`rag-index.jsonl`) — tudo gerado, nunca sincronizado à mão.
+- **Mantida pelo agente, com travas.** É uma *skill*, não só uma pasta: o agente captura, linka e linta a base por regras explícitas — fontes imutáveis em `raw/`, um `log.md` append-only e um linter que pega links quebrados, órfãs e entradas obsoletas.
+- **Zero infraestrutura.** Sem banco vetorial, sem servidor, sem Node, sem `pip install`; abre direto do `file://`. Recall nível-RAG para conhecimento de projeto sem a operação de RAG.
+
+Em resumo: o **padrão "LLM Wiki"** (raw → wiki → lint) feito de verdade, dual-tool (Claude Code + Codex) e navegável. Veja a tabela de comparação abaixo.
+
+---
+
+## Recursos
+
+**Para o agente (eficiência de token)**
+- Camadas de temperatura quente/fria — entradas `temperatura: quente` carregam automaticamente toda sessão (arquitetura, convenções ativas, decisões vivas). O resto é frio, carregado sob demanda.
+- Recuperação índice-primeiro: `README.md` → entradas quentes → uma entrada fria → fim. Substitui RAG para a maior parte do conhecimento de projeto a uma fração do custo em tokens.
+- Backlinks automáticos: `links_to` (referências de saída) e `cited_by` (índice reverso) calculados no build a partir dos links Markdown.
+- Índice `llms.txt` na raiz da base (padrão llms.txt) — um mapa legível por máquina com links para as entradas reais, quentes primeiro.
+- Rastreabilidade nível-fonte: fontes imutáveis em `raw/` + log de operações append-only em `log.md` (o padrão "LLM Wiki").
+
+**Para a wiki (consumo humano)**
+- Wiki HTML estática gerada por um único script Python — abre em qualquer navegador via `file://`
+- Busca full-text com normalização de acentos e destaque inline — índice sharded: metadados leves + `searchText` upfront, conteúdo de cada entrada carregado sob demanda (escala sem enviar a base inteira)
+- Toggle de dark mode, persistido em `localStorage`
+- Árvore de navegação recolhível agrupada por coleção, estado persistido por nó
+- Grafo force-directed de backlinks — arrasta nós, clica para navegar, arestas com seta
+- Export para RAG: `rag-index.jsonl` — uma linha JSON de texto plano por entrada, pronta para Chroma, Pinecone ou qualquer pipeline de embedding
+- Entradas quentes marcadas visualmente (ponto laranja na sidebar, halo no grafo, badge no artigo)
+
+**Para o fluxo de trabalho**
+- Um `.kb.yml` por base — a skill lê e respeita, sem config global
+- Suporta bases paralelas com papéis distintos (pessoal vs. oficial) e roteamento entre elas
+- Linter (`lint-kb.py`) + checklist: links `.md` quebrados e excesso de quentes como erros; órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
+- Funciona com Claude Code (`/knowledge`) e Codex CLI
+
+---
+
+## Zero dependências
+
+O gerador da wiki (`assets/build-wiki.py`) usa só a biblioteca padrão do Python. Sem `pip install`. Sem Node.js. Sem pipeline de build.
+
+```
+python build-wiki.py <caminho-da-sua-kb>
+```
+
+Só isso. Gera `docs/index.html` + `docs/data/search-index.js` + `docs/data/rag-index.jsonl`, mais `llms.txt` na raiz da base (um índice curado para LLMs, seguindo o padrão [llms.txt](https://llmstxt.org)).
+
+---
+
+## Como funciona
+
+```
+sua-kb/
+├── .kb.yml                  # config da base (nome, idioma, estrutura, papel)
+├── README.md                # índice: visão geral, mapa de temas, itens recentes, perguntas abertas
+├── llms.txt                 # gerado — índice curado para LLMs (padrão llms.txt)
+├── log.md                   # log de operações append-only (escrito pelo agente)
+├── raw/                     # fontes imutáveis — só leitura, não ingeridas
+├── conceitos/
+│   └── um-conceito.md       # entrada atômica com frontmatter
+├── decisoes/
+│   └── uma-decisao.md
+└── docs/                    # gerado — não editar à mão
+    ├── index.html
+    ├── app.js
+    ├── styles.css
+    └── data/
+        ├── search-index.js  # metadados leves + searchText (sem os blocks pesados)
+        ├── entries/         # um chunk <slug>.js por entrada, carregado sob demanda
+        └── rag-index.jsonl
+```
+
+### Frontmatter da entrada
+
+```yaml
+---
+id: id-estavel-em-kebab-case    # único na base; chave na wiki e no rag-index
+title: Título da entrada
+type: conceito                  # conceito | decisao | procedimento | insight | fonte | pergunta
+collection: Conceitos           # inferido da pasta pai se omitido
+status: aprovado                # aprovado | a validar | obsoleto
+updated: 2026-06-15
+owner: time-ou-nome
+tags: [tag-a, tag-b]
+favorite: false                 # true = selecionada por padrão ao abrir a wiki
+temperatura: fria               # quente = carrega toda sessão | fria = sob demanda
+---
+```
+
+### `.kb.yml`
+
+```yaml
+nome: minha-kb
+idioma: pt-BR                   # ou en-US, es, etc.
+indice: README.md
+estrutura: numerada-tematica    # numerada-tematica | tematica | plana
+papel: oficial                  # unica | oficial | pessoal
+arquivo_legado: _arquivo/
+artefatos_html: true            # liga a geração da wiki
+temperatura_padrao: fria
+max_quentes: 5
+```
+
+---
+
+## Versionamento
+
+Uma base é só arquivos, então vira um ótimo repo Git. A regra: **versionar a fonte, ignorar o build.**
+
+- **Versione:** `*.md`, `.kb.yml`, `README.md`, `raw/`, `log.md` e `llms.txt`.
+- **Ignore:** `docs/` — é regenerado pelo `build-wiki.py`, e o `search-index.js` muda a cada build. Um `.gitignore` pronto fica em [`references/kb.gitignore`](references/kb.gitignore).
+- **Mensagens de commit** (Conventional Commits, escopo `kb`): `docs(kb): add <entrada>`, `docs(kb): update <entrada>`, `chore(kb): lint pass AAAA-MM-DD`.
+
+**Publicando a wiki?** Não precisa de repo ou branch separado — o GitHub Pages pode servir a pasta `docs/` da `main` direto (Settings → Pages → *Deploy from a branch* → pasta `/docs`). É só versionar o `docs/` (tirar do `.gitignore`) e ligar a opção. Ou gerar `docs/` no CI e publicar o artefato — escolha um caminho.
+
+> Já tinha commitado o `docs/` antes de adicionar o ignore? O `.gitignore` só afeta arquivos *não rastreados* — rode `git rm -r --cached docs/` uma vez (mantém os arquivos no disco) e commite.
+
+---
+
+## Instalação
+
+Este repo é a própria skill. Aponte suas ferramentas para ele com junctions de diretório (não exigem admin no Windows):
+
+**Windows**
+```powershell
+# Claude Code
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
+         -Target "C:\caminho\para\knowledge-skill"
+
+# Codex CLI
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
+         -Target "C:\caminho\para\knowledge-skill"
+```
+
+**macOS / Linux**
+```bash
+# Claude Code
+ln -s /caminho/para/knowledge-skill ~/.claude/skills/knowledge
+
+# Codex CLI
+ln -s /caminho/para/knowledge-skill ~/.codex/skills/knowledge
+```
+
+Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma vez, ambos veem a atualização na hora.
+
+---
+
+## Início rápido
+
+```bash
+# 1. Clone a skill
+git clone https://github.com/seu-usuario/knowledge-skill C:\Projetos\knowledge-skill
+
+# 2. Crie a junction (exemplo Windows)
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
+         -Target "C:\Projetos\knowledge-skill"
+
+# 3. Crie uma base de conhecimento nova
+mkdir minha-kb && cd minha-kb
+
+# 4. Peça ao Claude Code para configurar
+# Na sua sessão do Claude Code: /knowledge
+# A skill detecta que não há .kb.yml, faz algumas perguntas e monta a base.
+
+# 5. Gere a wiki (quando quiser)
+python C:\Projetos\knowledge-skill\assets\build-wiki.py .
+# Abra docs/index.html no navegador
+```
+
+---
+
+## Eficiência de token na prática
+
+A ordem de recuperação que substitui o RAG:
+
+```
+índice README.md          (mapa leve de toda a base)
+    ↓
+todas as entradas quentes (contexto permanente da sessão — arquitetura, decisões vivas)
+    ↓
+uma entrada fria          (a coisa específica que você precisa)
+    ↓
+anexos / código           (só se a entrada apontar pra lá)
+```
+
+Limite recomendado: **5 entradas quentes por base**. Quentes devem ser coisas que você sempre quer que o agente saiba: decisões de arquitetura atuais, convenções de nomenclatura, bloqueios abertos, acordos do time.
+
+---
+
+## Estrutura do repo
+
+```
+knowledge-skill/
+├── SKILL.md                # instruções da skill (frontmatter name + description)
+├── README.md               # versão em inglês
+├── README.pt-BR.md         # este arquivo
+├── references/
+│   └── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
+├── assets/
+│   ├── build-wiki.py       # gerador da wiki estática (Python stdlib puro)
+│   ├── watch-wiki.py       # regenera docs/ ao salvar (polling 1s, sem deps)
+│   ├── lint-kb.py          # linter da base (links quebrados, órfãs, …)
+│   └── wiki/               # template da wiki (index.html, app.js, styles.css)
+└── agents/
+    └── openai.yaml         # metadados de interface do Codex CLI
+```
+
+---
+
+## Comparação
+
+|                        | knowledge | Obsidian | Quartz | Notion |
+|------------------------|-----------|----------|--------|--------|
+| Funciona offline       | ✓         | ✓        | ✓      | —      |
+| Sem servidor / build   | ✓         | ✓        | —      | —      |
+| Arquivos Markdown puros| ✓         | ✓        | ✓      | —      |
+| Econômico em token p/ LLM | ✓      | —        | —      | —      |
+| Camadas quente/fria    | ✓         | —        | —      | —      |
+| Índice `llms.txt`      | ✓         | —        | —      | —      |
+| Export para RAG (JSONL)| ✓         | —        | —      | —      |
+| Rastreabilidade (`raw/` + `log.md`) | ✓ | — | — | — |
+| Sinais de qualidade (confiança / lacunas) | ✓ | — | — | — |
+| Linter de base embutido| ✓         | —        | —      | —      |
+| Backlinks automáticos  | ✓         | plugin   | ✓      | —      |
+| Grafo force-directed   | ✓         | plugin   | ✓      | —      |
+| Abre do `file://` (sem app/servidor) | ✓ | — | — | — |
+| Busca sharded (escala sem índice cheio) | ✓ | — | — | — |
+| Dark mode              | ✓         | ✓        | ✓      | ✓      |
+| Zero deps pip / npm    | ✓         | —        | —      | —      |
+| Skill Claude Code + Codex | ✓      | —        | —      | —      |
+
+---
+
+## Licença
+
+MIT

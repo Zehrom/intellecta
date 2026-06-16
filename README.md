@@ -1,5 +1,7 @@
 # knowledge
 
+**English** · [Português (BR)](README.pt-BR.md)
+
 A Markdown-first knowledge base skill for **Claude Code** and **Codex CLI**.
 
 Keeps structured knowledge local, versioned, and token-efficient — with an optional static wiki that runs straight from `file://`, no server, no build pipeline, no Node.js.
@@ -212,7 +214,8 @@ Recommended limit: **5 hot entries per base**. Hot entries should be things you'
 ```
 knowledge-skill/
 ├── SKILL.md                # skill instructions (name + description frontmatter)
-├── README.md               # this file
+├── README.md               # this file (English)
+├── README.pt-BR.md         # Portuguese (BR) translation
 ├── references/
 │   └── models.md           # templates: .kb.yml, index, entry, decision, source, log
 ├── assets/
