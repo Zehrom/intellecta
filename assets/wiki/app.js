@@ -122,6 +122,22 @@ function highlight(text, term) {
   const esc = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return text.replace(new RegExp(`(${esc})`, "gi"), "<mark>$1</mark>");
 }
+// Formatação inline: **negrito**, *itálico*, _itálico_, `código`, [texto](url).
+// Aplicar sobre texto já escapado/destacado. Links http viram âncora; relativos viram texto.
+function inlineMd(s) {
+  // Divide nos backticks: segmentos impares sao codigo (<code>); os pares
+  // recebem negrito / italico / links. Sem placeholders, sem colisao.
+  return s.split(/`/).map((seg, i) => {
+    if (i % 2 === 1) return "<code>" + seg + "</code>";
+    return seg
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+      .replace(/\b_([^_\n]+)_\b/g, "<em>$1</em>")
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\[([^\]]+)\]\((?!https?:)[^)]*\)/g, "$1");
+  }).join("");
+}
+function fmt(raw, term) { return inlineMd(highlight(escapeHtml(raw), term)); }
 function entryText(e) {
   // searchText (achatado no build) ja inclui titulo, sintese, corpo e tags.
   return normalize([e.type, e.collection, e.searchText || e.title].join(" "));
@@ -280,7 +296,7 @@ async function renderArticle() {
   const entryTags = (entry.tags || []).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("");
 
   const summaryBlock = entry.summary
-    ? `<section class="block"><h3>Sintese</h3><p>${highlight(escapeHtml(entry.summary), term)}</p></section>` : "";
+    ? `<section class="block"><h3>Sintese</h3><p>${fmt(entry.summary, term)}</p></section>` : "";
 
   const blocks = (entry.blocks || []).map(b => renderBlock(b, term)).join("");
 
@@ -316,10 +332,10 @@ async function renderArticle() {
 // ── Blocos e Markdown ─────────────────────────────────────────────────────────
 
 function renderBlock(block, term) {
-  const h = block.title ? `<h3>${escapeHtml(block.title)}</h3>` : "";
+  const h = block.title ? `<h3>${fmt(block.title, term)}</h3>` : "";
   if (block.table) {
-    const hdrs = block.table.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("");
-    const rows = block.table.rows.map(r => `<tr>${r.map(c => `<td>${highlight(escapeHtml(c), term)}</td>`).join("")}</tr>`).join("");
+    const hdrs = block.table.headers.map(h => `<th>${fmt(h, term)}</th>`).join("");
+    const rows = block.table.rows.map(r => `<tr>${r.map(c => `<td>${fmt(c, term)}</td>`).join("")}</tr>`).join("");
     return `<section class="block">${h}<div class="table-wrap"><table><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   return `<section class="block">${h}${renderMarkdown(block.text || "", term)}</section>`;
@@ -366,7 +382,7 @@ function renderMarkdown(md, term) {
 
     if (/^\|.*\|$/.test(t)) {
       if (/^\|(?:\s*:?-+:?\s*\|)+$/.test(t)) return;
-      const cells = t.slice(1, -1).split("|").map(c => highlight(escapeHtml(c.trim()), term));
+      const cells = t.slice(1, -1).split("|").map(c => fmt(c.trim(), term));
       if (!inTable) {
         close();
         const isH = /^\|(?:\s*:?-+:?\s*\|)+$/.test(next);
@@ -380,19 +396,19 @@ function renderMarkdown(md, term) {
       return;
     }
 
-    if (t.startsWith("### ")) { close(); out.push(`<h3>${highlight(escapeHtml(t.slice(4)), term)}</h3>`); return; }
-    if (t.startsWith("## "))  { close(); out.push(`<h2>${highlight(escapeHtml(t.slice(3)), term)}</h2>`); return; }
-    if (t.startsWith("# "))   { close(); out.push(`<h1>${highlight(escapeHtml(t.slice(2)), term)}</h1>`); return; }
+    if (t.startsWith("### ")) { close(); out.push(`<h3>${fmt(t.slice(4), term)}</h3>`); return; }
+    if (t.startsWith("## "))  { close(); out.push(`<h2>${fmt(t.slice(3), term)}</h2>`); return; }
+    if (t.startsWith("# "))   { close(); out.push(`<h1>${fmt(t.slice(2), term)}</h1>`); return; }
 
     const ol = t.match(/^\d+\.\s+(.+)/), ul = t.match(/^[-*]\s+(.+)/);
     if (ol || ul) {
       const dt = ol ? "ol" : "ul";
       if (list !== dt) { close(); out.push(`<${dt}>`); list = dt; }
-      out.push(`<li>${highlight(escapeHtml((ol || ul)[1]), term)}</li>`);
+      out.push(`<li>${fmt((ol || ul)[1], term)}</li>`);
       return;
     }
     close();
-    out.push(`<p>${highlight(escapeHtml(t), term)}</p>`);
+    out.push(`<p>${fmt(t, term)}</p>`);
   });
 
   close();
