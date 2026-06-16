@@ -404,14 +404,9 @@ main { min-width: 0; }
 
 /* ── Blocks ─────────────────────────────────────────────────────────────── */
 
-.section-grid { display: grid; gap: 16px; }
+/* Seções fluem como documento (sem caixa). Espaço entre elas via gap. */
+.section-grid { display: grid; gap: 22px; }
 
-.block {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 18px;
-}
 .block h3    { margin: 0 0 10px; font-size: 16px; }
 .block p, .block li { color: var(--muted); margin: 0; }
 .block p + p { margin-top: 8px; }
@@ -454,7 +449,13 @@ tbody tr:last-child td { border-bottom: 0; }
 
 /* ── Citado por ──────────────────────────────────────────────────────────── */
 
-.cited-by  { border-color: var(--surface-2); background: var(--surface-2); }
+.cited-by  {
+  margin-top: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
 .cited-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .cited-link {
   border: 1px solid var(--line);
