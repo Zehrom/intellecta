@@ -16,6 +16,19 @@ The usual answer is RAG: chunk documents, embed, index, retrieve. That works at 
 
 ---
 
+## Why it's different
+
+Most knowledge tools were built for humans first and bolt AI on later. `knowledge` is **LLM-native from the ground up** while staying plain Markdown on disk. The edge isn't any single feature — it's a combination nothing else ships together:
+
+- **Token-economic retrieval, not search-and-dump.** Hot/cold layers + index-first reading: the agent loads a handful of always-on entries plus the one it needs, not the whole vault. Obsidian and Quartz have no notion of "what the agent should always know."
+- **One source, three faces.** The same Markdown becomes a human wiki (graph, search, dark mode), a machine index (`llms.txt`), and an embedding feed (`rag-index.jsonl`) — all generated, never hand-synced.
+- **Agent-maintained, with guardrails.** It's a *skill*, not just a folder: the agent captures, links, and lints the base by explicit rules — immutable `raw/` sources, an append-only `log.md`, and a linter that catches broken links, orphans, and stale entries.
+- **Zero infrastructure.** No vector DB, no server, no Node, no `pip install`; opens straight from `file://`. RAG-class recall for project-scale knowledge without RAG-class ops.
+
+In short: the **"LLM Wiki" pattern** (raw → wiki → lint) made real, dual-tool (Claude Code + Codex), and browsable. See the [feature comparison](#comparison) below.
+
+---
+
 ## Features
 
 **For the agent (token efficiency)**
