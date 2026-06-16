@@ -16,6 +16,7 @@ docs/ e artefato derivado — nao editar a mao.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import shutil
@@ -227,6 +228,10 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
     top_folder = parts[0] if len(parts) > 1 else None
     inferred_module = top_folder.replace("-", " ").title() if top_folder else ""
 
+    # Sem `updated` no frontmatter: cai para a data de modificacao do arquivo,
+    # para que docs livres (sem frontmatter) ainda mostrem "Atualizado em".
+    mtime = datetime.date.fromtimestamp(path.stat().st_mtime).isoformat()
+
     return {
         "id": metadata.get("id", rel[:-3]),
         "type": metadata.get("type", "Entrada"),
@@ -234,7 +239,7 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
         "collection": metadata.get("collection", parent.title() if path.parent != root else "Raiz"),
         "title": metadata.get("title", path.stem.replace("-", " ").title()),
         "source": rel,
-        "updated": metadata.get("updated", ""),
+        "updated": str(metadata.get("updated") or mtime),
         "status": metadata.get("status", ""),
         "owner": metadata.get("owner", ""),
         "tags": metadata.get("tags", []),

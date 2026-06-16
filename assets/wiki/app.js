@@ -310,7 +310,7 @@ async function renderArticle() {
         <div class="meta">
           <span class="tag info">${escapeHtml(entry.type || "")}</span>
           ${hotBadge}${statusTag}${confBadge}${gapBadge}
-          <span class="tag">Atualizado em ${escapeHtml(entry.updated || "")}</span>
+          ${entry.updated ? `<span class="tag">Atualizado em ${escapeHtml(entry.updated)}</span>` : ""}
           ${ownerTag}
         </div>
         ${entryTags ? `<div class="entry-tags">${entryTags}</div>` : ""}
