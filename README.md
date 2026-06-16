@@ -221,12 +221,18 @@ knowledge-skill/
 | Plain Markdown files   | ✓         | ✓        | ✓      | —      |
 | Token-efficient for LLM| ✓         | —        | —      | —      |
 | Hot/cold layers        | ✓         | —        | —      | —      |
+| `llms.txt` index       | ✓         | —        | —      | —      |
 | RAG export (JSONL)     | ✓         | —        | —      | —      |
+| Source traceability (`raw/` + `log.md`) | ✓ | — | — | — |
+| Quality signals (confidence / gaps) | ✓ | — | — | — |
+| Built-in KB linter     | ✓         | —        | —      | —      |
 | Automatic backlinks    | ✓         | plugin   | ✓      | —      |
 | Force-directed graph   | ✓         | plugin   | ✓      | —      |
+| Opens from `file://` (no app/server) | ✓ | — | — | — |
+| Sharded search (scales without full index) | ✓ | — | — | — |
 | Dark mode              | ✓         | ✓        | ✓      | ✓      |
 | Zero pip / npm deps    | ✓         | —        | —      | —      |
-| Claude Code skill      | ✓         | —        | —      | —      |
+| Claude Code + Codex skill | ✓      | —        | —      | —      |
 
 ---
 
