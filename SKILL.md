@@ -110,7 +110,7 @@ When answering using the base, go from light to heavy:
 6. Distinguish confirmed answers, inferences, and gaps. On conflict, prefer the more recent or authoritative entry and flag the conflict.
 7. If the question reveals new, obsolete, or missing knowledge, suggest (or make) the update.
 
-This order — index → hot entries → one cold entry → attachment → code — is what replaces RAG with minimal token spend.
+This order — index → hot entries → one cold entry → attachment → code — is what replaces RAG with minimal token spend. To quantify it on a given base, run `python <skill>/assets/tokens-kb.py <path-to-base>`: it compares *dump* (index + every entry) against *index-first* (index + hot + one cold entry) and reports the token savings (typically 60–85%, growing with base size).
 
 ## HTML artifacts (navigable, searchable wiki)
 

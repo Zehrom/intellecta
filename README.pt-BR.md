@@ -246,7 +246,7 @@ O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) �
 
 ---
 
-## Eficiência de token na prática
+## Economia de tokens (medida)
 
 A ordem de recuperação que substitui o RAG:
 
@@ -260,7 +260,22 @@ uma entrada fria          (a coisa específica que você precisa)
 anexos / código           (só se a entrada apontar pra lá)
 ```
 
-Limite recomendado: **5 entradas quentes por base**. Quentes devem ser coisas que você sempre quer que o agente saiba: decisões de arquitetura atuais, convenções de nomenclatura, bloqueios abertos, acordos do time.
+Responder uma pergunta nunca precisa da base inteira — só do índice, das entradas quentes e da única entrada fria que importa. O `tokens-kb.py` mede a diferença na **sua** base:
+
+```
+python ~/.claude/skills/knowledge/assets/tokens-kb.py <base>
+```
+
+Ele reporta duas estratégias para a mesma pergunta — *dump* (índice + todas as entradas) vs *index-first* (índice + quentes + uma fria):
+
+```
+base de lab pequena (18 entradas):    6.933 → 2.909 tokens   ·  58% menos  (pior caso)
+base real maior     ( 9 docs longos): 24.264 → 5.904 tokens  ·  76% menos
+```
+
+A economia **cresce com a base**: o *dump* escala com o cofre inteiro, enquanto o *index-first* fica ~constante (índice + quentes + uma entrada). A contagem usa `tiktoken` se instalado, senão estimativa ~4 chars/token — a razão independe do tokenizador.
+
+Limite recomendado: **5 entradas quentes por base** — coisas que você sempre quer que o agente saiba: decisões de arquitetura atuais, convenções de nomenclatura, bloqueios abertos, acordos do time.
 
 ---
 
@@ -279,6 +294,7 @@ knowledge-skill/
 │   ├── watch-wiki.py       # regenera docs/ ao salvar (polling 1s, sem deps)
 │   ├── lint-kb.py          # linter da base (links quebrados, órfãs, …)
 │   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)
+│   ├── tokens-kb.py        # mede o custo em tokens index-first vs base inteira
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
 ├── scripts/
 │   └── check-readme-sync.py # confere se README.md e README.pt-BR.md estão sincronizados

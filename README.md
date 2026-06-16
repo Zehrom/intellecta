@@ -246,7 +246,7 @@ The flow: capture → `frontmatter-kb --write` → `build-wiki` (or the watcher)
 
 ---
 
-## Token efficiency in practice
+## Token economy (measured)
 
 The retrieval order that replaces RAG:
 
@@ -260,7 +260,22 @@ One cold entry           (the specific thing you need)
 Attachments / code       (only if the entry points there)
 ```
 
-Recommended limit: **5 hot entries per base**. Hot entries should be things you'd always want the agent to know: current architecture decisions, naming conventions, open blockers, team agreements.
+Answering one question never needs the whole base — only the index, the hot entries, and the one cold entry that matters. `tokens-kb.py` measures the difference on **your** base:
+
+```
+python ~/.claude/skills/knowledge/assets/tokens-kb.py <base>
+```
+
+It reports two strategies for the same question — *dump* (index + every entry) vs *index-first* (index + hot + one cold entry):
+
+```
+small lab base   (18 entries):   6,933 → 2,909 tokens   ·  58% fewer  (worst case)
+larger real base ( 9 long docs): 24,264 → 5,904 tokens  ·  76% fewer
+```
+
+The savings **grow with the base**: *dump* scales with the whole vault, while *index-first* stays roughly flat (index + hot + one entry). Token counts use `tiktoken` when installed, else a ~4-chars/token estimate — the ratio is tokenizer-independent.
+
+Recommended limit: **5 hot entries per base** — things you'd always want the agent to know: current architecture decisions, naming conventions, open blockers, team agreements.
 
 ---
 
@@ -279,6 +294,7 @@ knowledge-skill/
 │   ├── watch-wiki.py       # regenerates docs/ on save (1s polling, no deps)
 │   ├── lint-kb.py          # knowledge-base linter (broken links, orphans, …)
 │   ├── frontmatter-kb.py   # bulk frontmatter normalizer (dry-run / --write)
+│   ├── tokens-kb.py        # measures index-first vs whole-base token cost
 │   └── wiki/               # wiki template (index.html, app.js, styles.css)
 ├── scripts/
 │   └── check-readme-sync.py # checks README.md / README.pt-BR.md stay in sync
