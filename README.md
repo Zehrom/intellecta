@@ -149,20 +149,20 @@ This repo is the skill itself. Point your tools at it with directory junctions (
 ```powershell
 # Claude Code
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
-         -Target "C:\path\to\knowledge-skill"
+         -Target "C:\path\to\Mundoeme"
 
 # Codex CLI
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
-         -Target "C:\path\to\knowledge-skill"
+         -Target "C:\path\to\Mundoeme"
 ```
 
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /path/to/knowledge-skill ~/.claude/skills/knowledge
+ln -s /path/to/Mundoeme ~/.claude/skills/knowledge
 
 # Codex CLI
-ln -s /path/to/knowledge-skill ~/.codex/skills/knowledge
+ln -s /path/to/Mundoeme ~/.codex/skills/knowledge
 ```
 
 Both tools share the same repo via the junction/symlink — `git pull` once, both tools see the update immediately.
@@ -173,10 +173,10 @@ Both tools share the same repo via the junction/symlink — `git pull` once, bot
 
 ```bash
 # 1. Clone the skill (anywhere you like)
-git clone https://github.com/your-handle/knowledge-skill
+git clone https://github.com/Mundoeme/Mundoeme
 
 # 2. Link it into your tool (see Installation above for Windows junctions)
-ln -s "$(pwd)/knowledge-skill" ~/.claude/skills/knowledge
+ln -s "$(pwd)/Mundoeme" ~/.claude/skills/knowledge
 
 # 3. Create a new knowledge base
 mkdir my-project-kb && cd my-project-kb
@@ -213,7 +213,7 @@ Recommended limit: **5 hot entries per base**. Hot entries should be things you'
 ## Repo layout
 
 ```
-knowledge-skill/
+Mundoeme/
 ├── SKILL.md                # skill instructions (name + description frontmatter)
 ├── README.md               # this file (English)
 ├── README.pt-BR.md         # Portuguese (BR) translation

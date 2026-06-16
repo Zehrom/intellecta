@@ -149,20 +149,20 @@ Este repo é a própria skill. Aponte suas ferramentas para ele com junctions de
 ```powershell
 # Claude Code
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
-         -Target "C:\caminho\para\knowledge-skill"
+         -Target "C:\caminho\para\Mundoeme"
 
 # Codex CLI
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
-         -Target "C:\caminho\para\knowledge-skill"
+         -Target "C:\caminho\para\Mundoeme"
 ```
 
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /caminho/para/knowledge-skill ~/.claude/skills/knowledge
+ln -s /caminho/para/Mundoeme ~/.claude/skills/knowledge
 
 # Codex CLI
-ln -s /caminho/para/knowledge-skill ~/.codex/skills/knowledge
+ln -s /caminho/para/Mundoeme ~/.codex/skills/knowledge
 ```
 
 Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma vez, ambos veem a atualização na hora.
@@ -172,12 +172,11 @@ Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma 
 ## Início rápido
 
 ```bash
-# 1. Clone a skill
-git clone https://github.com/seu-usuario/knowledge-skill C:\Projetos\knowledge-skill
+# 1. Clone a skill (onde preferir)
+git clone https://github.com/Mundoeme/Mundoeme
 
-# 2. Crie a junction (exemplo Windows)
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
-         -Target "C:\Projetos\knowledge-skill"
+# 2. Linke no seu tool (veja Instalação acima para junctions no Windows)
+ln -s "$(pwd)/Mundoeme" ~/.claude/skills/knowledge
 
 # 3. Crie uma base de conhecimento nova
 mkdir minha-kb && cd minha-kb
@@ -187,7 +186,7 @@ mkdir minha-kb && cd minha-kb
 # A skill detecta que não há .kb.yml, faz algumas perguntas e monta a base.
 
 # 5. Gere a wiki (quando quiser)
-python C:\Projetos\knowledge-skill\assets\build-wiki.py .
+python ~/.claude/skills/knowledge/assets/build-wiki.py .
 # Abra docs/index.html no navegador
 ```
 
@@ -214,7 +213,7 @@ Limite recomendado: **5 entradas quentes por base**. Quentes devem ser coisas qu
 ## Estrutura do repo
 
 ```
-knowledge-skill/
+Mundoeme/
 ├── SKILL.md                # instruções da skill (frontmatter name + description)
 ├── README.md               # versão em inglês
 ├── README.pt-BR.md         # este arquivo
