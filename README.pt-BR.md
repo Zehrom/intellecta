@@ -43,16 +43,18 @@ Em resumo: o **padrão "LLM Wiki"** (raw → wiki → lint) feito de verdade, du
 **Para a wiki (consumo humano)**
 - Wiki HTML estática gerada por um único script Python — abre em qualquer navegador via `file://`
 - Busca full-text com normalização de acentos e destaque inline — índice sharded: metadados leves + `searchText` upfront, conteúdo de cada entrada carregado sob demanda (escala sem enviar a base inteira)
-- Toggle de dark mode, persistido em `localStorage`
-- Árvore de navegação recolhível agrupada por coleção, estado persistido por nó
-- Grafo force-directed de backlinks — arrasta nós, clica para navegar, arestas com seta
+- Artigo flui como documento: Markdown inline (negrito/itálico/código/links, citações, réguas, tabelas) e diagramas Mermaid
+- Toggle de dark mode (persistido) + paletas de tema por base — tingidas pelo accent, via `theme:` no `.kb.yml`
+- Árvore de navegação recolhível agrupada por módulo → coleção, estado persistido por nó
+- Grafo force-directed de backlinks — arrasta nós, zoom/pan, foco no hover, clica para navegar
 - Export para RAG: `rag-index.jsonl` — uma linha JSON de texto plano por entrada, pronta para Chroma, Pinecone ou qualquer pipeline de embedding
-- Entradas quentes marcadas visualmente (ponto laranja na sidebar, halo no grafo, badge no artigo)
+- Sinais visuais: entradas quentes (ponto laranja / halo no grafo / badge) e qualidade (baixa confiança, lacuna)
 
 **Para o fluxo de trabalho**
 - Um `.kb.yml` por base — a skill lê e respeita, sem config global
 - Suporta bases paralelas com papéis distintos (pessoal vs. oficial) e roteamento entre elas
-- Linter (`lint-kb.py`) + checklist: links `.md` quebrados e excesso de quentes como erros; órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
+- Linter (`lint-kb.py`): links `.md` quebrados e excesso de quentes como erros; órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
+- Normalizador de frontmatter em massa (`frontmatter-kb.py`): preenche o frontmatter faltante em todos os `.md` de uma vez (dry-run por padrão, `--write` aplica)
 - Funciona com Claude Code (`/knowledge`) e Codex CLI
 
 ---
@@ -98,7 +100,7 @@ sua-kb/
 ---
 id: id-estavel-em-kebab-case    # único na base; chave na wiki e no rag-index
 title: Título da entrada
-type: conceito                  # conceito | decisao | procedimento | insight | fonte | pergunta
+type: conceito                  # rótulo livre; ex.: nota | conceito | decisao | procedimento | insight | fonte | pergunta
 collection: Conceitos           # inferido da pasta pai se omitido
 status: aprovado                # aprovado | a validar | obsoleto
 updated: 2026-06-15
@@ -217,14 +219,17 @@ knowledge-skill/
 ├── README.md               # versão em inglês
 ├── README.pt-BR.md         # este arquivo
 ├── references/
-│   └── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
+│   ├── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
+│   └── kb.gitignore        # .gitignore pronto para uma base de conhecimento
 ├── assets/
 │   ├── build-wiki.py       # gerador da wiki estática (Python stdlib puro)
 │   ├── watch-wiki.py       # regenera docs/ ao salvar (polling 1s, sem deps)
 │   ├── lint-kb.py          # linter da base (links quebrados, órfãs, …)
+│   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
-└── agents/
-    └── openai.yaml         # metadados de interface do Codex CLI
+├── agents/
+│   └── openai.yaml         # metadados de interface do Codex CLI
+└── LICENSE                 # MIT
 ```
 
 ---

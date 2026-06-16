@@ -237,7 +237,7 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
 
     return {
         "id": metadata.get("id", rel[:-3]),
-        "type": metadata.get("type", "Entrada"),
+        "type": metadata.get("type", "nota"),
         "module": metadata.get("module", inferred_module),
         "collection": metadata.get("collection", parent.title() if path.parent != root else "Raiz"),
         "title": metadata.get("title", path.stem.replace("-", " ").title()),
