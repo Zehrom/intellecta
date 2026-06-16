@@ -485,6 +485,22 @@ pre code {
   color: var(--ink);
 }
 
+blockquote {
+  margin: 12px 0;
+  padding: 4px 16px;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+blockquote p { margin: 6px 0; }
+
+hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 /* ── Mermaid ─────────────────────────────────────────────────────────────── */
 
 .mermaid {

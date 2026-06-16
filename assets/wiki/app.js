@@ -344,12 +344,13 @@ function renderBlock(block, term) {
 function renderMarkdown(md, term) {
   const lines = md.split(/\r?\n/);
   const out   = [];
-  let list = "", inTable = false, inFence = false, fenceLang = "", fenceLines = [];
+  let list = "", inTable = false, inFence = false, fenceLang = "", fenceLines = [], inQuote = false;
 
   function close() {
     if (list)    out.push(`</${list}>`);
     if (inTable) out.push("</tbody></table>");
-    list = ""; inTable = false;
+    if (inQuote) out.push("</blockquote>");
+    list = ""; inTable = false; inQuote = false;
   }
 
   lines.forEach((line, i) => {
@@ -379,6 +380,17 @@ function renderMarkdown(md, term) {
     }
 
     if (!t) { close(); return; }
+
+    // Régua horizontal: --- *** ___ (sozinhos na linha)
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { close(); out.push("<hr>"); return; }
+
+    // Blockquote: > texto (linhas consecutivas agrupadas)
+    const bq = t.match(/^>\s?(.*)/);
+    if (bq) {
+      if (!inQuote) { close(); out.push("<blockquote>"); inQuote = true; }
+      if (bq[1].trim()) out.push(`<p>${fmt(bq[1], term)}</p>`);
+      return;
+    }
 
     if (/^\|.*\|$/.test(t)) {
       if (/^\|(?:\s*:?-+:?\s*\|)+$/.test(t)) return;
