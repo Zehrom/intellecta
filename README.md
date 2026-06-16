@@ -192,6 +192,40 @@ python ~/.claude/skills/knowledge/assets/build-wiki.py .
 
 ---
 
+## Using it day to day
+
+**New project (base from scratch).** Run `/knowledge`. With no `.kb.yml` present, the skill asks a couple of questions (name, language, role, theme) and scaffolds `.kb.yml` + a `README.md` index.
+
+**Existing folder of `.md` files.** Point the skill at it; it infers the conventions and writes a `.kb.yml`. Then fill any missing frontmatter across every file at once:
+
+```
+python ~/.claude/skills/knowledge/assets/frontmatter-kb.py <base> --write
+```
+
+Without `--write` it is a dry run. It is fill-only — it never overwrites what you set.
+
+**Capture (the daily move).** Drop a note in the right folder (`decisoes/`, `conceitos/`, …) with an `# H1` title and the body — that is all that is required. `type` (from the folder), `id`, `collection`, and `updated` are inferred.
+
+**Update the wiki (`docs/`) — not automatic.** Regenerate when you want:
+
+```
+python ~/.claude/skills/knowledge/assets/build-wiki.py <base>
+```
+
+For auto-rebuild on save, leave the watcher running in a terminal:
+
+```
+python ~/.claude/skills/knowledge/assets/watch-wiki.py <base>
+```
+
+**Open / search.** Double-click `docs/index.html` (`file://`, no server). Search, dark mode, tree, graph, and Mermaid all work offline.
+
+**Health check (optional).** `python ~/.claude/skills/knowledge/assets/lint-kb.py <base>` flags broken links, orphans, hot overflow, low confidence, and gaps.
+
+The flow: capture → `frontmatter-kb --write` → `build-wiki` (or the watcher) → open `docs/index.html`.
+
+---
+
 ## Token efficiency in practice
 
 The retrieval order that replaces RAG:

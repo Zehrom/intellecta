@@ -192,6 +192,40 @@ python ~/.claude/skills/knowledge/assets/build-wiki.py .
 
 ---
 
+## Uso no dia a dia
+
+**Projeto novo (base do zero).** Rode `/knowledge`. Sem `.kb.yml`, a skill faz duas ou três perguntas (nome, idioma, papel, tema) e monta `.kb.yml` + um índice `README.md`.
+
+**Pasta que já tem `.md`.** Aponte a skill para ela; ela infere as convenções e grava um `.kb.yml`. Depois preencha o frontmatter que falta em todos os arquivos de uma vez:
+
+```
+python ~/.claude/skills/knowledge/assets/frontmatter-kb.py <base> --write
+```
+
+Sem `--write` é dry-run. É fill-only — nunca sobrescreve o que você definiu.
+
+**Captura (o gesto do dia a dia).** Solta uma nota na pasta certa (`decisoes/`, `conceitos/`, …) com um título `# H1` e o corpo — só isso é obrigatório. `type` (pela pasta), `id`, `collection` e `updated` são inferidos.
+
+**Atualizar a wiki (`docs/`) — não é automático.** Regenere quando quiser:
+
+```
+python ~/.claude/skills/knowledge/assets/build-wiki.py <base>
+```
+
+Para regenerar automático ao salvar, deixe o watcher rodando num terminal:
+
+```
+python ~/.claude/skills/knowledge/assets/watch-wiki.py <base>
+```
+
+**Abrir / buscar.** Duplo-clique em `docs/index.html` (`file://`, sem servidor). Busca, dark mode, árvore, grafo e Mermaid funcionam offline.
+
+**Checagem de saúde (opcional).** `python ~/.claude/skills/knowledge/assets/lint-kb.py <base>` aponta links quebrados, órfãs, excesso de quentes, baixa confiança e lacunas.
+
+O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) → abre `docs/index.html`.
+
+---
+
 ## Eficiência de token na prática
 
 A ordem de recuperação que substitui o RAG:
