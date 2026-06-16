@@ -2,9 +2,9 @@
 
 **English** · [Português (BR)](README.pt-BR.md)
 
-A Markdown-first knowledge base skill for **Claude Code** and **Codex CLI**.
+**The LLM-Wiki method, made real** — a way to give AI agents durable, token-cheap memory of a project, not just another notes app.
 
-Keeps structured knowledge local, versioned, and token-efficient — with an optional static wiki that runs straight from `file://`, no server, no build pipeline, no Node.js.
+Knowledge lives as plain Markdown on disk; the agent reads a lightweight index first and opens only what it needs — **capture → link → lint**. The source files stay the source of truth, and everything else (a browsable wiki, a machine index, an embedding feed) is generated from them. The optional wiki runs straight from `file://` — no server, no build pipeline, no Node.js. It works as a skill in **Claude Code** and **Codex CLI**.
 
 ---
 

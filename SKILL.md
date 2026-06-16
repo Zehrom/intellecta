@@ -80,21 +80,19 @@ Optional but recommended for traceability (the "LLM Wiki" pattern):
 
 ## Capture flow (recording knowledge)
 
-Whenever a session produces reusable knowledge (decision, discovery, procedure, concept, source), record it in the project base:
+Capture should be almost frictionless. The only things that genuinely need a human are **a title, the body, and the right folder** — everything else is inferred.
 
-1. Decide the base (role) and the thematic subfolder.
-2. Create an **atomic entry**: one topic per file, name in kebab-case by subject.
-3. Extract what is reusable — do not transcribe the whole conversation.
-4. Include frontmatter appropriate to the base's use:
-   - **With `html_artifacts: true`** (HTML wiki generated): `id` (stable kebab-case, unique in the base), `title`, `type`, `collection`, `status`, `updated`, `owner`, `tags`, `favorite`, `temperatura`.
-   - **Without HTML**: minimal frontmatter — `title`, `type`, `status`, `updated`, `tags`.
-   - **Optional quality signals** (any base): `confidence` (`high`/`medium`/`low`, or `alta`/`media`/`baixa`) — how well-sourced the claim is; and `lacuna: true` (alias `gap: true`) — a known stub / topic referenced but not yet explored. Both are picked up by `build-wiki.py` (stats, `llms.txt` markers, `rag-index.jsonl`) and drive the linting pass.
-5. Mark uncertainties as `to validate`. Point to the origin (conversation, file, link, code).
-6. Update the `README.md` index of the base/subfolder (line in "recent items" and/or theme map).
-7. Convert relative dates to absolute ones (YYYY-MM-DD).
-8. If the base uses `log.md`, append a one-line record of the operation (date · what was ingested · which entries were created/updated).
+**Fast path:**
+1. Drop a note in the right thematic subfolder, named in kebab-case by subject, with an `# H1` title and the body. One topic per file (atomic); extract what's reusable, don't transcribe the whole conversation.
+2. Run `python <skill>/assets/frontmatter-kb.py <base> --write` — it fills missing frontmatter for every `.md` at once (fill-only, never overwrites): `id` (from path), `type` (from the folder — `decisoes/`→`decisao`, `ideias/`→`ideia`, …), `collection` (from the folder), `updated` (date found in the body, else file mtime), `status: rascunho`.
+3. Add a line to the base's `README.md` index (recent items / theme map) and, if the base uses `log.md`, a one-line operation record (date · what · which entries).
 
-When a relevant choice comes up in a conversation, create a **decision** entry. When an important question arises, create an **open question** entry.
+**Minimal-frontmatter philosophy:** a valid entry needs only an `# H1` + the right folder. `type` is a free label, inferred from the folder. Add other fields only when they earn their place:
+- `temperatura: quente` — the agent should always load it (cap ~5/base).
+- `confidence: low` / `lacuna: true` — quality signals that drive the linter and show in the wiki + `llms.txt`.
+- `favorite`, `tags`, `owner` — when useful for the wiki.
+
+Mark uncertainties as `to validate` and point to the origin. Write a **decision** entry when a real choice is made, and an **open question** entry when a doubt is worth tracking.
 
 ## Query flow (replacing RAG, saving tokens)
 
