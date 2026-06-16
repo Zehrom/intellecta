@@ -38,6 +38,24 @@ DATE_BR = re.compile(r"atualizad[oa]\s+em\s+(\d{1,2})/(\d{1,2})/(\d{4})", re.IGN
 DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 H1_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
 
+# Tipo inferido pela pasta-mae (singular), em PT e EN. Determinístico — tira
+# `type` da lista de campos que o autor precisa preencher na captura.
+TYPE_BY_FOLDER = {
+    "decisoes": "decisao", "decisions": "decisao",
+    "conceitos": "conceito", "concepts": "conceito",
+    "procedimentos": "procedimento", "procedures": "procedimento",
+    "ideias": "ideia", "ideas": "ideia",
+    "estudos": "estudo", "studies": "estudo",
+    "fontes": "fonte", "sources": "fonte",
+    "perguntas": "pergunta", "questions": "pergunta",
+    "insights": "insight",
+}
+
+
+def infer_type(folder: str) -> str:
+    """Tipo a partir do nome da pasta; cai para 'nota' quando nao reconhecido."""
+    return TYPE_BY_FOLDER.get(folder.lower(), "nota")
+
 
 def parse_scalar(value: str):
     value = value.strip()
@@ -108,7 +126,7 @@ def derive(path: Path, root: Path, meta: dict, body: str, cfg: dict) -> dict:
     return {
         "id": rel[:-3],
         "title": h1.group(1) if h1 else path.stem.replace("-", " ").title(),
-        "type": "nota",
+        "type": infer_type(parent),
         "collection": parent.title() if path.parent != root else "Raiz",
         "status": "rascunho",
         "updated": date_from_body(body, mtime),

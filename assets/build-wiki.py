@@ -49,6 +49,25 @@ KEY_ALIASES = {
 def entry_slug(entry_id: str) -> str:
     """Nome de arquivo seguro para o chunk de uma entrada (espelha bodySlug() no app.js)."""
     return re.sub(r"[^A-Za-z0-9._-]", "_", str(entry_id))
+
+
+# Tipo inferido pela pasta-mae (singular), em PT e EN. Deterministico — tira
+# `type` da lista de campos obrigatorios na captura. (Espelha frontmatter-kb.py.)
+TYPE_BY_FOLDER = {
+    "decisoes": "decisao", "decisions": "decisao",
+    "conceitos": "conceito", "concepts": "conceito",
+    "procedimentos": "procedimento", "procedures": "procedimento",
+    "ideias": "ideia", "ideas": "ideia",
+    "estudos": "estudo", "studies": "estudo",
+    "fontes": "fonte", "sources": "fonte",
+    "perguntas": "pergunta", "questions": "pergunta",
+    "insights": "insight",
+}
+
+
+def infer_type(folder: str) -> str:
+    """Tipo a partir do nome da pasta; cai para 'nota' quando nao reconhecido."""
+    return TYPE_BY_FOLDER.get(folder.lower(), "nota")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
 # ── Theme palettes ────────────────────────────────────────────────────────────
@@ -237,7 +256,7 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
 
     return {
         "id": metadata.get("id", rel[:-3]),
-        "type": metadata.get("type", "nota"),
+        "type": metadata.get("type", infer_type(parent)),
         "module": metadata.get("module", inferred_module),
         "collection": metadata.get("collection", parent.title() if path.parent != root else "Raiz"),
         "title": metadata.get("title", path.stem.replace("-", " ").title()),
