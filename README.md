@@ -226,6 +226,8 @@ Mundoeme/
 │   ├── lint-kb.py          # knowledge-base linter (broken links, orphans, …)
 │   ├── frontmatter-kb.py   # bulk frontmatter normalizer (dry-run / --write)
 │   └── wiki/               # wiki template (index.html, app.js, styles.css)
+├── scripts/
+│   └── check-readme-sync.py # checks README.md / README.pt-BR.md stay in sync
 ├── agents/
 │   └── openai.yaml         # Codex CLI interface metadata
 └── LICENSE                 # MIT
