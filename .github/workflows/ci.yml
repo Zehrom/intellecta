@@ -44,6 +44,20 @@ jobs:
           python assets/tokens-kb.py "$KB"
           python assets/frontmatter-kb.py "$KB"   # dry-run, must not write
 
+      - name: Smoke — init-kb adopts a fixture project
+        run: |
+          set -euo pipefail
+          PROJ="$(mktemp -d)"
+          printf '# Project README\n\nNot a KB index.\n' > "$PROJ/README.md"
+          mkdir -p "$PROJ/estudos"
+          printf '# A study\n\nBody, updated 10/06/2026.\n' > "$PROJ/estudos/a-study.md"
+          python assets/init-kb.py "$PROJ" --type pessoal --lang pt-BR --write
+          test -f "$PROJ/.kb.yml"
+          test -f "$PROJ/docs/index.html"
+          grep -q "^type: estudo" "$PROJ/estudos/a-study.md"
+          head -1 "$PROJ/README.md" | grep -q "Project README"   # repo readme preserved
+          echo "init-kb ok"
+
       - name: Smoke — MCP server (initialize, tools/list, tools/call)
         run: |
           set -euo pipefail

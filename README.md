@@ -249,13 +249,17 @@ python ~/.claude/skills/knowledge/assets/build-wiki.py .
 
 **New project (base from scratch).** Run `/knowledge`. With no `.kb.yml` present, the skill asks a couple of questions (name, language, role, theme) and scaffolds `.kb.yml` + a `README.md` index.
 
-**Existing folder of `.md` files.** Point the skill at it; it infers the conventions and writes a `.kb.yml`. Then fill any missing frontmatter across every file at once:
+**Adopt an existing project (`.md` already there, or none yet).** One command bootstraps the whole base — picks where it lives, scaffolds `.kb.yml` + index, normalizes frontmatter, builds the wiki:
 
 ```
-python ~/.claude/skills/knowledge/assets/frontmatter-kb.py <base> --write
+python ~/.claude/skills/knowledge/assets/init-kb.py <project> --type dev|pessoal|docs   # dry-run
+python ~/.claude/skills/knowledge/assets/init-kb.py <project> --type dev --write          # apply
 ```
 
-Without `--write` it is a dry run. It is fill-only — it never overwrites what you set.
+- `dev` → base in a `knowledge/` **subfolder**, so it never touches the repo's own `README.md`/`CLAUDE.md`.
+- `pessoal` → the folder itself is the base. `docs` → in place, concept/source oriented.
+
+Dry-run by default; never overwrites; idempotent. The scaffold is deterministic — then the agent (via `/knowledge`) does the *guided adoption*: summaries, hot/cold, backlinks, index. (Just need frontmatter filled, no scaffold? `frontmatter-kb.py <base> --write` does only that — fill-only.)
 
 **Capture (the daily move).** Drop a note in the right folder (`decisoes/`, `conceitos/`, …) with an `# H1` title and the body — that is all that is required. `type` (from the folder), `id`, `collection`, and `updated` are inferred.
 
@@ -328,6 +332,7 @@ knowledge-skill/
 │   ├── build-wiki.py       # static wiki generator (pure Python stdlib)
 │   ├── watch-wiki.py       # regenerates docs/ on save (1s polling, no deps)
 │   ├── lint-kb.py          # knowledge-base linter (broken links, orphans, …)
+│   ├── init-kb.py          # adopt an existing project (presets dev/pessoal/docs)
 │   ├── frontmatter-kb.py   # bulk frontmatter normalizer (dry-run / --write)
 │   ├── tokens-kb.py        # measures index-first vs whole-base token cost
 │   ├── mcp-kb.py           # MCP server (pure stdlib) — exposes the base to any client

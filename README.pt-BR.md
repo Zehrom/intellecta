@@ -249,13 +249,17 @@ python ~/.claude/skills/knowledge/assets/build-wiki.py .
 
 **Projeto novo (base do zero).** Rode `/knowledge`. Sem `.kb.yml`, a skill faz duas ou três perguntas (nome, idioma, papel, tema) e monta `.kb.yml` + um índice `README.md`.
 
-**Pasta que já tem `.md`.** Aponte a skill para ela; ela infere as convenções e grava um `.kb.yml`. Depois preencha o frontmatter que falta em todos os arquivos de uma vez:
+**Adotar um projeto existente (já tem `.md`, ou nenhum ainda).** Um comando monta a base inteira — escolhe onde ela vive, gera `.kb.yml` + índice, normaliza o frontmatter, builda a wiki:
 
 ```
-python ~/.claude/skills/knowledge/assets/frontmatter-kb.py <base> --write
+python ~/.claude/skills/knowledge/assets/init-kb.py <projeto> --type dev|pessoal|docs   # dry-run
+python ~/.claude/skills/knowledge/assets/init-kb.py <projeto> --type dev --write           # aplica
 ```
 
-Sem `--write` é dry-run. É fill-only — nunca sobrescreve o que você definiu.
+- `dev` → base numa **subpasta** `knowledge/`, pra nunca encostar no `README.md`/`CLAUDE.md` do repo.
+- `pessoal` → a própria pasta é a base. `docs` → in place, voltado a conceitos/fontes.
+
+Dry-run por padrão; nunca sobrescreve; idempotente. O scaffold é determinístico — depois o agente (via `/knowledge`) faz a *adoção guiada*: sínteses, quente/frio, backlinks, índice. (Só quer preencher frontmatter, sem scaffold? `frontmatter-kb.py <base> --write` faz só isso — fill-only.)
 
 **Captura (o gesto do dia a dia).** Solta uma nota na pasta certa (`decisoes/`, `conceitos/`, …) com um título `# H1` e o corpo — só isso é obrigatório. `type` (pela pasta), `id`, `collection` e `updated` são inferidos.
 
@@ -328,6 +332,7 @@ knowledge-skill/
 │   ├── build-wiki.py       # gerador da wiki estática (Python stdlib puro)
 │   ├── watch-wiki.py       # regenera docs/ ao salvar (polling 1s, sem deps)
 │   ├── lint-kb.py          # linter da base (links quebrados, órfãs, …)
+│   ├── init-kb.py          # adota um projeto existente (presets dev/pessoal/docs)
 │   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)
 │   ├── tokens-kb.py        # mede o custo em tokens index-first vs base inteira
 │   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expõe a base a qualquer cliente
