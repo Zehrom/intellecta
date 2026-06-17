@@ -9,7 +9,7 @@
   <rect x="64" y="54" width="58" height="58" rx="15" fill="#2dd4bf"/>
   <text x="93" y="95" font-size="34" font-weight="800" fill="#06201c" text-anchor="middle">K</text>
   <text x="138" y="83" font-size="32" font-weight="800" fill="#f4f5f6">knowledge</text>
-  <text x="139" y="106" font-size="15" font-weight="500" fill="#9aa1a8" letter-spacing="0.3">the LLM-Wiki method · a skill + MCP server</text>
+  <text x="139" y="106" font-size="15" font-weight="500" fill="#9aa1a8" letter-spacing="0.3">the LLM-Wiki method · adopts your existing docs · skill + MCP</text>
   <text x="1136" y="90" font-size="15" font-weight="600" fill="#6b7077" text-anchor="end">MIT · zero deps</text>
 
   <text x="64" y="208" font-size="52" font-weight="800" fill="#f4f5f6">Token-cheap project memory</text>
