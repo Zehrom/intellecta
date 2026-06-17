@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Python syntax (py_compile)
+        run: python -m py_compile assets/*.py scripts/*.py
+
+      - name: JS syntax (node -c)
+        run: node -c assets/wiki/app.js
+
+      - name: READMEs EN/PT in sync
+        run: python scripts/check-readme-sync.py
+
+      - name: Smoke — build wiki, lint, tokens, frontmatter on a fixture
+        run: |
+          set -euo pipefail
+          KB="$(mktemp -d)"
+          printf 'nome: ci-fixture\nidioma: pt-BR\nartefatos_html: true\n' > "$KB/.kb.yml"
+          printf '# Index\n\nCI fixture base.\n' > "$KB/README.md"
+          mkdir -p "$KB/decisoes"
+          printf '# A decision\n\nBody with a [link](../README.md), **bold** and `code`.\n' > "$KB/decisoes/a-decision.md"
+          python assets/build-wiki.py "$KB"
+          test -f "$KB/docs/index.html"
+          test -f "$KB/docs/data/search-index.js"
+          test -f "$KB/docs/vendor/mermaid.min.js"
+          test -f "$KB/llms.txt"
+          python assets/lint-kb.py "$KB"
+          python assets/tokens-kb.py "$KB"
+          python assets/frontmatter-kb.py "$KB"   # dry-run, must not write
+
+      - name: Smoke — MCP server (initialize, tools/list, tools/call)
+        run: |
+          set -euo pipefail
+          KB="$(mktemp -d)"
+          printf 'nome: ci\n' > "$KB/.kb.yml"
+          mkdir -p "$KB/conceitos"
+          printf '# A concept\n\nBody text.\n' > "$KB/conceitos/a-concept.md"
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kb_index","arguments":{}}}' \
+            | python assets/mcp-kb.py "$KB" \
+            | python -c "import sys,json; ms=[json.loads(l) for l in sys.stdin]; ids={m.get('id') for m in ms}; assert {1,2,3} <= ids, ids; tl=next(m for m in ms if m.get('id')==2); assert len(tl['result']['tools'])==5, tl; print('mcp ok:', [t['name'] for t in tl['result']['tools']])"

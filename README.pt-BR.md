@@ -2,6 +2,8 @@
 
 [English](README.md) · **Português (BR)**
 
+[![CI](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml)
+
 **Memória de projeto durável e barata em tokens para agentes de IA — Markdown puro, sem RAG.**
 `capturar → linkar → lintar`
 

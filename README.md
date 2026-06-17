@@ -2,6 +2,8 @@
 
 **English** · [Português (BR)](README.pt-BR.md)
 
+[![CI](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml)
+
 **Durable, token-cheap project memory for AI agents — plain Markdown, no RAG.**
 `capture → link → lint`
 
