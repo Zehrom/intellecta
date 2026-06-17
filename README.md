@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml)
 
+<p align="center"><img src="media/hero.svg" alt="knowledge — token-cheap project memory for AI agents, in plain Markdown" width="100%"></p>
+
 **Durable, token-cheap project memory for AI agents — plain Markdown, no RAG.**
 `capture → link → lint`
 
@@ -317,6 +319,7 @@ knowledge-skill/
 ├── SKILL.md                # skill instructions (name + description frontmatter)
 ├── README.md               # this file (English)
 ├── README.pt-BR.md         # Portuguese (BR) translation
+├── media/hero.svg          # project hero image (README banner)
 ├── references/
 │   ├── models.md           # templates: .kb.yml, index, entry, decision, source, log
 │   ├── kb.gitignore        # ready-made .gitignore for a knowledge base
