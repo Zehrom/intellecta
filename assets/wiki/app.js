@@ -101,12 +101,39 @@ filtersEl.querySelectorAll(".filter").forEach(btn => {
 // ── Stats no hero ─────────────────────────────────────────────────────────────
 
 if (statsEl && kbStats.total) {
-  statsEl.innerHTML = [
+  const fmtK = n => (n >= 1000 ? `~${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
+  const cards = [
     ["Entradas",   kbStats.total],
     ["Colecoes",   kbStats.collections],
     ["Quentes",    kbStats.quentes ?? "—"],
     ["Atualizada", kbStats.updated || "—"],
-  ].map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`).join("");
+  ];
+  if (kbStats.saving_pct != null) {
+    cards.push(["Economia de tokens", `${kbStats.saving_pct}% ↓`]);
+  }
+  statsEl.innerHTML = cards
+    .map(([l, v]) => `<div class="stat"><span>${l}</span><strong>${v}</strong></div>`)
+    .join("");
+
+  // Legenda: custo por pergunta no fluxo index-first vs dump da base inteira.
+  if (kbStats.saving_pct != null && kbStats.dump_tokens) {
+    const note = document.createElement("p");
+    note.className = "stats-note";
+    note.title = `Estimativa via ${kbStats.tokenizer || "heuristica"} (pior caso: maior entrada fria).`;
+    note.textContent =
+      `Index-first: ${fmtK(kbStats.index_first_tokens)} tok/pergunta vs ` +
+      `${fmtK(kbStats.dump_tokens)} no dump — ${kbStats.saving_pct}% menos.`;
+    statsEl.insertAdjacentElement("afterend", note);
+  }
+}
+
+// ── Assinatura no rodapé da página ─────────────────────────────────────────────
+
+const signEl = document.getElementById("page-sign");
+if (signEl) {
+  const base = kbStats.skill_version ? `${kbStats.nome} v${kbStats.skill_version}` : kbStats.nome;
+  const parts = ["ZEHROM", base, kbStats.updated].filter(Boolean);
+  signEl.textContent = parts.join(" — ");
 }
 
 // ── Utilitários ───────────────────────────────────────────────────────────────
@@ -122,21 +149,35 @@ function highlight(text, term) {
   const esc = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return text.replace(new RegExp(`(${esc})`, "gi"), "<mark>$1</mark>");
 }
-// Formatação inline: **negrito**, *itálico*, _itálico_, `código`, [texto](url).
+// Formatação inline: **negrito**, *itálico*, _itálico_, `código`, [texto](url), [[wikilink]].
 // Aplicar sobre texto já escapado/destacado. Links http viram âncora; relativos viram texto.
 function inlineMd(s) {
-  // Divide nos backticks: segmentos impares sao codigo (<code>); os pares
-  // recebem negrito / italico / links. Sem placeholders, sem colisao.
-  return s.split(/`/).map((seg, i) => {
-    if (i % 2 === 1) return "<code>" + seg + "</code>";
-    return seg
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/__([^_]+)__/g, "<strong>$1</strong>")
-      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
-      .replace(/\b_([^_\n]+)_\b/g, "<em>$1</em>")
-      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-      .replace(/\[([^\]]+)\]\((?!https?:)[^)]*\)/g, "$1");
-  }).join("");
+  // 1) Protege spans de `código` com placeholders. Sem isto, dividir por crase
+  //    deixava **negrito** que contém código em segmentos separados — os ** nunca
+  //    casavam e apareciam literais. Com placeholder, negrito/itálico/wikilink
+  //    atravessam o código sem quebrar; o conteúdo do código fica intocado.
+  const codes = [], SOH = String.fromCharCode(1);  // sentinela improvável no texto
+  s = s.replace(/`([^`]+)`/g, (_, c) => SOH + (codes.push(c) - 1) + SOH);
+
+  // 2) Wikilinks [[id]] / [[id|rótulo]] -> link interno se a entrada existe; senão, texto.
+  s = s.replace(/\[\[\s*([^\]|]+?)\s*(?:\|\s*([^\]]+?)\s*)?\]\]/g, (_, target, label) => {
+    const text = label || target;
+    return entries.some(e => e.id === target)
+      ? `<a class="wikilink" data-id="${target}" role="link" tabindex="0">${text}</a>`
+      : text;
+  });
+
+  // 3) Negrito / itálico / links markdown (código já protegido).
+  s = s
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+    .replace(/\b_([^_\n]+)_\b/g, "<em>$1</em>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((?!https?:)[^)]*\)/g, "$1");
+
+  // 4) Restaura os spans de código.
+  return s.replace(new RegExp(SOH + "([0-9]+)" + SOH, "g"), (_, i) => "<code>" + codes[+i] + "</code>");
 }
 function fmt(raw, term) { return inlineMd(highlight(escapeHtml(raw), term)); }
 function entryText(e) {
@@ -322,6 +363,13 @@ async function renderArticle() {
 
   article.querySelectorAll(".cited-link").forEach(btn => {
     btn.addEventListener("click", () => { currentId = btn.dataset.id; renderResults(); renderArticle(); });
+  });
+
+  // Wikilinks [[...]] no corpo -> navega para a entrada (mesmo padrão dos cited-link).
+  article.querySelectorAll(".wikilink").forEach(link => {
+    const go = () => { currentId = link.dataset.id; renderResults(); renderArticle(); window.scrollTo(0, 0); };
+    link.addEventListener("click", go);
+    link.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
 
   runMermaid();

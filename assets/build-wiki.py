@@ -30,6 +30,29 @@ TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
 EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
 EXCLUDE_FILES = {"log.md", "claude.md"}  # log, instrucoes de agente e raw/ nao viram entradas
 
+# Tokenizador para a economia index-first exibida no hero (mesma logica do tokens-kb.py).
+# tiktoken se disponivel; senao heuristica ~4 chars/token. O que importa e a razao,
+# e ela independe do tokenizador.
+try:
+    import tiktoken  # opcional
+    _enc = tiktoken.get_encoding("cl100k_base")
+    def est_tokens(s: str) -> int:
+        return len(_enc.encode(s or ""))
+    TOKENIZER = "tiktoken/cl100k_base"
+except Exception:
+    def est_tokens(s: str) -> int:
+        return max(0, round(len(s or "") / 4))
+    TOKENIZER = "heuristica ~4 chars/token"
+
+# Versão da skill (semver, fonte única em <skill>/VERSION). Bump manual ao alterar a
+# skill; o build apenas carimba a versão vigente no rodapé da wiki. Sem o arquivo, fica vazia.
+def _read_skill_version() -> str:
+    try:
+        return (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
+    except Exception:
+        return ""
+SKILL_VERSION = _read_skill_version()
+
 # Chaves do .kb.yml aceitas em ingles (docs) ou portugues (codigo). Normaliza
 # qualquer grafia para a chave canonica que o resto do script consome.
 KEY_ALIASES = {
@@ -272,6 +295,7 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
         "summary": paragraphs[0] if paragraphs else "",
         "blocks": parse_blocks(body),
         "_raw_links": extract_raw_links(rel, body),
+        "_body_tokens": est_tokens(body),  # corpo pos-frontmatter, p/ economia index-first
     }
 
 
@@ -339,12 +363,30 @@ def entry_flat_text(entry: dict) -> str:
     return " ".join(p for p in parts if p)
 
 
-def compute_stats(entries: list, cfg: dict) -> dict:
+def compute_stats(entries: list, cfg: dict, root: Path) -> dict:
     collections = len(set(e["collection"] for e in entries if e["collection"]))
     dates = sorted([e["updated"] for e in entries if e["updated"]], reverse=True)
     quentes = sum(1 for e in entries if e.get("temperatura") == "quente")
     low_conf = sum(1 for e in entries if e.get("confidence") in {"baixa", "low"})
     gaps = sum(1 for e in entries if e.get("gap"))
+
+    # Economia index-first (espelha tokens-kb.py): comparar carregar TUDO (dump)
+    # contra indice + entradas quentes + a maior fria (pior caso) para 1 pergunta.
+    def body_tokens(e):
+        return int(e.get("_body_tokens", 0))
+    index_name = str(cfg.get("indice", cfg.get("index", "README.md")))
+    index_file = root / index_name
+    index_tokens = est_tokens(index_file.read_text(encoding="utf-8")) if index_file.exists() else 0
+    # O indice e contado a parte; nao deve entrar nas somas de entradas (evita dupla contagem).
+    corpus = [e for e in entries if e.get("source", "").lower() != index_name.lower()]
+    all_tokens = sum(body_tokens(e) for e in corpus)
+    hot_tokens = sum(body_tokens(e) for e in corpus if e.get("temperatura") == "quente")
+    cold_tokens = [body_tokens(e) for e in corpus if e.get("temperatura") != "quente"]
+    target_tokens = max(cold_tokens) if cold_tokens else 0
+    dump_tokens = index_tokens + all_tokens
+    index_first_tokens = index_tokens + hot_tokens + target_tokens
+    saving_pct = round((1 - index_first_tokens / dump_tokens) * 100) if dump_tokens else 0
+
     return {
         "total": len(entries),
         "collections": collections,
@@ -353,14 +395,24 @@ def compute_stats(entries: list, cfg: dict) -> dict:
         "gaps": gaps,
         "updated": dates[0] if dates else "",
         "nome": str(cfg["nome"]),
+        "skill_version": SKILL_VERSION,
+        "dump_tokens": dump_tokens,
+        "index_first_tokens": index_first_tokens,
+        "saving_pct": saving_pct,
+        "tokenizer": TOKENIZER,
     }
 
 
-def iter_markdown(root: Path):
+def iter_markdown(root: Path, index_name: str = "README.md"):
+    # O indice (README.md ou o configurado em .kb.yml) e o mapa da base, nao uma
+    # entrada: e contado a parte em compute_stats e vira o resumo do llms.txt. Excluido
+    # aqui para nao inflar total/grafo nem aparecer como "Readme" na sidebar.
+    # (Espelha EXCLUDE_FILES de tokens-kb.py, que ja exclui readme.md.)
+    skip = EXCLUDE_FILES | {index_name.lower()}
     for path in sorted(root.rglob("*.md")):
         if set(path.relative_to(root).parts[:-1]) & EXCLUDE_DIRS:
             continue
-        if path.name.lower() in EXCLUDE_FILES:
+        if path.name.lower() in skip:
             continue
         yield path
 
@@ -395,6 +447,11 @@ def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
     out = [f"# {nome}", ""]
     if desc:
         out += [f"> {_oneline(desc, 200)}", ""]
+    # Proveniencia: qual versao da skill gerou este indice (para quem consome a
+    # base por LLM/embedding saber a origem). Linha de detalhe livre, permitida
+    # pelo padrao llms.txt entre o resumo e as secoes.
+    if SKILL_VERSION:
+        out += [f"_Gerado pela skill knowledge v{SKILL_VERSION}._", ""]
 
     def link_line(e: dict) -> str:
         note = _oneline(e.get("summary", ""))
@@ -432,9 +489,10 @@ def main() -> None:
     docs = root / "docs"
     (docs / "data").mkdir(parents=True, exist_ok=True)
 
-    entries = [parse_document(p, root, cfg) for p in iter_markdown(root)]
+    index_name = str(cfg.get("indice", cfg.get("index", "README.md")))
+    entries = [parse_document(p, root, cfg) for p in iter_markdown(root, index_name)]
     resolve_backlinks(entries, root)
-    stats = compute_stats(entries, cfg)
+    stats = compute_stats(entries, cfg, root)
 
     # Sharding: indice leve (metadados + searchText achatado, SEM blocks pesados)
     # carregado upfront; conteudo (blocks) por entrada em chunks .js sob demanda.
@@ -445,7 +503,7 @@ def main() -> None:
 
     slim = []
     for entry in entries:
-        meta = {k: v for k, v in entry.items() if k != "blocks"}
+        meta = {k: v for k, v in entry.items() if k != "blocks" and not k.startswith("_")}
         meta["searchText"] = entry_flat_text(entry)
         slim.append(meta)
         chunk = json.dumps(entry.get("blocks", []), ensure_ascii=False)
@@ -467,6 +525,7 @@ def main() -> None:
     rag_lines = []
     for entry in entries:
         rag_lines.append(json.dumps({
+            "skill_version": SKILL_VERSION,  # proveniencia: versao que gerou o chunk
             "id": entry["id"],
             "title": entry["title"],
             "type": entry["type"],
@@ -515,8 +574,9 @@ def main() -> None:
         flags += f", {stats['gaps']} lacuna{'s' if stats['gaps'] != 1 else ''}"
     if stats["low_confidence"]:
         flags += f", {stats['low_confidence']} baixa confianca"
+    ver = f" | skill v{SKILL_VERSION}" if SKILL_VERSION else ""
     print(
-        f"[knowledge] base '{cfg['nome']}' | {len(entries)} entradas ({flags}) "
+        f"[knowledge] base '{cfg['nome']}'{ver} | {len(entries)} entradas ({flags}) "
         f"-> {docs / 'index.html'} + rag-index.jsonl + llms.txt"
     )
 

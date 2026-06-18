@@ -90,6 +90,20 @@ aside {
   opacity: 0.7;
 }
 
+/* Assinatura no rodapé das páginas (final do conteúdo) */
+.page-sign {
+  margin-top: 40px;
+  padding: 18px 0 28px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0.7;
+}
+
 /* ── Brand + dark toggle ─────────────────────────────────────────────────── */
 
 .brand {
@@ -330,6 +344,8 @@ main { min-width: 0; }
 .stat span { display: block; color: rgba(255,255,255,0.7); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .stat strong { display: block; margin-top: 6px; font-size: 22px; }
 
+.stats-note { margin: 12px 0 0; color: rgba(255,255,255,0.65); font-size: 12.5px; }
+
 /* ── Content ────────────────────────────────────────────────────────────── */
 
 .content {
@@ -483,6 +499,16 @@ tbody tr:last-child td { border-bottom: 0; }
   padding: 6px 12px;
 }
 .cited-link:hover { border-color: var(--accent); background: var(--surface-2); }
+
+/* Wikilink [[...]] no corpo do artigo */
+.wikilink {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.wikilink:hover { border-bottom-color: var(--accent); }
 
 /* ── Code blocks ────────────────────────────────────────────────────────── */
 

@@ -24,6 +24,12 @@ jobs:
       - name: JS syntax (node -c)
         run: node -c assets/wiki/app.js
 
+      - name: Unit — inlineMd render (negrito+código, wikilink, dígitos)
+        run: node tests/test-inline-md.js
+
+      - name: Unit — build-wiki contrato (índice fora, total, backlinks, órfãs)
+        run: python tests/test-build-wiki.py
+
       - name: READMEs EN/PT in sync
         run: python scripts/check-readme-sync.py
 
