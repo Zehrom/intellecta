@@ -72,6 +72,22 @@ aside {
   border-right: 1px solid var(--line);
   background: var(--surface);
   padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Assinatura no rodapé da sidebar */
+.kb-sign {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0.7;
 }
 
 /* ── Brand + dark toggle ─────────────────────────────────────────────────── */
