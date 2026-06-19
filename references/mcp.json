@@ -4,7 +4,7 @@
     "knowledge": {
       "command": "python",
       "args": [
-        "/absolute/path/to/knowledge-skill/assets/mcp-kb.py",
+        "/absolute/path/to/intellecta/assets/mcp-kb.py",
         "/absolute/path/to/your-kb"
       ]
     }

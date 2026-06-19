@@ -8,6 +8,23 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.4.0] — 2026-06-18
+
+### Mudado
+- **Rebrand para Intellecta.** O produto agora se chama **Intellecta** — o curador
+  LLM-Wiki — aposentando o nome provisório anterior. Rebrand de *capa*, não de
+  encanamento: títulos das duas READMEs e do `SKILL.md`, hero (`media/hero.svg`:
+  wordmark, inicial do badge e alt), badge de CI e nome do repo/pasta de clone
+  (`knowledge-skill` → `intellecta`), além do `references/mcp.json`.
+- **Camadas de nome explicitadas** (nota no topo do `SKILL.md`): **Intellecta** =
+  produto/marca; **LLM-Wiki** = método; `knowledge` = trigger funcional (a skill
+  continua sendo acionada por `/knowledge`); *base de conhecimento*/`.kb.yml`/wiki
+  = substrato. O `name:` da skill segue `knowledge` para preservar a descoberta
+  por intenção — Intellecta é a identidade, não um comando novo.
+- "Intellecta" deixa de designar só o modo de arrumação semântica e passa a ser o
+  nome do todo; a arrumação vira a *assinatura* do Intellecta. `description`,
+  scripts (`intellecta-kb.py`), comando e `.kb.yml` inalterados.
+
 ## [0.3.0] — 2026-06-18
 
 ### Adicionado

@@ -1,15 +1,15 @@
-# knowledge
+# Intellecta
 
 [English](README.md) · **Português (BR)**
 
-[![CI](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml)
+[![CI](https://github.com/your-handle/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/intellecta/actions/workflows/ci.yml)
 
-<p align="center"><img src="media/hero.svg" alt="knowledge — memória de projeto barata em tokens para agentes de IA, em Markdown puro" width="100%"></p>
+<p align="center"><img src="media/hero.svg" alt="Intellecta — memória de projeto barata em tokens para agentes de IA, em Markdown puro" width="100%"></p>
 
 **Memória de projeto durável e barata em tokens para agentes de IA — Markdown puro, sem RAG.**
 `capturar → linkar → lintar`
 
-Uma skill para **Claude Code** e **Codex CLI** — e um **servidor MCP** para qualquer outro cliente (Cursor, Windsurf, Claude Desktop). O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
+O **Intellecta** é o curador LLM-Wiki: uma skill para **Claude Code** e **Codex CLI** (acionada por `/knowledge`) — e um **servidor MCP** para qualquer outro cliente (Cursor, Windsurf, Claude Desktop). O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
 
 ---
 
@@ -23,7 +23,7 @@ A resposta usual é RAG: fatiar, gerar embeddings, indexar, recuperar. Funciona 
 
 ## O método — LLM-Wiki
 
-A `knowledge` é opinativa. Cinco princípios:
+O **Intellecta** é opinativo. Cinco princípios:
 
 - **Markdown é a verdade.** Todo o resto — wiki, índices, embeddings — é gerado e descartável. Edita o `.md`, regenera.
 - **Índice antes do conteúdo.** O agente lê um índice leve e abre *uma* entrada. Nunca carrega a base inteira.
@@ -173,20 +173,20 @@ Este repo é a própria skill. Aponte suas ferramentas para ele com junctions de
 ```powershell
 # Claude Code
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
-         -Target "C:\caminho\para\knowledge-skill"
+         -Target "C:\caminho\para\intellecta"
 
 # Codex CLI
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
-         -Target "C:\caminho\para\knowledge-skill"
+         -Target "C:\caminho\para\intellecta"
 ```
 
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /caminho/para/knowledge-skill ~/.claude/skills/knowledge
+ln -s /caminho/para/intellecta ~/.claude/skills/knowledge
 
 # Codex CLI
-ln -s /caminho/para/knowledge-skill ~/.codex/skills/knowledge
+ln -s /caminho/para/intellecta ~/.codex/skills/knowledge
 ```
 
 Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma vez, ambos veem a atualização na hora.
@@ -202,7 +202,7 @@ A mesma base é alcançável por qualquer cliente MCP através de um servidor em
   "mcpServers": {
     "knowledge": {
       "command": "python",
-      "args": ["/caminho/abs/para/knowledge-skill/assets/mcp-kb.py", "/caminho/abs/para/sua-kb"]
+      "args": ["/caminho/abs/para/intellecta/assets/mcp-kb.py", "/caminho/abs/para/sua-kb"]
     }
   }
 }
@@ -226,10 +226,10 @@ Mesma disciplina de recuperação, mesma fonte Markdown — agora também de edi
 
 ```bash
 # 1. Clone a skill (onde preferir)
-git clone https://github.com/seu-usuario/knowledge-skill
+git clone https://github.com/seu-usuario/intellecta
 
 # 2. Linke no seu tool (veja Instalação acima para junctions no Windows)
-ln -s "$(pwd)/knowledge-skill" ~/.claude/skills/knowledge
+ln -s "$(pwd)/intellecta" ~/.claude/skills/knowledge
 
 # 3. Crie uma base de conhecimento nova
 mkdir minha-kb && cd minha-kb
@@ -331,7 +331,7 @@ Limite recomendado: **5 entradas quentes por base** — coisas que você sempre 
 ## Estrutura do repo
 
 ```
-knowledge-skill/
+intellecta/
 ├── SKILL.md                # instruções da skill (frontmatter name + description)
 ├── README.md               # versão em inglês
 ├── README.pt-BR.md         # este arquivo

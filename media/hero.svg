@@ -1,5 +1,5 @@
 <svg viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, system-ui, -apple-system, sans-serif" role="img" aria-labelledby="t d">
-  <title id="t">knowledge — AI-native Markdown knowledge base</title>
+  <title id="t">Intellecta — the LLM-Wiki curator for AI-native Markdown knowledge bases</title>
   <desc id="d">Token-cheap project memory for AI agents in plain Markdown. Mantra capture, link, lint. One source becomes wiki, llms.txt, rag-index and an MCP server. 60 to 85 percent fewer tokens than loading the whole base. Works in Claude Code, Codex and any MCP client, zero dependencies.</desc>
 
   <rect x="0" y="0" width="1200" height="630" rx="26" fill="#0e0f10"/>
@@ -7,9 +7,9 @@
   <text x="980" y="600" font-size="640" font-weight="800" fill="#16191b" font-family="ui-monospace, monospace">·</text>
 
   <rect x="64" y="54" width="58" height="58" rx="15" fill="#2dd4bf"/>
-  <text x="93" y="95" font-size="34" font-weight="800" fill="#06201c" text-anchor="middle">K</text>
-  <text x="138" y="83" font-size="32" font-weight="800" fill="#f4f5f6">knowledge</text>
-  <text x="139" y="106" font-size="15" font-weight="500" fill="#9aa1a8" letter-spacing="0.3">the LLM-Wiki method · adopts your existing docs · skill + MCP</text>
+  <text x="93" y="95" font-size="34" font-weight="800" fill="#06201c" text-anchor="middle">I</text>
+  <text x="138" y="83" font-size="32" font-weight="800" fill="#f4f5f6">Intellecta</text>
+  <text x="139" y="106" font-size="15" font-weight="500" fill="#9aa1a8" letter-spacing="0.3">the LLM-Wiki curator · adopts your existing docs · skill (/knowledge) + MCP</text>
   <text x="1136" y="90" font-size="15" font-weight="600" fill="#6b7077" text-anchor="end">MIT · zero deps</text>
 
   <text x="64" y="208" font-size="52" font-weight="800" fill="#f4f5f6">Token-cheap project memory</text>

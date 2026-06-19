@@ -1,15 +1,15 @@
-# knowledge
+# Intellecta
 
 **English** · [Português (BR)](README.pt-BR.md)
 
-[![CI](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/knowledge-skill/actions/workflows/ci.yml)
+[![CI](https://github.com/your-handle/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/intellecta/actions/workflows/ci.yml)
 
-<p align="center"><img src="media/hero.svg" alt="knowledge — token-cheap project memory for AI agents, in plain Markdown" width="100%"></p>
+<p align="center"><img src="media/hero.svg" alt="Intellecta — token-cheap project memory for AI agents, in plain Markdown" width="100%"></p>
 
 **Durable, token-cheap project memory for AI agents — plain Markdown, no RAG.**
 `capture → link → lint`
 
-A skill for **Claude Code** and **Codex CLI** — and an **MCP server** for any other client (Cursor, Windsurf, Claude Desktop). Knowledge lives as Markdown on disk; the agent reads a lightweight index first and opens only what it needs. The source files are the source of truth — the browsable wiki, the `llms.txt` machine index, and the embedding feed are all generated, and the wiki opens straight from `file://`: no server, no build pipeline, no Node.js.
+**Intellecta** is the LLM-Wiki curator: a skill for **Claude Code** and **Codex CLI** (invoked as `/knowledge`) — and an **MCP server** for any other client (Cursor, Windsurf, Claude Desktop). Knowledge lives as Markdown on disk; the agent reads a lightweight index first and opens only what it needs. The source files are the source of truth — the browsable wiki, the `llms.txt` machine index, and the embedding feed are all generated, and the wiki opens straight from `file://`: no server, no build pipeline, no Node.js.
 
 ---
 
@@ -23,7 +23,7 @@ RAG is the usual answer: chunk, embed, index, retrieve. It works at scale, but i
 
 ## The method — LLM-Wiki
 
-`knowledge` is opinionated. Five tenets:
+**Intellecta** is opinionated. Five tenets:
 
 - **Markdown is the truth.** Everything else — wiki, indexes, embeddings — is generated and disposable. Edit the `.md`, regenerate.
 - **Index before content.** The agent reads a light index, then opens *one* entry. It never loads the whole vault.
@@ -173,20 +173,20 @@ This repo is the skill itself. Point your tools at it with directory junctions (
 ```powershell
 # Claude Code
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
-         -Target "C:\path\to\knowledge-skill"
+         -Target "C:\path\to\intellecta"
 
 # Codex CLI
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
-         -Target "C:\path\to\knowledge-skill"
+         -Target "C:\path\to\intellecta"
 ```
 
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /path/to/knowledge-skill ~/.claude/skills/knowledge
+ln -s /path/to/intellecta ~/.claude/skills/knowledge
 
 # Codex CLI
-ln -s /path/to/knowledge-skill ~/.codex/skills/knowledge
+ln -s /path/to/intellecta ~/.codex/skills/knowledge
 ```
 
 Both tools share the same repo via the junction/symlink — `git pull` once, both tools see the update immediately.
@@ -202,7 +202,7 @@ The same base is reachable from any MCP client through a built-in server — imp
   "mcpServers": {
     "knowledge": {
       "command": "python",
-      "args": ["/abs/path/to/knowledge-skill/assets/mcp-kb.py", "/abs/path/to/your-kb"]
+      "args": ["/abs/path/to/intellecta/assets/mcp-kb.py", "/abs/path/to/your-kb"]
     }
   }
 }
@@ -226,10 +226,10 @@ Same retrieval discipline, same Markdown source — now from editors and desktop
 
 ```bash
 # 1. Clone the skill (anywhere you like)
-git clone https://github.com/your-handle/knowledge-skill
+git clone https://github.com/your-handle/intellecta
 
 # 2. Link it into your tool (see Installation above for Windows junctions)
-ln -s "$(pwd)/knowledge-skill" ~/.claude/skills/knowledge
+ln -s "$(pwd)/intellecta" ~/.claude/skills/knowledge
 
 # 3. Create a new knowledge base
 mkdir my-project-kb && cd my-project-kb
@@ -331,7 +331,7 @@ Recommended limit: **5 hot entries per base** — things you'd always want the a
 ## Repo layout
 
 ```
-knowledge-skill/
+intellecta/
 ├── SKILL.md                # skill instructions (name + description frontmatter)
 ├── README.md               # this file (English)
 ├── README.pt-BR.md         # Portuguese (BR) translation
