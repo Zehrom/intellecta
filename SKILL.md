@@ -261,6 +261,8 @@ python <skill>/assets/curador-kb.py <project> --write    # apply
 1. **Contract** — an idempotent block (between `<!-- intellecta:curador:start/end -->` markers) appended to the project's `CLAUDE.md` **and** `AGENTS.md` (Codex/Cursor): record durable knowledge in the base (not only native memory), consult the index before answering (index-first), and route personal/ephemeral hints to native memory. Additive — never overwrites existing content; re-running doesn't duplicate.
 2. **Hook** — a `SessionStart` entry merged into the project's `.claude/settings.json` that runs `curador-kb.py <base> --remind`, injecting a one-line reminder at the start of every session. This is the *deterministic* reinforcement: it fires whether or not the model decides `CLAUDE.md` is relevant. Safe-merges into existing settings; skips (never clobbers) an invalid `settings.json`.
 
+**Multiple bases in one project?** Curador discovers *every* `.kb.yml` under the project on its own, reads each one's `role` (personal/official) and the `routing` rule, and writes a single contract that lists the bases and says which to use — no extra config, it just reads the labels already there. (See **Multiple bases and routing** above for the roles/routing model.) The reminder and hook cover all of them.
+
 Run it right after **adoption** (`init-kb.py`), so the same gesture that creates the base also installs the discipline that keeps it fed. The split of roles — **native memory** for personal/ephemeral pointers, **Intellecta base** for the project's structured, versioned, shareable knowledge — is the routing rule the contract encodes.
 
 ## Entry quality checklist

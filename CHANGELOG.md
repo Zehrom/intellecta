@@ -22,6 +22,11 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   que roda `--remind` no início de cada sessão (reforço determinístico). Aditivo e
   seguro: não sobrescreve, não duplica, não estraga `settings.json` inválido.
   Opções: `--base`, `--lang`, `--no-hook`. `init-kb.py` sugere o comando no fim da adoção.
+- **Curador multi-base.** `curador-kb.py` descobre todas as `.kb.yml` do projeto
+  sozinho, lê o `role`/`papel` (pessoal/oficial) e a regra de `routing` de cada
+  base, e escreve UM contrato listando-as com o roteamento (qual base usar por
+  papel; promover pessoal → oficial ao amadurecer). O hook/`--remind` cobre todas.
+  Sem config nova — lê as etiquetas que já existem nos `.kb.yml`.
 
 ### Mudado
 - Seção de arrumação do `SKILL.md`/READMEs renomeada de "Intellecta — semantic

@@ -305,6 +305,8 @@ python assets/curador-kb.py <projeto> --write     # contrato + hook (dry-run sem
 
 Ele anexa um bloco idempotente ao `CLAUDE.md` **e** ao `AGENTS.md` do projeto ("registre conhecimento durável na base, consulte o índice primeiro, deixe a memória nativa para pistas efêmeras") e mescla um hook `SessionStart` no `.claude/settings.json` que injeta um lembrete de uma linha no início de cada sessão — o reforço determinístico. Aditivo e seguro: nunca sobrescreve, nunca duplica, nunca estraga um `settings.json` inválido. Rode logo após a adoção, para que o gesto que cria a base também instale a disciplina que a mantém alimentada.
 
+**Mais de uma base no projeto?** O Curador acha todas as `.kb.yml` sozinho, lê o papel (`role`: pessoal/oficial) e a regra de `routing` de cada base, e escreve um contrato único listando-as com a orientação de qual usar — sem config extra. (Ex.: uma base pessoal de estratégia fora do repo + a base oficial do time dentro dele.)
+
 ## Economia de tokens (medida)
 
 A ordem de recuperação que substitui o RAG:

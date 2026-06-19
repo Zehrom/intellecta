@@ -305,6 +305,8 @@ python assets/curador-kb.py <project> --write     # contract + hook (dry-run wit
 
 It appends an idempotent block to the project's `CLAUDE.md` **and** `AGENTS.md` ("record durable knowledge in the base, consult the index first, keep native memory for ephemeral hints") and merges a `SessionStart` hook into `.claude/settings.json` that injects a one-line reminder at every session start — the deterministic reinforcement. Additive and safe: never overwrites, never duplicates, never clobbers an invalid `settings.json`. Run it right after adoption, so the gesture that creates the base also installs the discipline that keeps it fed.
 
+**More than one base in a project?** Curador finds every `.kb.yml` on its own, reads each base's `role` (personal/official) and the `routing` rule, and writes a single contract listing them with which-to-use guidance — no extra config. (E.g. a personal strategy base outside the repo + the team's official base inside it.)
+
 ## Token economy (measured)
 
 The retrieval order that replaces RAG:
