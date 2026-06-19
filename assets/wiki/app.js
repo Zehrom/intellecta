@@ -132,7 +132,7 @@ if (statsEl && kbStats.total) {
 const signEl = document.getElementById("page-sign");
 if (signEl) {
   const base = kbStats.skill_version ? `${kbStats.nome} v${kbStats.skill_version}` : kbStats.nome;
-  const parts = ["ZEHROM", base, kbStats.updated].filter(Boolean);
+  const parts = ["ZEHROM", base, kbStats.generated || kbStats.updated].filter(Boolean);
   signEl.textContent = parts.join(" — ");
 }
 
@@ -169,6 +169,7 @@ function inlineMd(s) {
 
   // 3) Negrito / itálico / links markdown (código já protegido).
   s = s
+    .replace(/~~([^~]+)~~/g, "<del>$1</del>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/__([^_]+)__/g, "<strong>$1</strong>")
     .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")

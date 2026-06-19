@@ -75,6 +75,11 @@ check("código seguido de dígitos",
   inlineMd("`x`42 e `y`"),
   "<code>x</code>42 e <code>y</code>");
 
+// 4b) Tachado ~~...~~ vira <del>.
+check("tachado",
+  inlineMd("~~cortado~~"),
+  "<del>cortado</del>");
+
 // 5) Wikilink para entrada existente vira âncora interna.
 sandbox.entries.length = 0;
 sandbox.entries.push({ id: "foo" });

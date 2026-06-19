@@ -8,6 +8,16 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.5.1] — 2026-06-19
+
+### Corrigido
+- **Tachado** `~~texto~~` agora renderiza como `<del>` no `inlineMd` da wiki
+  (antes aparecia literal). Teste adicionado.
+- **Data do rodapé** passa a ser a data de **geração** do HTML, não a da entrada
+  mais recente: `compute_stats` emite `generated` (hoje) e a assinatura do rodapé
+  usa `KB_STATS.generated` (fallback para `updated` em índices antigos). A stat
+  "Atualizada" do hero continua refletindo a última entrada.
+
 ## [0.5.0] — 2026-06-18
 
 ### Adicionado

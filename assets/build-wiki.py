@@ -394,6 +394,7 @@ def compute_stats(entries: list, cfg: dict, root: Path) -> dict:
         "low_confidence": low_conf,
         "gaps": gaps,
         "updated": dates[0] if dates else "",
+        "generated": datetime.date.today().isoformat(),
         "nome": str(cfg["nome"]),
         "skill_version": SKILL_VERSION,
         "dump_tokens": dump_tokens,
