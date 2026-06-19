@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: Creates, adopts, queries, and maintains local Markdown-first knowledge bases, configurable per project via .kb.yml. Replaces RAG locally by reading the index and opening only the relevant entry, minimizing tokens. Use when the user asks for a knowledge base, KB, wiki, living documentation, to record/query project knowledge, consolidate sources, decisions, learnings, open questions, procedures, or organize acquired knowledge into searchable Markdown files. Also runs Intellecta's conversational semantic tidy-up — finds duplicates, mislocated entries, missing links, and index drift, then reorganizes the base with you in the loop.
+description: Creates, adopts, queries, and maintains local Markdown-first knowledge bases, configurable per project via .kb.yml. Replaces RAG locally by reading the index and opening only the relevant entry, minimizing tokens. Use when the user asks for a knowledge base, KB, wiki, living documentation, to record/query project knowledge, consolidate sources, decisions, learnings, open questions, procedures, or organize acquired knowledge into searchable Markdown files. Also runs Curador — Intellecta's curation: conversational semantic tidy-up (finds duplicates, mislocated entries, missing links, and index drift, reorganizing the base with you in the loop) and the persistence contract that wires a project's CLAUDE.md/AGENTS.md and a SessionStart hook so durable knowledge always lands in the base instead of only in native memory.
 ---
 
 # Intellecta — Local Knowledge-Base Curator
@@ -207,9 +207,17 @@ Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base
 6. Update the `README.md` index after linting.
 7. Check `git status` and commit: `chore(kb): linting pass YYYY-MM-DD`.
 
-## Intellecta — semantic tidy-up (conversational)
+## Curador — semantic curation & the persistence contract
 
-**Intellecta** is the skill's intelligent reorganization mode: instead of a script silently shuffling files, the agent reads a cheap semantic dossier, judges it, and **talks to the user** before touching anything. Trigger it when the user says *"intellecta"*, *"arrume/organize a base"*, *"semantic tidy-up"*, or asks to clean up structure, duplicates, or links. It is the same script-skeleton / agent-meaning split as adoption: the script proposes lexical candidates; **you** supply the semantic judgment and the conversation.
+**Curador** is Intellecta's active curation function. It has two halves:
+- **Tidy-up** (below): keep what's *already* in the base clean — find duplicates, drift, missed links, and reorganize them conversationally.
+- **Persistence contract** (`curador-kb.py`, at the end of this section): make the project *feed* the base — so durable knowledge always lands in Intellecta instead of only in the agent's native memory.
+
+A librarian both organizes the shelves and makes sure papers get filed. Curador does both.
+
+### Tidy-up (conversational)
+
+Instead of a script silently shuffling files, the agent reads a cheap semantic dossier, judges it, and **talks to the user** before touching anything. Trigger it when the user says *"curador"*, *"arrume/organize a base"*, *"semantic tidy-up"*, or asks to clean up structure, duplicates, or links. It is the same script-skeleton / agent-meaning split as adoption: the script proposes lexical candidates; **you** supply the semantic judgment and the conversation.
 
 **1. Build the dossier (deterministic, read-only).**
 
@@ -227,7 +235,7 @@ It computes TF-IDF cosine similarity across entries (no embeddings, no network, 
 
 **2b. Semantic sweep — catch what lexical missed.** TF-IDF has one blind spot: a true duplicate (or sibling) written with *different vocabulary* never makes the shortlist, so it never surfaces. Close it with your own semantics: read the **semantic map** (cheap — titles + summaries of the whole base) and flag groupings the lexical pass couldn't — e.g. "registro de CCB" and "averbação do título" are the same topic with no shared tokens. Add those to the plan as if they were dossier candidates, then open only their bodies to confirm. This is the step where the agent *is* the embedding model.
 
-**3. Converse — propose, don't impose.** Present the surviving plan grouped by action (merges, moves, links, temperature, index), ordered by impact, each item one line with its two paths. Get the user's go-ahead per batch before editing. Never merge or move without confirmation; when in doubt, ask rather than guess. The base is the user's — Intellecta advises, the user decides.
+**3. Converse — propose, don't impose.** Present the surviving plan grouped by action (merges, moves, links, temperature, index), ordered by impact, each item one line with its two paths. Get the user's go-ahead per batch before editing. Never merge or move without confirmation; when in doubt, ask rather than guess. The base is the user's — Curador advises, the user decides.
 
 **4. Apply safely (only the approved batches).**
 - **Merge**: fold the weaker entry into the stronger, keep minimal history (mark the absorbed one `superseded` pointing to the survivor, or move it to `_archive/` if it has historical value — never silently delete).
@@ -236,9 +244,24 @@ It computes TF-IDF cosine similarity across entries (no embeddings, no network, 
 - **Temperature**: change `temperatura` in frontmatter; never exceed `max_quentes`.
 - **Index**: add the drifted entries to the README map.
 
-**5. Close the loop.** Append one line to `log.md` (date · `intellecta` · what changed · which entries), regenerate the wiki if `html_artifacts: true`, run `lint-kb.py` to prove nothing broke, then `git status` and suggest a commit (`chore(kb): intellecta pass YYYY-MM-DD`).
+**5. Close the loop.** Append one line to `log.md` (date · `curador` · what changed · which entries), regenerate the wiki if `html_artifacts: true`, run `lint-kb.py` to prove nothing broke, then `git status` and suggest a commit (`chore(kb): curador pass YYYY-MM-DD`).
 
-Intellecta complements **Periodic linting**: the linter finds mechanical defects (broken links, hot overflow, stale status); Intellecta finds *semantic* ones (duplication, drift, missed connections) and resolves them with you in the loop.
+Tidy-up complements **Periodic linting**: the linter finds mechanical defects (broken links, hot overflow, stale status); Curador finds *semantic* ones (duplication, drift, missed connections) and resolves them with you in the loop.
+
+### Persistence contract (make the project feed the base)
+
+A base only helps if knowledge actually lands in it. Native memory can't guarantee that — it's point-in-time, personal, and may not be recalled. A rule like *"always record in the base"* needs to live where the agent loads it **every session**. Curador plants it at two levels:
+
+```
+python <skill>/assets/curador-kb.py <project>            # dry-run (shows the plan)
+python <skill>/assets/curador-kb.py <project> --write    # apply
+# options: --base <rel> (base path) · --lang pt-BR|en-US · --no-hook (skip the hook)
+```
+
+1. **Contract** — an idempotent block (between `<!-- intellecta:curador:start/end -->` markers) appended to the project's `CLAUDE.md` **and** `AGENTS.md` (Codex/Cursor): record durable knowledge in the base (not only native memory), consult the index before answering (index-first), and route personal/ephemeral hints to native memory. Additive — never overwrites existing content; re-running doesn't duplicate.
+2. **Hook** — a `SessionStart` entry merged into the project's `.claude/settings.json` that runs `curador-kb.py <base> --remind`, injecting a one-line reminder at the start of every session. This is the *deterministic* reinforcement: it fires whether or not the model decides `CLAUDE.md` is relevant. Safe-merges into existing settings; skips (never clobbers) an invalid `settings.json`.
+
+Run it right after **adoption** (`init-kb.py`), so the same gesture that creates the base also installs the discipline that keeps it fed. The split of roles — **native memory** for personal/ephemeral pointers, **Intellecta base** for the project's structured, versioned, shareable knowledge — is the routing rule the contract encodes.
 
 ## Entry quality checklist
 

@@ -283,9 +283,11 @@ O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) �
 
 ---
 
-## Intellecta — arrumação semântica
+## Curador — curadoria semântica e o contrato de persistência
 
-O linter pega defeitos *mecânicos* (links quebrados, excesso de quentes, status velho). O **Intellecta** pega os *semânticos* — duplicação, deriva, conexões perdidas — e os resolve **conversando com você**, nunca em silêncio.
+O **Curador** é a curadoria ativa do Intellecta, com duas metades: mantém limpo o que já está na base (arrumação) e faz o projeto *alimentar* a base (contrato de persistência). Um bibliotecário organiza as estantes **e** garante que os papéis sejam arquivados.
+
+**Arrumação.** O linter pega defeitos *mecânicos* (links quebrados, excesso de quentes, status velho). O Curador pega os *semânticos* — duplicação, deriva, conexões perdidas — e os resolve **conversando com você**, nunca em silêncio.
 
 ```
 python assets/intellecta-kb.py <base>          # dossiê em Markdown (--json para saída de máquina)
@@ -294,6 +296,14 @@ python assets/intellecta-kb.py <base>          # dossiê em Markdown (--json par
 O script é o esqueleto determinístico: calcula similaridade por cosseno TF-IDF entre as entradas (sem embeddings, sem rede, só stdlib) e emite um **shortlist de candidatos** em cinco grupos — quase-duplicatas (fundir?), entradas mal-alocadas (mover?), links sugeridos (próximos mas sem ligação), trocas de temperatura (por centralidade de links de entrada) e deriva do índice (ausentes do README) — mais um **mapa semântico** compacto (título + resumo por entrada).
 
 **Sem segundo modelo de embeddings — a IA é o motor.** Por que não plugar um Ollama ou sentence-transformers? Porque a skill já roda dentro de um modelo semântico forte. O TF-IDF é só o shortlist léxico barato; o julgamento semântico de verdade é da IA. A única coisa que embeddings dão no RAG — achar o que é parecido sem ler tudo — já é resolvida pelo index-first: o mapa semântico é pequeno o bastante para a IA ler inteiro, então ela pega os casos que o léxico perde (mesma ideia, palavras diferentes) ao custo de títulos+resumos, com zero dependência. A IA lê só as entradas sinalizadas, descarta falsos positivos, propõe um plano agrupado por ação e **confirma cada lote com você** antes de fundir, mover ou religar. Fusões preservam histórico (`superseded`/`_archive/`), movimentos corrigem os links de entrada, e a passada fecha com uma linha no `log.md`, rebuild da wiki e um lint para provar que nada quebrou.
+
+**Contrato de persistência.** Uma base só ajuda se o conhecimento realmente cair nela — e a memória nativa não garante isso (é ponto-no-tempo e pessoal). Então o Curador planta a regra onde a IA a carrega toda sessão:
+
+```
+python assets/curador-kb.py <projeto> --write     # contrato + hook (dry-run sem --write)
+```
+
+Ele anexa um bloco idempotente ao `CLAUDE.md` **e** ao `AGENTS.md` do projeto ("registre conhecimento durável na base, consulte o índice primeiro, deixe a memória nativa para pistas efêmeras") e mescla um hook `SessionStart` no `.claude/settings.json` que injeta um lembrete de uma linha no início de cada sessão — o reforço determinístico. Aditivo e seguro: nunca sobrescreve, nunca duplica, nunca estraga um `settings.json` inválido. Rode logo após a adoção, para que o gesto que cria a base também instale a disciplina que a mantém alimentada.
 
 ## Economia de tokens (medida)
 

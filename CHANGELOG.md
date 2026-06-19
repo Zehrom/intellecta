@@ -8,6 +8,26 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.5.0] — 2026-06-18
+
+### Adicionado
+- **Curador** — a curadoria ativa do Intellecta, em duas metades. (1) *Arrumação*
+  conversada (a antiga seção "Intellecta — semantic tidy-up", agora rebatizada): o
+  dossiê do `intellecta-kb.py` + o protocolo de fundir/mover/religar com confirmação.
+  (2) *Contrato de persistência* — novo `assets/curador-kb.py`: garante que o
+  conhecimento durável caia na base em vez de só na memória nativa.
+- `curador-kb.py` (stdlib, dry-run por padrão, `--write`): anexa um bloco
+  idempotente (entre marcadores `intellecta:curador`) ao `CLAUDE.md` **e**
+  `AGENTS.md` do projeto e mescla um hook `SessionStart` no `.claude/settings.json`
+  que roda `--remind` no início de cada sessão (reforço determinístico). Aditivo e
+  seguro: não sobrescreve, não duplica, não estraga `settings.json` inválido.
+  Opções: `--base`, `--lang`, `--no-hook`. `init-kb.py` sugere o comando no fim da adoção.
+
+### Mudado
+- Seção de arrumação do `SKILL.md`/READMEs renomeada de "Intellecta — semantic
+  tidy-up" para **"Curador"** (a marca Intellecta é o produto; Curador é a função
+  de curadoria). `description` da skill atualizada.
+
 ## [0.4.0] — 2026-06-18
 
 ### Mudado

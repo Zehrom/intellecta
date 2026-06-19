@@ -186,6 +186,8 @@ def main() -> int:
     print(f"\n[init] pronto. Base em {base}")
     print("  Próximo passo (adoção guiada, feito pelo agente): ler cada entrada, escrever")
     print("  síntese, marcar quente/frio, criar backlinks e preencher o índice. Ver SKILL.md.")
+    print("  Contrato de persistência (Curador): instale o hábito de alimentar a base —")
+    print(f"    python {Path(__file__).name.replace('init', 'curador')} {project} --write")
     return 0
 
 
