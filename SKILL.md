@@ -19,12 +19,13 @@ Before applying any convention from this document, **find and read the `.kb.yml`
 
 ## Detection and configuration (always first)
 
+0. **Always ask the language first — `pt-BR` or `en-US`** — whenever creating or adopting a base, before writing anything. Ask it as the opening question (e.g. *"Idioma da base: pt-BR ou en-US?"*). Skip only when a `.kb.yml` already defines `language`/`idioma` (then honor it silently) or the user already stated the language in this request. The chosen value flows into `.kb.yml` and into every script via `--lang`.
 1. Identify the target base folder. Look in order for: `.kb.yml` at the root of a knowledge folder in the project; folders named `BaseDeConhecimento/`, `knowledge/`, `kb/`, `docs-md/`; or whatever the user points to.
 2. **If `.kb.yml` exists**: read it and follow its conventions (name, language, structure, index, role, routing). Do not reorganize the base to a different pattern unless explicitly asked.
 3. **If it does NOT exist** but a base is already in place (e.g. a `knowledge/` folder with a README): treat it as an existing base, infer conventions from what is already there, and offer to write a `.kb.yml` to lock them in.
 4. **If creating a new base**: ask (or confirm defaults) and write the `.kb.yml`. Decisions to make at creation time:
    - **name** of the root folder (e.g. `knowledge`, `kb`, `docs`)
-   - **language** (default `en-US`)
+   - **language** — already asked in step 0 (`pt-BR` or `en-US`)
    - **index**: entry-point file (default `README.md`)
    - **structure**: `numbered-thematic` | `thematic` | `flat`
    - **role**: `single` | `official` | `personal` (for projects with more than one base)

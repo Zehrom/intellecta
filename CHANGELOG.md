@@ -32,6 +32,10 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 - Seção de arrumação do `SKILL.md`/READMEs renomeada de "Intellecta — semantic
   tidy-up" para **"Curador"** (a marca Intellecta é o produto; Curador é a função
   de curadoria). `description` da skill atualizada.
+- **Idioma é a primeira pergunta.** Ao criar/adotar uma base, o protocolo agora
+  manda perguntar o idioma (`pt-BR` ou `en-US`) antes de escrever qualquer coisa
+  (passo 0 da configuração) — exceto quando o `.kb.yml` já define `language`/`idioma`
+  ou o usuário já disse. O valor flui pro `.kb.yml` e pros scripts via `--lang`.
 
 ## [0.4.0] — 2026-06-18
 
