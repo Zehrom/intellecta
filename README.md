@@ -283,6 +283,18 @@ The flow: capture → `frontmatter-kb --write` → `build-wiki` (or the watcher)
 
 ---
 
+## Intellecta — semantic tidy-up
+
+Linting catches *mechanical* defects (broken links, hot overflow, stale status). **Intellecta** catches *semantic* ones — duplication, drift, missed connections — and resolves them **with you in the loop**, never silently.
+
+```
+python assets/intellecta-kb.py <base>          # Markdown dossier (--json for machine output)
+```
+
+The script is the deterministic skeleton: it computes TF-IDF cosine similarity across entries (no embeddings, no network, stdlib only) and emits a **shortlist of candidates** in five buckets — near-duplicates (merge?), mislocated entries (move?), suggested links (close but unlinked), temperature shifts (by inbound-link centrality), and index drift (missing from the README) — plus a compact **semantic map** (title + summary per entry).
+
+**No second embedding model — the agent is the engine.** Why not bolt on Ollama or sentence-transformers? Because the skill already runs inside a strong semantic model. TF-IDF is only the cheap lexical shortlist; the real semantic judgment is the agent's. The one thing embeddings buy in RAG — finding what's similar without reading everything — is already solved by index-first: the semantic map is small enough for the agent to scan whole, so it catches the cases lexical misses (same idea, different words) at the cost of titles+summaries, zero dependency. The agent reads only the flagged entries, discards false positives, proposes a plan grouped by action, and **confirms each batch with you** before merging, moving, or relinking. Merges keep history (`superseded`/`_archive/`), moves fix inbound links, and the pass closes with a `log.md` line, a wiki rebuild, and a lint to prove nothing broke.
+
 ## Token economy (measured)
 
 The retrieval order that replaces RAG:

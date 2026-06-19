@@ -283,6 +283,18 @@ O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) �
 
 ---
 
+## Intellecta — arrumação semântica
+
+O linter pega defeitos *mecânicos* (links quebrados, excesso de quentes, status velho). O **Intellecta** pega os *semânticos* — duplicação, deriva, conexões perdidas — e os resolve **conversando com você**, nunca em silêncio.
+
+```
+python assets/intellecta-kb.py <base>          # dossiê em Markdown (--json para saída de máquina)
+```
+
+O script é o esqueleto determinístico: calcula similaridade por cosseno TF-IDF entre as entradas (sem embeddings, sem rede, só stdlib) e emite um **shortlist de candidatos** em cinco grupos — quase-duplicatas (fundir?), entradas mal-alocadas (mover?), links sugeridos (próximos mas sem ligação), trocas de temperatura (por centralidade de links de entrada) e deriva do índice (ausentes do README) — mais um **mapa semântico** compacto (título + resumo por entrada).
+
+**Sem segundo modelo de embeddings — a IA é o motor.** Por que não plugar um Ollama ou sentence-transformers? Porque a skill já roda dentro de um modelo semântico forte. O TF-IDF é só o shortlist léxico barato; o julgamento semântico de verdade é da IA. A única coisa que embeddings dão no RAG — achar o que é parecido sem ler tudo — já é resolvida pelo index-first: o mapa semântico é pequeno o bastante para a IA ler inteiro, então ela pega os casos que o léxico perde (mesma ideia, palavras diferentes) ao custo de títulos+resumos, com zero dependência. A IA lê só as entradas sinalizadas, descarta falsos positivos, propõe um plano agrupado por ação e **confirma cada lote com você** antes de fundir, mover ou religar. Fusões preservam histórico (`superseded`/`_archive/`), movimentos corrigem os links de entrada, e a passada fecha com uma linha no `log.md`, rebuild da wiki e um lint para provar que nada quebrou.
+
 ## Economia de tokens (medida)
 
 A ordem de recuperação que substitui o RAG:

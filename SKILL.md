@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: Creates, adopts, queries, and maintains local Markdown-first knowledge bases, configurable per project via .kb.yml. Replaces RAG locally by reading the index and opening only the relevant entry, minimizing tokens. Use when the user asks for a knowledge base, KB, wiki, living documentation, to record/query project knowledge, consolidate sources, decisions, learnings, open questions, procedures, or organize acquired knowledge into searchable Markdown files.
+description: Creates, adopts, queries, and maintains local Markdown-first knowledge bases, configurable per project via .kb.yml. Replaces RAG locally by reading the index and opening only the relevant entry, minimizing tokens. Use when the user asks for a knowledge base, KB, wiki, living documentation, to record/query project knowledge, consolidate sources, decisions, learnings, open questions, procedures, or organize acquired knowledge into searchable Markdown files. Also use for Intellecta — conversational semantic tidy-up that finds duplicates, mislocated entries, missing links, and index drift, then reorganizes the base with you in the loop.
 ---
 
 # Knowledge — Local Knowledge Base
@@ -204,6 +204,39 @@ Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base
 5. **Duplicates**: entries covering the same topic with the same conclusion — merge them.
 6. Update the `README.md` index after linting.
 7. Check `git status` and commit: `chore(kb): linting pass YYYY-MM-DD`.
+
+## Intellecta — semantic tidy-up (conversational)
+
+**Intellecta** is the skill's intelligent reorganization mode: instead of a script silently shuffling files, the agent reads a cheap semantic dossier, judges it, and **talks to the user** before touching anything. Trigger it when the user says *"intellecta"*, *"arrume/organize a base"*, *"semantic tidy-up"*, or asks to clean up structure, duplicates, or links. It is the same script-skeleton / agent-meaning split as adoption: the script proposes lexical candidates; **you** supply the semantic judgment and the conversation.
+
+**1. Build the dossier (deterministic, read-only).**
+
+```
+python <skill>/assets/intellecta-kb.py <base>            # Markdown dossier
+python <skill>/assets/intellecta-kb.py <base> --json     # same, machine-readable
+# tune: --dup 0.5 (merge threshold) --link 0.2 (link threshold) --margin 0.08 --top 3
+```
+
+It computes TF-IDF cosine similarity across entries (no embeddings, no network, stdlib only) and emits a **shortlist of candidates** in five buckets: near-duplicates (merge?), mislocated entries (move to a closer collection?), suggested links (semantically close but unlinked), temperature shifts (by inbound-link centrality, respecting `max_quentes`), and index drift (entries missing from the README) — plus a compact **semantic map** (one line per entry: path · title · summary, grouped by collection). These are *candidates, not orders* — a lexical pre-filter so you only read what matters instead of scanning the whole base.
+
+**No second model — you are the embedding engine.** Do **not** reach for Ollama, sentence-transformers, or any external embedding service. The skill already runs inside a strong semantic model: *you*. TF-IDF is just the cheap lexical shortlist; the real semantic judgment is yours. The only thing embeddings buy in a RAG pipeline — finding what's similar without reading everything — is already solved here by index-first: the semantic map is small enough to scan whole, so you get full semantic coverage at the cost of titles+summaries, with zero dependency.
+
+**2. Judge — read only the flagged entries.** This is index-first applied to maintenance: open the entries each candidate names and confirm with real semantic judgment. A 0.9 cosine pair may be a genuine duplicate to merge, or two deliberately distinct entries that share vocabulary — only reading them tells you. Discard false positives silently; keep the ones that hold up.
+
+**2b. Semantic sweep — catch what lexical missed.** TF-IDF has one blind spot: a true duplicate (or sibling) written with *different vocabulary* never makes the shortlist, so it never surfaces. Close it with your own semantics: read the **semantic map** (cheap — titles + summaries of the whole base) and flag groupings the lexical pass couldn't — e.g. "registro de CCB" and "averbação do título" are the same topic with no shared tokens. Add those to the plan as if they were dossier candidates, then open only their bodies to confirm. This is the step where the agent *is* the embedding model.
+
+**3. Converse — propose, don't impose.** Present the surviving plan grouped by action (merges, moves, links, temperature, index), ordered by impact, each item one line with its two paths. Get the user's go-ahead per batch before editing. Never merge or move without confirmation; when in doubt, ask rather than guess. The base is the user's — Intellecta advises, the user decides.
+
+**4. Apply safely (only the approved batches).**
+- **Merge**: fold the weaker entry into the stronger, keep minimal history (mark the absorbed one `superseded` pointing to the survivor, or move it to `_archive/` if it has historical value — never silently delete).
+- **Move**: relocate the file to the closer collection and **fix every inbound `.md` link** so nothing breaks (`lint-kb.py` is the safety net — it flags broken links as errors).
+- **Link**: add the `[[wikilink]]`/relative link on both ends so backlinks form.
+- **Temperature**: change `temperatura` in frontmatter; never exceed `max_quentes`.
+- **Index**: add the drifted entries to the README map.
+
+**5. Close the loop.** Append one line to `log.md` (date · `intellecta` · what changed · which entries), regenerate the wiki if `html_artifacts: true`, run `lint-kb.py` to prove nothing broke, then `git status` and suggest a commit (`chore(kb): intellecta pass YYYY-MM-DD`).
+
+Intellecta complements **Periodic linting**: the linter finds mechanical defects (broken links, hot overflow, stale status); Intellecta finds *semantic* ones (duplication, drift, missed connections) and resolves them with you in the loop.
 
 ## Entry quality checklist
 

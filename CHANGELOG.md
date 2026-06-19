@@ -8,6 +8,27 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.3.0] — 2026-06-18
+
+### Adicionado
+- **Intellecta** — modo de arrumação semântica conversada. Novo
+  `assets/intellecta-kb.py` (read-only, stdlib puro): calcula similaridade por
+  cosseno TF-IDF entre as entradas e emite um dossiê de candidatos em cinco
+  grupos — quase-duplicatas, entradas mal-alocadas, links sugeridos, trocas de
+  temperatura (por centralidade de links de entrada) e deriva do índice. Saída
+  em Markdown ou `--json`; limiares ajustáveis (`--dup/--link/--margin/--top`).
+  Segue a divisão da skill: o script é o esqueleto lexical; a IA lê só as
+  entradas sinalizadas, descarta falsos positivos e confirma cada lote com o
+  usuário antes de fundir/mover/religar.
+- Seção "Intellecta" no `SKILL.md` (protocolo conversado: dossiê → julgar →
+  conversar → aplicar com segurança → fechar o ciclo) e nas duas READMEs;
+  gatilho adicionado à `description` da skill.
+- **Mapa para varredura semântica** no dossiê (1 linha/entrada: caminho · título
+  · resumo, por coleção) e passo "2b" do protocolo: a IA *é* o motor de
+  embeddings. Em vez de plugar Ollama/sentence-transformers, o index-first
+  entrega o mapa compacto e a própria IA pega as duplicatas/agrupamentos de
+  vocabulário diferente que o TF-IDF não vê — zero dependência nova.
+
 ## [0.2.0] — 2026-06-18
 
 ### Adicionado

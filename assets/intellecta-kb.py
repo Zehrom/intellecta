@@ -1,0 +1,337 @@
+"""Intellecta — dossie semantico para arrumacao conversada da base.
+
+Uso:
+    python intellecta-kb.py <caminho-da-base>            # dossie em Markdown (stdout)
+    python intellecta-kb.py <caminho-da-base> --json     # mesmo dossie em JSON
+    python intellecta-kb.py <caminho-da-base> --dup 0.5 --link 0.2 --top 3
+
+Papel no fluxo: este script NAO arruma a base. Ele e o esqueleto deterministico —
+le tudo uma vez e entrega a IA um SHORTLIST barato de candidatos (pre-filtro
+lexical TF-IDF, sem embeddings, sem rede, stdlib puro), para que a IA leia so as
+entradas sinalizadas e aplique o julgamento semantico de verdade, conversando com
+o usuario antes de tocar em arquivo. Le, nunca edita.
+
+Sinais gerados:
+  - duplicatas    : pares quase-iguais (candidatos a fundir).
+  - mal_alocadas  : entrada mais parecida com OUTRA colecao que com a sua.
+  - links         : pares semanticamente proximos ainda sem link entre si.
+  - temperatura   : quente/fria sugerida por centralidade (links de entrada).
+  - deriva_indice : entradas ausentes do indice (README).
+"""
+from __future__ import annotations
+
+import json
+import math
+import posixpath
+import re
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra
+
+EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_FILES = {"log.md", "claude.md"}
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
+WORD_RE = re.compile(r"[a-z0-9]{3,}")
+# stopwords minimas PT+EN — ruido que nao carrega tema
+STOP = set("""
+a o e de da do das dos um uma uns umas para por com sem que se na no nas nos ao aos
+as os em ser ter como mais mas ou seu sua seus suas este esta isso aquele entre sobre
+the and for with that this from are was were has have had not you your into out per
+""".split())
+
+DEFAULTS = {"dup": 0.45, "link": 0.18, "margin": 0.08, "top": 3}
+
+
+def deburr(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def read_config(root: Path) -> dict:
+    cfg = {"max_quentes": 5, "indice": "README.md"}
+    aliases = {"max_hot": "max_quentes", "index": "indice"}
+    f = root / ".kb.yml"
+    if f.exists():
+        for raw in f.read_text(encoding="utf-8").splitlines():
+            line = re.sub(r"\s+#.*$", "", raw)
+            if not line.strip() or line[0] in " \t" or ":" not in line:
+                continue
+            k, v = line.split(":", 1)
+            k = aliases.get(k.strip(), k.strip())
+            cfg[k] = v.strip()
+    return cfg
+
+
+def parse_entry(path: Path, root: Path) -> dict:
+    raw = path.read_text(encoding="utf-8")
+    meta, body = {}, raw
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?", raw, re.DOTALL)
+    if m:
+        for line in m.group(1).splitlines():
+            if ":" in line and not line.startswith(" "):
+                k, v = line.split(":", 1)
+                meta[k.strip()] = v.strip()
+        body = raw[m.end():]
+    rel = path.relative_to(root).as_posix()
+    links = []
+    for href in LINK_RE.findall(body):
+        if href.startswith("http"):
+            continue
+        links.append(posixpath.normpath((Path(rel).parent / href).as_posix()))
+    text = deburr(f"{meta.get('title', path.stem)} {meta.get('title', path.stem)} {body}".lower())
+    tokens = [t for t in WORD_RE.findall(text) if t not in STOP]
+    return {
+        "rel": rel,
+        "title": meta.get("title", path.stem),
+        "summary": meta.get("summary", meta.get("resumo", "")) or first_line(body),
+        "collection": rel.rsplit("/", 1)[0] if "/" in rel else ".",
+        "temperatura": str(meta.get("temperatura", "")).lower(),
+        "is_index": path.name.lower() == "readme.md",
+        "links": set(links),
+        "tf": Counter(tokens),
+    }
+
+
+def first_line(body: str, limit: int = 120) -> str:
+    """Resumo de recurso: 1a linha de texto util do corpo (sem heading/lista/citacao)."""
+    for raw in body.splitlines():
+        line = raw.strip()
+        if line and line[0] not in "#>-*|" and not line.startswith("```"):
+            return line[:limit] + ("…" if len(line) > limit else "")
+    return ""
+
+
+def iter_md(root: Path):
+    for p in sorted(root.rglob("*.md")):
+        if set(p.relative_to(root).parts[:-1]) & EXCLUDE_DIRS:
+            continue
+        if p.name.lower() in EXCLUDE_FILES:
+            continue
+        yield p
+
+
+def tfidf_vectors(entries: list[dict]) -> list[dict]:
+    n = len(entries)
+    df: Counter = Counter()
+    for e in entries:
+        df.update(e["tf"].keys())
+    vecs = []
+    for e in entries:
+        v = {}
+        for term, freq in e["tf"].items():
+            idf = math.log((n + 1) / (df[term] + 1)) + 1.0
+            v[term] = (1 + math.log(freq)) * idf
+        norm = math.sqrt(sum(w * w for w in v.values())) or 1.0
+        vecs.append({t: w / norm for t, w in v.items()})
+    return vecs
+
+
+def cosine(a: dict, b: dict) -> float:
+    small, big = (a, b) if len(a) <= len(b) else (b, a)
+    return sum(w * big.get(t, 0.0) for t, w in small.items())
+
+
+def analyze(root: Path, opt: dict) -> dict:
+    cfg = read_config(root)
+    paths = list(iter_md(root))
+    entries = [parse_entry(p, root) for p in paths]
+    content = [e for e in entries if not e["is_index"]]
+    vecs = tfidf_vectors(content)
+    idx = {e["rel"]: i for i, e in enumerate(content)}
+
+    # matriz de similaridade (triangular superior) so do que importa
+    sims: dict[tuple[int, int], float] = {}
+    for i in range(len(content)):
+        for j in range(i + 1, len(content)):
+            s = cosine(vecs[i], vecs[j])
+            if s >= opt["link"]:
+                sims[(i, j)] = s
+
+    def sim(i: int, j: int) -> float:
+        return sims.get((i, j), sims.get((j, i), 0.0)) if i != j else 0.0
+
+    # 1) duplicatas
+    duplicatas = sorted(
+        ({"a": content[i]["rel"], "b": content[j]["rel"], "score": round(s, 3)}
+         for (i, j), s in sims.items() if s >= opt["dup"]),
+        key=lambda d: -d["score"],
+    )
+
+    # 2) links sugeridos (top-N proximos ainda sem link, abaixo do limiar de duplicata)
+    linked = defaultdict(set)
+    for k, e in enumerate(content):
+        for href in e["links"]:
+            if href in idx:
+                j = idx[href]
+                linked[k].add(j)
+                linked[j].add(k)
+    links_sug = []
+    for k, e in enumerate(content):
+        cands = [(j, sim(k, j)) for j in range(len(content))
+                 if j != k and j not in linked[k] and opt["link"] <= sim(k, j) < opt["dup"]]
+        for j, s in sorted(cands, key=lambda x: -x[1])[: opt["top"]]:
+            a, b = sorted((content[k]["rel"], content[j]["rel"]))
+            links_sug.append((a, b, round(s, 3)))
+    seen = set()
+    links_sugeridos = []
+    for a, b, s in sorted(links_sug, key=lambda x: -x[2]):
+        if (a, b) not in seen:
+            seen.add((a, b))
+            links_sugeridos.append({"a": a, "b": b, "score": s})
+
+    # 3) mal-alocadas: entrada mais proxima de outra colecao que da sua
+    by_col: dict[str, list[int]] = defaultdict(list)
+    for k, e in enumerate(content):
+        by_col[e["collection"]].append(k)
+    mal_alocadas = []
+    for k, e in enumerate(content):
+        own = e["collection"]
+        own_peers = [j for j in by_col[own] if j != k]
+        own_sim = sum(sim(k, j) for j in own_peers) / len(own_peers) if own_peers else 0.0
+        best_other, best_sim = None, 0.0
+        for col, members in by_col.items():
+            if col == own or len(members) < 2:
+                continue
+            avg = sum(sim(k, j) for j in members) / len(members)
+            if avg > best_sim:
+                best_other, best_sim = col, avg
+        if best_other and best_sim - own_sim >= opt["margin"]:
+            mal_alocadas.append({
+                "entry": e["rel"], "atual": own, "sugerida": best_other,
+                "ganho": round(best_sim - own_sim, 3),
+            })
+    mal_alocadas.sort(key=lambda d: -d["ganho"])
+
+    # 4) temperatura por centralidade (links de entrada existentes)
+    incoming: Counter = Counter()
+    for e in content:
+        for href in e["links"]:
+            if href in idx:
+                incoming[href] += 1
+    max_q = int(cfg.get("max_quentes", 5) or 5)
+    ranked = sorted(content, key=lambda e: -incoming[e["rel"]])
+    temperatura = []
+    for e in ranked[:max_q]:
+        if e["temperatura"] != "quente" and incoming[e["rel"]] >= 2:
+            temperatura.append({"entry": e["rel"], "de": e["temperatura"] or "fria",
+                                "para": "quente", "links_entrada": incoming[e["rel"]]})
+    for e in content:
+        if e["temperatura"] == "quente" and incoming[e["rel"]] == 0:
+            temperatura.append({"entry": e["rel"], "de": "quente", "para": "fria",
+                                "links_entrada": 0})
+
+    # 5) deriva do indice: entradas ausentes do README
+    index_file = root / str(cfg.get("indice", "README.md"))
+    deriva = []
+    if index_file.exists():
+        itext = index_file.read_text(encoding="utf-8")
+        refs = set(LINK_RE.findall(itext))
+        norm_refs = {posixpath.normpath(r) for r in refs}
+        for e in content:
+            name = e["rel"].rsplit("/", 1)[-1]
+            if e["rel"] not in norm_refs and not any(r.endswith(name) for r in refs):
+                deriva.append(e["rel"])
+
+    # mapa compacto para a varredura semantica da IA (index-first: 1 linha/entrada)
+    mapa = [{"rel": e["rel"], "title": e["title"], "collection": e["collection"],
+             "summary": e["summary"], "temperatura": e["temperatura"] or "fria"}
+            for e in content]
+
+    return {
+        "base": root.name,
+        "entradas": len(content),
+        "limiares": opt,
+        "duplicatas": duplicatas,
+        "mal_alocadas": mal_alocadas,
+        "links_sugeridos": links_sugeridos,
+        "temperatura": temperatura,
+        "deriva_indice": deriva,
+        "mapa": mapa,
+    }
+
+
+def render_md(d: dict) -> str:
+    L = d["limiares"]
+    out = [f"# Intellecta — dossie semantico: `{d['base']}`", ""]
+    out.append(f"{d['entradas']} entradas analisadas · limiares: "
+               f"dup≥{L['dup']} · link≥{L['link']} · margem≥{L['margin']} · top={L['top']}")
+    out.append("")
+    out.append("> Candidatos lexicais, **nao** ordens. A IA le as entradas sinalizadas, "
+               "confirma o que faz sentido semanticamente e conversa antes de aplicar.")
+    out.append("")
+
+    out.append(f"## Duplicatas — fundir? ({len(d['duplicatas'])})")
+    for x in d["duplicatas"]:
+        out.append(f"- `{x['a']}` ⇄ `{x['b']}` — similaridade {x['score']}")
+    if not d["duplicatas"]:
+        out.append("- (nenhuma)")
+    out.append("")
+
+    out.append(f"## Mal-alocadas — mover? ({len(d['mal_alocadas'])})")
+    for x in d["mal_alocadas"]:
+        out.append(f"- `{x['entry']}` — de `{x['atual']}` → `{x['sugerida']}` (ganho {x['ganho']})")
+    if not d["mal_alocadas"]:
+        out.append("- (nenhuma)")
+    out.append("")
+
+    out.append(f"## Links sugeridos — conectar? ({len(d['links_sugeridos'])})")
+    for x in d["links_sugeridos"]:
+        out.append(f"- `{x['a']}` ↔ `{x['b']}` — similaridade {x['score']}")
+    if not d["links_sugeridos"]:
+        out.append("- (nenhum)")
+    out.append("")
+
+    out.append(f"## Temperatura — reavaliar? ({len(d['temperatura'])})")
+    for x in d["temperatura"]:
+        out.append(f"- `{x['entry']}` — {x['de']} → {x['para']} "
+                   f"({x['links_entrada']} link(s) de entrada)")
+    if not d["temperatura"]:
+        out.append("- (nenhuma)")
+    out.append("")
+
+    out.append(f"## Deriva do indice — adicionar ao README? ({len(d['deriva_indice'])})")
+    for r in d["deriva_indice"]:
+        out.append(f"- `{r}`")
+    if not d["deriva_indice"]:
+        out.append("- (nenhuma)")
+    out.append("")
+
+    out.append(f"## Mapa para varredura semantica ({len(d['mapa'])})")
+    out.append("> A IA *e* o motor semantico: leia este mapa (barato, so titulos+resumos) "
+               "e sinalize agrupamentos/duplicatas que o TF-IDF nao pega por usarem "
+               "vocabulario diferente. So entao abra os corpos das entradas sinalizadas.")
+    col = None
+    for x in d["mapa"]:
+        if x["collection"] != col:
+            col = x["collection"]
+            out.append(f"\n**`{col}`**")
+        hot = " 🔥" if x["temperatura"] == "quente" else ""
+        resumo = f" — {x['summary']}" if x["summary"] else ""
+        out.append(f"- `{x['rel']}` · {x['title']}{hot}{resumo}")
+    out.append("")
+    return "\n".join(out)
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    root = Path(args[0]).resolve() if args else Path.cwd()
+    opt = dict(DEFAULTS)
+    for key in opt:
+        flag = f"--{key}"
+        if flag in sys.argv:
+            i = sys.argv.index(flag)
+            if i + 1 < len(sys.argv):
+                opt[key] = (int if key == "top" else float)(sys.argv[i + 1])
+    d = analyze(root, opt)
+    if "--json" in sys.argv:
+        print(json.dumps(d, ensure_ascii=False, indent=2))
+    else:
+        print(render_md(d))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
