@@ -2,9 +2,10 @@
 # Regra: versionar a FONTE (.md, .kb.yml, raw/, log.md, llms.txt); ignorar o BUILD.
 
 # Wiki derivada — regenerada por build-wiki.py (search-index.js muda a cada build)
-docs/
-# Publicando a wiki no GitHub Pages? Comente a linha acima para versionar docs/
-# (ou gere docs/ no CI). Escolha um caminho, não os dois.
+wiki/
+docs/   # legado / GitHub Pages (o build usa wiki/ por padrão; veja wiki_dir no .kb.yml)
+# Publicando a wiki no GitHub Pages? Configure `wiki_dir: docs` no .kb.yml e comente
+# a linha `docs/` acima para versionar a pasta. Escolha um caminho, não os dois.
 
 # Ruido de SO / editor
 .DS_Store

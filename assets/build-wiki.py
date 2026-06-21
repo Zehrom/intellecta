@@ -3,7 +3,8 @@
 Uso:
     python build-wiki.py <caminho-da-base>   # default: diretorio atual
 
-Le o .kb.yml da base, varre os .md e escreve em docs/:
+Le o .kb.yml da base, varre os .md e escreve na pasta da wiki (wiki/ por padrao,
+configuravel com `wiki_dir`/`pasta_wiki` no .kb.yml — use `docs` p/ GitHub Pages):
     index.html, app.js, styles.css
     data/search-index.js   — window.KNOWLEDGE_INDEX + window.KB_STATS
     data/rag-index.jsonl   — uma linha JSON por entrada, pronto para embedding
@@ -12,7 +13,7 @@ E na raiz da base:
                              relativos aos .md reais; quentes em primeiro lugar
 
 A wiki abre direto via file:// (sem servidor). Markdown e a fonte da verdade;
-docs/ e artefato derivado — nao editar a mao.
+a pasta da wiki e artefato derivado — nao editar a mao.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em — / ✓
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
-EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
 EXCLUDE_FILES = {"log.md", "claude.md"}  # log, instrucoes de agente e raw/ nao viram entradas
 
 # Tokenizador para a economia index-first exibida no hero (mesma logica do tokens-kb.py).
@@ -66,6 +67,7 @@ KEY_ALIASES = {
     "html_artifacts": "artefatos_html",
     "default_temperature": "temperatura_padrao",
     "max_hot": "max_quentes",
+    "wiki_dir": "pasta_wiki",
 }
 
 
@@ -202,6 +204,7 @@ def read_kb_config(root: Path) -> dict:
         "artefatos_html": False,
         "temperatura_padrao": "fria",
         "max_quentes": 5,
+        "pasta_wiki": "wiki",
     }
     f = root / ".kb.yml"
     if f.exists():
@@ -487,7 +490,7 @@ def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
 def main() -> None:
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
     cfg = read_kb_config(root)
-    docs = root / "docs"
+    docs = root / str(cfg.get("pasta_wiki", "wiki"))
     (docs / "data").mkdir(parents=True, exist_ok=True)
 
     index_name = str(cfg.get("indice", cfg.get("index", "README.md")))

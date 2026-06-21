@@ -70,10 +70,10 @@ def main() -> int:
             print(proc.stderr)
             return 1
 
-        index_js = root / "docs" / "data" / "search-index.js"
+        index_js = root / "wiki" / "data" / "search-index.js"
         check("search-index.js existe", index_js.exists())
         check("llms.txt existe", (root / "llms.txt").exists())
-        rag = root / "docs" / "data" / "rag-index.jsonl"
+        rag = root / "wiki" / "data" / "rag-index.jsonl"
         check("rag-index.jsonl existe", rag.exists())
         if not (index_js.exists() and rag.exists()):
             return 1

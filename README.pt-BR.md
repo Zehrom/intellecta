@@ -84,7 +84,7 @@ O gerador da wiki (`assets/build-wiki.py`) usa só a biblioteca padrão do Pytho
 python build-wiki.py <caminho-da-sua-kb>
 ```
 
-Só isso. Gera `docs/index.html` + `docs/data/search-index.js` + `docs/data/rag-index.jsonl`, mais `llms.txt` na raiz da base (um índice curado para LLMs, seguindo o padrão [llms.txt](https://llmstxt.org)).
+Só isso. Gera `wiki/index.html` + `wiki/data/search-index.js` + `wiki/data/rag-index.jsonl`, mais `llms.txt` na raiz da base (um índice curado para LLMs, seguindo o padrão [llms.txt](https://llmstxt.org)).
 
 ---
 
@@ -101,7 +101,7 @@ sua-kb/
 │   └── um-conceito.md       # entrada atômica com frontmatter
 ├── decisoes/
 │   └── uma-decisao.md
-└── docs/                    # gerado — não editar à mão
+└── wiki/                    # gerado — não editar à mão
     ├── index.html
     ├── app.js
     ├── styles.css
@@ -156,12 +156,12 @@ max_quentes: 5
 Uma base é só arquivos, então vira um ótimo repo Git. A regra: **versionar a fonte, ignorar o build.**
 
 - **Versione:** `*.md`, `.kb.yml`, `README.md`, `raw/`, `log.md` e `llms.txt`.
-- **Ignore:** `docs/` — é regenerado pelo `build-wiki.py`, e o `search-index.js` muda a cada build. Um `.gitignore` pronto fica em [`references/kb.gitignore`](references/kb.gitignore).
+- **Ignore:** a pasta da wiki (`wiki/` por padrão; `docs/` se você setar `wiki_dir: docs`) — é regenerada pelo `build-wiki.py`, e o `search-index.js` muda a cada build. Um `.gitignore` pronto fica em [`references/kb.gitignore`](references/kb.gitignore).
 - **Mensagens de commit** (Conventional Commits, escopo `kb`): `docs(kb): add <entrada>`, `docs(kb): update <entrada>`, `chore(kb): lint pass AAAA-MM-DD`.
 
-**Publicando a wiki?** Não precisa de repo ou branch separado — o GitHub Pages pode servir a pasta `docs/` da `main` direto (Settings → Pages → *Deploy from a branch* → pasta `/docs`). É só versionar o `docs/` (tirar do `.gitignore`) e ligar a opção. Ou gerar `docs/` no CI e publicar o artefato — escolha um caminho.
+**Publicando a wiki?** O build escreve em `wiki/` por padrão; o GitHub Pages serve a raiz da branch ou `/docs` nativamente. Para publicar via Pages, configure `wiki_dir: docs` no `.kb.yml`, versione a pasta (tire do `.gitignore`) e aponte Settings → Pages → *Deploy from a branch* → `/docs`. Ou mantenha `wiki/` e publique via Actions — escolha um caminho.
 
-> Já tinha commitado o `docs/` antes de adicionar o ignore? O `.gitignore` só afeta arquivos *não rastreados* — rode `git rm -r --cached docs/` uma vez (mantém os arquivos no disco) e commite.
+> Já tinha commitado o `docs/` antes de adicionar o ignore? O `.gitignore` só afeta arquivos *não rastreados* — rode `git rm -r --cached wiki/` uma vez (mantém os arquivos no disco) e commite.
 
 ---
 
@@ -240,7 +240,7 @@ mkdir minha-kb && cd minha-kb
 
 # 5. Gere a wiki (quando quiser)
 python ~/.claude/skills/knowledge/assets/build-wiki.py .
-# Abra docs/index.html no navegador
+# Abra wiki/index.html no navegador
 ```
 
 ---
@@ -263,7 +263,7 @@ Dry-run por padrão; nunca sobrescreve; idempotente. O scaffold é determinísti
 
 **Captura (o gesto do dia a dia).** Solta uma nota na pasta certa (`decisoes/`, `conceitos/`, …) com um título `# H1` e o corpo — só isso é obrigatório. `type` (pela pasta), `id`, `collection` e `updated` são inferidos.
 
-**Atualizar a wiki (`docs/`) — não é automático.** Regenere quando quiser:
+**Atualizar a wiki (`wiki/`) — não é automático.** Regenere quando quiser:
 
 ```
 python ~/.claude/skills/knowledge/assets/build-wiki.py <base>
@@ -275,11 +275,11 @@ Para regenerar automático ao salvar, deixe o watcher rodando num terminal:
 python ~/.claude/skills/knowledge/assets/watch-wiki.py <base>
 ```
 
-**Abrir / buscar.** Duplo-clique em `docs/index.html` (`file://`, sem servidor). Busca, dark mode, árvore, grafo e Mermaid funcionam offline.
+**Abrir / buscar.** Duplo-clique em `wiki/index.html` (`file://`, sem servidor). Busca, dark mode, árvore, grafo e Mermaid funcionam offline.
 
 **Checagem de saúde (opcional).** `python ~/.claude/skills/knowledge/assets/lint-kb.py <base>` aponta links quebrados, órfãs, excesso de quentes, baixa confiança e lacunas.
 
-O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) → abre `docs/index.html`.
+O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) → abre `wiki/index.html`.
 
 ---
 
@@ -354,7 +354,7 @@ intellecta/
 │   └── mcp.json            # exemplo de config mcpServers
 ├── assets/
 │   ├── build-wiki.py       # gerador da wiki estática (Python stdlib puro)
-│   ├── watch-wiki.py       # regenera docs/ ao salvar (polling 1s, sem deps)
+│   ├── watch-wiki.py       # regenera a wiki ao salvar (polling 1s, sem deps)
 │   ├── lint-kb.py          # linter da base (links quebrados, órfãs, …)
 │   ├── init-kb.py          # adota um projeto existente (presets dev/pessoal/docs)
 │   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)

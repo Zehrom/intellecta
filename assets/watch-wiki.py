@@ -1,4 +1,4 @@
-"""Observa uma base de conhecimento e regenera docs/ a cada alteracao em .md / .kb.yml.
+"""Observa uma base de conhecimento e regenera a wiki a cada alteracao em .md / .kb.yml.
 
 Uso:
     python watch-wiki.py <caminho-da-base>   # default: diretorio atual
@@ -15,7 +15,7 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
 BUILD = SKILL_DIR / "build-wiki.py"
-EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
 EXCLUDE_FILES = {"log.md"}
 INTERVAL = 1.0
 
@@ -54,7 +54,7 @@ def main() -> None:
                 changed = len(set(now) ^ set(last)) or sum(
                     1 for k in now if now[k] != last.get(k)
                 )
-                print(f"[knowledge] {changed} mudanca(s) -> regenerando docs/")
+                print(f"[knowledge] {changed} mudanca(s) -> regenerando a wiki")
                 build(root)
                 last = now
     except KeyboardInterrupt:
