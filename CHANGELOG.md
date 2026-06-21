@@ -18,6 +18,11 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   `vigencia`/`aliases` também entram no `rag-index.jsonl`. O linter valida `vigencia`
   e a resolução de `correto_ref` para `errado`/`deprecated`. `SKILL.md` documenta a
   collection e a regra de decode no fluxo de consulta.
+- **Curador — ciclo de vida.** O dossiê (`intellecta-kb.py`) ganha a dimensão
+  `ciclo_de_vida`: propõe promover `rascunho` citado e robusto a `consolidado` e
+  resolver `a validar` antigo (proposta, com o usuário no loop — status é juízo, não
+  regex). O mapa semântico passa a exibir o `status` de cada entrada. `SKILL.md`
+  documenta a 6ª dimensão e o passo de aplicar status no Curador.
 
 ## [0.5.1] — 2026-06-19
 

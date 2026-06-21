@@ -16,6 +16,7 @@ Sinais gerados:
   - mal_alocadas  : entrada mais parecida com OUTRA colecao que com a sua.
   - links         : pares semanticamente proximos ainda sem link entre si.
   - temperatura   : quente/fria sugerida por centralidade (links de entrada).
+  - ciclo_de_vida : status que destoa dos sinais (rascunho citado/robusto; 'a validar' velho).
   - deriva_indice : entradas ausentes do indice (README).
 """
 from __future__ import annotations
@@ -27,6 +28,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -89,6 +91,11 @@ def parse_entry(path: Path, root: Path) -> dict:
         "summary": meta.get("summary", meta.get("resumo", "")) or first_line(body),
         "collection": rel.rsplit("/", 1)[0] if "/" in rel else ".",
         "temperatura": str(meta.get("temperatura", "")).lower(),
+        "status": str(meta.get("status", "")).lower(),
+        "updated": str(meta.get("updated", "")),
+        "lacuna": str(meta.get("lacuna", meta.get("gap", ""))).lower() in {"true", "1", "sim", "yes"},
+        "confidence": str(meta.get("confianca", meta.get("confidence", ""))).lower(),
+        "size": len(tokens),
         "is_index": path.name.lower() == "readme.md",
         "links": set(links),
         "tf": Counter(tokens),
@@ -235,9 +242,32 @@ def analyze(root: Path, opt: dict) -> dict:
             if e["rel"] not in norm_refs and not any(r.endswith(name) for r in refs):
                 deriva.append(e["rel"])
 
+    # 6) ciclo de vida: status que destoa dos sinais (proposta, nao ordem)
+    RASCUNHO = {"rascunho", "draft", ""}
+    AVALIDAR = {"a validar", "to validate", "a-validar"}
+    hoje = date.today()
+
+    def age_days(s: str):
+        try:
+            return (hoje - date.fromisoformat(s[:10])).days
+        except Exception:
+            return None
+
+    ciclo_de_vida = []
+    for e in content:
+        st, inc, age = e["status"], incoming[e["rel"]], age_days(e["updated"])
+        if (st in RASCUNHO and inc >= 1 and e["size"] >= 250
+                and not e["lacuna"] and e["confidence"] not in {"baixa", "low"}):
+            ciclo_de_vida.append({"entry": e["rel"], "de": st or "(sem)", "para": "consolidado",
+                                  "porque": f"citada por {inc}, corpo robusto"})
+        elif st in AVALIDAR and age is not None and age > 90:
+            ciclo_de_vida.append({"entry": e["rel"], "de": st, "para": "consolidar/rebaixar",
+                                  "porque": f"em validacao ha {age}d"})
+
     # mapa compacto para a varredura semantica da IA (index-first: 1 linha/entrada)
     mapa = [{"rel": e["rel"], "title": e["title"], "collection": e["collection"],
-             "summary": e["summary"], "temperatura": e["temperatura"] or "fria"}
+             "summary": e["summary"], "temperatura": e["temperatura"] or "fria",
+             "status": e["status"] or "rascunho"}
             for e in content]
 
     return {
@@ -248,6 +278,7 @@ def analyze(root: Path, opt: dict) -> dict:
         "mal_alocadas": mal_alocadas,
         "links_sugeridos": links_sugeridos,
         "temperatura": temperatura,
+        "ciclo_de_vida": ciclo_de_vida,
         "deriva_indice": deriva,
         "mapa": mapa,
     }
@@ -292,6 +323,13 @@ def render_md(d: dict) -> str:
         out.append("- (nenhuma)")
     out.append("")
 
+    out.append(f"## Ciclo de vida — revisar status? ({len(d['ciclo_de_vida'])})")
+    for x in d["ciclo_de_vida"]:
+        out.append(f"- `{x['entry']}` — {x['de']} → {x['para']} ({x['porque']})")
+    if not d["ciclo_de_vida"]:
+        out.append("- (nenhuma)")
+    out.append("")
+
     out.append(f"## Deriva do indice — adicionar ao README? ({len(d['deriva_indice'])})")
     for r in d["deriva_indice"]:
         out.append(f"- `{r}`")
@@ -309,8 +347,9 @@ def render_md(d: dict) -> str:
             col = x["collection"]
             out.append(f"\n**`{col}`**")
         hot = " 🔥" if x["temperatura"] == "quente" else ""
+        st = f" [{x['status']}]" if x.get("status") else ""
         resumo = f" — {x['summary']}" if x["summary"] else ""
-        out.append(f"- `{x['rel']}` · {x['title']}{hot}{resumo}")
+        out.append(f"- `{x['rel']}` · {x['title']}{hot}{st}{resumo}")
     out.append("")
     return "\n".join(out)
 
