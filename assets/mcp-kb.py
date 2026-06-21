@@ -34,7 +34,7 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stdin, "reconfigure"):
     sys.stdin.reconfigure(encoding="utf-8")
 
-SERVER_NAME = "knowledge"
+SERVER_NAME = "intellecta"
 SERVER_VERSION = "0.1.0"
 DEFAULT_PROTOCOL = "2024-11-05"
 

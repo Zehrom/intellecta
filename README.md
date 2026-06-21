@@ -2,7 +2,7 @@
 
 **English** · [Português (BR)](README.pt-BR.md)
 
-[![CI](https://github.com/your-handle/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/intellecta/actions/workflows/ci.yml)
+[![CI](https://github.com/Zehrom/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/Zehrom/intellecta/actions/workflows/ci.yml)
 
 <p align="center"><img src="media/hero.svg" alt="Intellecta — token-cheap project memory for AI agents, in plain Markdown" width="100%"></p>
 
@@ -11,7 +11,7 @@
 
 _An open product by **Zehrom**._
 
-**Intellecta** is the LLM-Wiki curator: a skill for **Claude Code** and **Codex CLI** (invoked as `/knowledge`) — and an **MCP server** for any other client (Cursor, Windsurf, Claude Desktop). Knowledge lives as Markdown on disk; the agent reads a lightweight index first and opens only what it needs. The source files are the source of truth — the browsable wiki, the `llms.txt` machine index, and the embedding feed are all generated, and the wiki opens straight from `file://`: no server, no build pipeline, no Node.js.
+**Intellecta** is the LLM-Wiki curator: a skill for **Claude Code** and **Codex CLI** (invoked as `/intellecta`) — and an **MCP server** for any other client (Cursor, Windsurf, Claude Desktop). Knowledge lives as Markdown on disk; the agent reads a lightweight index first and opens only what it needs. The source files are the source of truth — the browsable wiki, the `llms.txt` machine index, and the embedding feed are all generated, and the wiki opens straight from `file://`: no server, no build pipeline, no Node.js.
 
 ---
 
@@ -39,7 +39,7 @@ The loop is **`capture → link → lint`**: write the note, let backlinks form,
 
 ## Why it's different
 
-Obsidian, Quartz, and Notion were built for humans first and bolt AI on later. `knowledge` is LLM-native while staying plain Markdown on disk. The edge isn't one feature — it's a combination nothing else ships together:
+Obsidian, Quartz, and Notion were built for humans first and bolt AI on later. Intellecta is LLM-native while staying plain Markdown on disk. The edge isn't one feature — it's a combination nothing else ships together:
 
 - **Token-economic retrieval, not search-and-dump.** Hot/cold + index-first: the agent loads a few always-on entries plus the one it needs, not the whole vault. No other tool has a notion of "what the agent should always know."
 - **One source, three faces.** The same Markdown becomes a human wiki (graph, search, dark mode), a machine index (`llms.txt`), and an embedding feed (`rag-index.jsonl`) — all generated, never hand-synced.
@@ -74,7 +74,7 @@ See the [feature comparison](#comparison) below.
 - Supports parallel bases with distinct roles (personal vs. official) and routing between them
 - Linter (`lint-kb.py`): broken `.md` links and hot overflow as errors; orphans, stale status, low confidence, gaps, duplicate titles as warnings
 - Bulk frontmatter normalizer (`frontmatter-kb.py`): fills missing frontmatter across all `.md` in one pass (dry-run by default, `--write` to apply)
-- Works with both Claude Code (`/knowledge`) and Codex CLI
+- Works with both Claude Code (`/intellecta`) and Codex CLI
 
 ---
 
@@ -185,10 +185,10 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /path/to/intellecta ~/.claude/skills/knowledge
+ln -s /path/to/intellecta ~/.claude/skills/intellecta
 
 # Codex CLI
-ln -s /path/to/intellecta ~/.codex/skills/knowledge
+ln -s /path/to/intellecta ~/.codex/skills/intellecta
 ```
 
 Both tools share the same repo via the junction/symlink — `git pull` once, both tools see the update immediately.
@@ -228,20 +228,20 @@ Same retrieval discipline, same Markdown source — now from editors and desktop
 
 ```bash
 # 1. Clone the skill (anywhere you like)
-git clone https://github.com/your-handle/intellecta
+git clone https://github.com/Zehrom/intellecta
 
 # 2. Link it into your tool (see Installation above for Windows junctions)
-ln -s "$(pwd)/intellecta" ~/.claude/skills/knowledge
+ln -s "$(pwd)/intellecta" ~/.claude/skills/intellecta
 
 # 3. Create a new knowledge base
 mkdir my-project-kb && cd my-project-kb
 
 # 4. Ask Claude Code to set it up
-# In your Claude Code session: /knowledge
+# In your Claude Code session: /intellecta
 # The skill detects no .kb.yml, asks a few questions, and scaffolds the base.
 
 # 5. Generate the wiki (when ready)
-python ~/.claude/skills/knowledge/assets/build-wiki.py .
+python ~/.claude/skills/intellecta/assets/build-wiki.py .
 # Open wiki/index.html in your browser
 ```
 
@@ -249,37 +249,37 @@ python ~/.claude/skills/knowledge/assets/build-wiki.py .
 
 ## Using it day to day
 
-**New project (base from scratch).** Run `/knowledge`. With no `.kb.yml` present, the skill asks a couple of questions (name, language, role, theme) and scaffolds `.kb.yml` + a `README.md` index.
+**New project (base from scratch).** Run `/intellecta`. With no `.kb.yml` present, the skill asks a couple of questions (name, language, role, theme) and scaffolds `.kb.yml` + a `README.md` index.
 
 **Adopt an existing project (`.md` already there, or none yet).** One command bootstraps the whole base — picks where it lives, scaffolds `.kb.yml` + index, normalizes frontmatter, builds the wiki:
 
 ```
-python ~/.claude/skills/knowledge/assets/init-kb.py <project> --type dev|pessoal|docs   # dry-run
-python ~/.claude/skills/knowledge/assets/init-kb.py <project> --type dev --write          # apply
+python ~/.claude/skills/intellecta/assets/init-kb.py <project> --type dev|pessoal|docs   # dry-run
+python ~/.claude/skills/intellecta/assets/init-kb.py <project> --type dev --write          # apply
 ```
 
 - `dev` → base in a `knowledge/` **subfolder**, so it never touches the repo's own `README.md`/`CLAUDE.md`.
 - `pessoal` → the folder itself is the base. `docs` → in place, concept/source oriented.
 
-Dry-run by default; never overwrites; idempotent. The scaffold is deterministic — then the agent (via `/knowledge`) does the *guided adoption*: summaries, hot/cold, backlinks, index. (Just need frontmatter filled, no scaffold? `frontmatter-kb.py <base> --write` does only that — fill-only.)
+Dry-run by default; never overwrites; idempotent. The scaffold is deterministic — then the agent (via `/intellecta`) does the *guided adoption*: summaries, hot/cold, backlinks, index. (Just need frontmatter filled, no scaffold? `frontmatter-kb.py <base> --write` does only that — fill-only.)
 
 **Capture (the daily move).** Drop a note in the right folder (`decisoes/`, `conceitos/`, …) with an `# H1` title and the body — that is all that is required. `type` (from the folder), `id`, `collection`, and `updated` are inferred.
 
 **Update the wiki (`wiki/`) — not automatic.** Regenerate when you want:
 
 ```
-python ~/.claude/skills/knowledge/assets/build-wiki.py <base>
+python ~/.claude/skills/intellecta/assets/build-wiki.py <base>
 ```
 
 For auto-rebuild on save, leave the watcher running in a terminal:
 
 ```
-python ~/.claude/skills/knowledge/assets/watch-wiki.py <base>
+python ~/.claude/skills/intellecta/assets/watch-wiki.py <base>
 ```
 
 **Open / search.** Double-click `wiki/index.html` (`file://`, no server). Search, dark mode, tree, graph, and Mermaid all work offline.
 
-**Health check (optional).** `python ~/.claude/skills/knowledge/assets/lint-kb.py <base>` flags broken links, orphans, hot overflow, low confidence, and gaps.
+**Health check (optional).** `python ~/.claude/skills/intellecta/assets/lint-kb.py <base>` flags broken links, orphans, hot overflow, low confidence, and gaps.
 
 The flow: capture → `frontmatter-kb --write` → `build-wiki` (or the watcher) → open `wiki/index.html`.
 
@@ -326,7 +326,7 @@ Attachments / code       (only if the entry points there)
 Answering one question never needs the whole base — only the index, the hot entries, and the one cold entry that matters. `tokens-kb.py` measures the difference on **your** base:
 
 ```
-python ~/.claude/skills/knowledge/assets/tokens-kb.py <base>
+python ~/.claude/skills/intellecta/assets/tokens-kb.py <base>
 ```
 
 It reports two strategies for the same question — *dump* (index + every entry) vs *index-first* (index + hot + one cold entry):

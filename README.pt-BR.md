@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português (BR)**
 
-[![CI](https://github.com/your-handle/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/your-handle/intellecta/actions/workflows/ci.yml)
+[![CI](https://github.com/Zehrom/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/Zehrom/intellecta/actions/workflows/ci.yml)
 
 <p align="center"><img src="media/hero.svg" alt="Intellecta — memória de projeto barata em tokens para agentes de IA, em Markdown puro" width="100%"></p>
 
@@ -11,7 +11,7 @@
 
 _Um produto aberto da **Zehrom**._
 
-O **Intellecta** é o curador LLM-Wiki: uma skill para **Claude Code** e **Codex CLI** (acionada por `/knowledge`) — e um **servidor MCP** para qualquer outro cliente (Cursor, Windsurf, Claude Desktop). O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
+O **Intellecta** é o curador LLM-Wiki: uma skill para **Claude Code** e **Codex CLI** (acionada por `/intellecta`) — e um **servidor MCP** para qualquer outro cliente (Cursor, Windsurf, Claude Desktop). O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
 
 ---
 
@@ -39,7 +39,7 @@ O loop é **`capturar → linkar → lintar`**: escreve a nota, deixa os backlin
 
 ## Por que é diferente
 
-Obsidian, Quartz e Notion foram feitos para humanos primeiro e colaram IA depois. A `knowledge` é LLM-native continuando Markdown puro no disco. O trunfo não é uma feature — é a combinação que ninguém entrega junto:
+Obsidian, Quartz e Notion foram feitos para humanos primeiro e colaram IA depois. O Intellecta é LLM-native continuando Markdown puro no disco. O trunfo não é uma feature — é a combinação que ninguém entrega junto:
 
 - **Recuperação econômica em token, não busca-e-despejo.** Quente/frio + índice-primeiro: o agente carrega umas poucas entradas sempre-ativas mais a que precisa, não a base inteira. Nenhuma outra ferramenta tem a noção de "o que o agente sempre deve saber".
 - **Uma fonte, três faces.** O mesmo Markdown vira uma wiki humana (grafo, busca, dark mode), um índice de máquina (`llms.txt`) e um feed de embeddings (`rag-index.jsonl`) — tudo gerado, nunca sincronizado à mão.
@@ -74,7 +74,7 @@ Veja a tabela de comparação abaixo.
 - Suporta bases paralelas com papéis distintos (pessoal vs. oficial) e roteamento entre elas
 - Linter (`lint-kb.py`): links `.md` quebrados e excesso de quentes como erros; órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
 - Normalizador de frontmatter em massa (`frontmatter-kb.py`): preenche o frontmatter faltante em todos os `.md` de uma vez (dry-run por padrão, `--write` aplica)
-- Funciona com Claude Code (`/knowledge`) e Codex CLI
+- Funciona com Claude Code (`/intellecta`) e Codex CLI
 
 ---
 
@@ -185,10 +185,10 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
 **macOS / Linux**
 ```bash
 # Claude Code
-ln -s /caminho/para/intellecta ~/.claude/skills/knowledge
+ln -s /caminho/para/intellecta ~/.claude/skills/intellecta
 
 # Codex CLI
-ln -s /caminho/para/intellecta ~/.codex/skills/knowledge
+ln -s /caminho/para/intellecta ~/.codex/skills/intellecta
 ```
 
 Os dois tools compartilham o mesmo repo via junction/symlink — `git pull` uma vez, ambos veem a atualização na hora.
@@ -231,17 +231,17 @@ Mesma disciplina de recuperação, mesma fonte Markdown — agora também de edi
 git clone https://github.com/seu-usuario/intellecta
 
 # 2. Linke no seu tool (veja Instalação acima para junctions no Windows)
-ln -s "$(pwd)/intellecta" ~/.claude/skills/knowledge
+ln -s "$(pwd)/intellecta" ~/.claude/skills/intellecta
 
 # 3. Crie uma base de conhecimento nova
 mkdir minha-kb && cd minha-kb
 
 # 4. Peça ao Claude Code para configurar
-# Na sua sessão do Claude Code: /knowledge
+# Na sua sessão do Claude Code: /intellecta
 # A skill detecta que não há .kb.yml, faz algumas perguntas e monta a base.
 
 # 5. Gere a wiki (quando quiser)
-python ~/.claude/skills/knowledge/assets/build-wiki.py .
+python ~/.claude/skills/intellecta/assets/build-wiki.py .
 # Abra wiki/index.html no navegador
 ```
 
@@ -249,37 +249,37 @@ python ~/.claude/skills/knowledge/assets/build-wiki.py .
 
 ## Uso no dia a dia
 
-**Projeto novo (base do zero).** Rode `/knowledge`. Sem `.kb.yml`, a skill faz duas ou três perguntas (nome, idioma, papel, tema) e monta `.kb.yml` + um índice `README.md`.
+**Projeto novo (base do zero).** Rode `/intellecta`. Sem `.kb.yml`, a skill faz duas ou três perguntas (nome, idioma, papel, tema) e monta `.kb.yml` + um índice `README.md`.
 
 **Adotar um projeto existente (já tem `.md`, ou nenhum ainda).** Um comando monta a base inteira — escolhe onde ela vive, gera `.kb.yml` + índice, normaliza o frontmatter, builda a wiki:
 
 ```
-python ~/.claude/skills/knowledge/assets/init-kb.py <projeto> --type dev|pessoal|docs   # dry-run
-python ~/.claude/skills/knowledge/assets/init-kb.py <projeto> --type dev --write           # aplica
+python ~/.claude/skills/intellecta/assets/init-kb.py <projeto> --type dev|pessoal|docs   # dry-run
+python ~/.claude/skills/intellecta/assets/init-kb.py <projeto> --type dev --write           # aplica
 ```
 
 - `dev` → base numa **subpasta** `knowledge/`, pra nunca encostar no `README.md`/`CLAUDE.md` do repo.
 - `pessoal` → a própria pasta é a base. `docs` → in place, voltado a conceitos/fontes.
 
-Dry-run por padrão; nunca sobrescreve; idempotente. O scaffold é determinístico — depois o agente (via `/knowledge`) faz a *adoção guiada*: sínteses, quente/frio, backlinks, índice. (Só quer preencher frontmatter, sem scaffold? `frontmatter-kb.py <base> --write` faz só isso — fill-only.)
+Dry-run por padrão; nunca sobrescreve; idempotente. O scaffold é determinístico — depois o agente (via `/intellecta`) faz a *adoção guiada*: sínteses, quente/frio, backlinks, índice. (Só quer preencher frontmatter, sem scaffold? `frontmatter-kb.py <base> --write` faz só isso — fill-only.)
 
 **Captura (o gesto do dia a dia).** Solta uma nota na pasta certa (`decisoes/`, `conceitos/`, …) com um título `# H1` e o corpo — só isso é obrigatório. `type` (pela pasta), `id`, `collection` e `updated` são inferidos.
 
 **Atualizar a wiki (`wiki/`) — não é automático.** Regenere quando quiser:
 
 ```
-python ~/.claude/skills/knowledge/assets/build-wiki.py <base>
+python ~/.claude/skills/intellecta/assets/build-wiki.py <base>
 ```
 
 Para regenerar automático ao salvar, deixe o watcher rodando num terminal:
 
 ```
-python ~/.claude/skills/knowledge/assets/watch-wiki.py <base>
+python ~/.claude/skills/intellecta/assets/watch-wiki.py <base>
 ```
 
 **Abrir / buscar.** Duplo-clique em `wiki/index.html` (`file://`, sem servidor). Busca, dark mode, árvore, grafo e Mermaid funcionam offline.
 
-**Checagem de saúde (opcional).** `python ~/.claude/skills/knowledge/assets/lint-kb.py <base>` aponta links quebrados, órfãs, excesso de quentes, baixa confiança e lacunas.
+**Checagem de saúde (opcional).** `python ~/.claude/skills/intellecta/assets/lint-kb.py <base>` aponta links quebrados, órfãs, excesso de quentes, baixa confiança e lacunas.
 
 O fluxo: captura → `frontmatter-kb --write` → `build-wiki` (ou o watcher) → abre `wiki/index.html`.
 
@@ -326,7 +326,7 @@ anexos / código           (só se a entrada apontar pra lá)
 Responder uma pergunta nunca precisa da base inteira — só do índice, das entradas quentes e da única entrada fria que importa. O `tokens-kb.py` mede a diferença na **sua** base:
 
 ```
-python ~/.claude/skills/knowledge/assets/tokens-kb.py <base>
+python ~/.claude/skills/intellecta/assets/tokens-kb.py <base>
 ```
 
 Ele reporta duas estratégias para a mesma pergunta — *dump* (índice + todas as entradas) vs *index-first* (índice + quentes + uma fria):

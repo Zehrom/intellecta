@@ -1,11 +1,11 @@
 ---
-name: knowledge
+name: intellecta
 description: Creates, adopts, queries, and maintains local Markdown-first knowledge bases, configurable per project via .kb.yml. Replaces RAG locally by reading the index and opening only the relevant entry, minimizing tokens. Use when the user asks for a knowledge base, KB, wiki, living documentation, to record/query project knowledge, consolidate sources, decisions, learnings, open questions, procedures, or organize acquired knowledge into searchable Markdown files. Also runs Curador — Intellecta's curation: conversational semantic tidy-up (finds duplicates, mislocated entries, missing links, and index drift, reorganizing the base with you in the loop) and the persistence contract that wires a project's CLAUDE.md/AGENTS.md and a SessionStart hook so durable knowledge always lands in the base instead of only in native memory.
 ---
 
 # Intellecta — Local Knowledge-Base Curator
 
-> **Intellecta** is the product/brand; **LLM-Wiki** is the method; `knowledge` (this skill's `name`, invoked as `/knowledge`) is the functional trigger; the *knowledge base* / `.kb.yml` / wiki is the substrate Intellecta curates. The `name` stays `knowledge` so intent-based discovery keeps working — Intellecta is the identity, not a new command.
+> **Intellecta** is the product/brand and the skill `name` (invoked as `/intellecta`); **LLM-Wiki** is the method; the *knowledge base* / `.kb.yml` / wiki is the substrate Intellecta curates. Auto-discovery is driven by the skill's **description** (knowledge base, KB, wiki, …), so the brand-named command `/intellecta` keeps intent-based triggering while making Intellecta the identity.
 
 ## Purpose
 

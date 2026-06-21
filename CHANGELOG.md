@@ -24,6 +24,13 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   regex). O mapa semântico passa a exibir o `status` de cada entrada. `SKILL.md`
   documenta a 6ª dimensão e o passo de aplicar status no Curador.
 
+### Mudado
+- **Renomeada a skill `knowledge` → `intellecta`** (comando `/intellecta`). Alinha
+  comando/repo/produto à marca **Intellecta** (Zehrom). O auto-trigger continua pela
+  `description` (knowledge base, KB, wiki…); `SERVER_NAME` do MCP → `"intellecta"`;
+  junctions Claude/Codex recriadas como `intellecta`. Exemplos de `.kb.yml` (nome da
+  pasta da base do usuário) seguem livres. Entradas antigas do changelog mantêm `/knowledge`.
+
 ## [0.5.1] — 2026-06-19
 
 ### Corrigido
