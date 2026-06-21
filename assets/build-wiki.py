@@ -87,6 +87,8 @@ TYPE_BY_FOLDER = {
     "fontes": "fonte", "sources": "fonte",
     "perguntas": "pergunta", "questions": "pergunta",
     "insights": "insight",
+    "lexico": "termo", "lexicon": "termo",
+    "glossario": "termo", "glossary": "termo",
 }
 
 
@@ -295,6 +297,12 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
         "temperatura": metadata.get("temperatura", cfg.get("temperatura_padrao", "fria")),
         "confidence": str(metadata.get("confianca", metadata.get("confidence", ""))).lower(),
         "gap": bool(metadata.get("lacuna", metadata.get("gap", False))),
+        # Léxico (collection lexico/, type=termo): decode de termos/siglas/apelidos.
+        "termo": metadata.get("termo", ""),
+        "aliases": metadata.get("aliases", []),
+        "vigencia": str(metadata.get("vigencia", "")).lower(),
+        "significado": metadata.get("significado", metadata.get("meaning", "")),
+        "correto_ref": metadata.get("correto_ref", metadata.get("correct_ref", "")),
         "summary": paragraphs[0] if paragraphs else "",
         "blocks": parse_blocks(body),
         "_raw_links": extract_raw_links(rel, body),
@@ -468,13 +476,33 @@ def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
         base = f"- [{e['title']}]({e['source']})"
         return base + (f": {note}" if note else "") + suffix
 
-    hot = [e for e in entries if e.get("temperatura") == "quente"]
+    def lex_line(e: dict) -> str:
+        termo = e.get("termo") or e["title"]
+        vig = e.get("vigencia") or "canonical"
+        sig = _oneline(e.get("significado") or e.get("summary", ""), 160)
+        al = e.get("aliases") or []
+        al_s = f" · aliases: {', '.join(al)}" if al else ""
+        ref = f" → {e['correto_ref']}" if e.get("correto_ref") else ""
+        return f"- **{termo}** [{vig}]{al_s} — {sig}{ref}"
+
+    def is_lex(e: dict) -> bool:
+        return e.get("type") == "termo"
+
+    # Léxico primeiro: o agente decodifica termos/siglas/apelidos ANTES de responder.
+    # Entradas de léxico saem do agrupamento quente/frio para não duplicar.
+    lex = [e for e in entries if is_lex(e)]
+    if lex:
+        out.append("## Léxico (decodifique termos antes de responder)")
+        out += [lex_line(e) for e in sorted(lex, key=lambda e: (e.get("termo") or e["title"]).lower())]
+        out.append("")
+
+    hot = [e for e in entries if e.get("temperatura") == "quente" and not is_lex(e)]
     if hot:
         out.append("## Quentes (contexto sempre carregado)")
         out += [link_line(e) for e in sorted(hot, key=lambda e: e["title"])]
         out.append("")
 
-    cold = [e for e in entries if e.get("temperatura") != "quente"]
+    cold = [e for e in entries if e.get("temperatura") != "quente" and not is_lex(e)]
     groups: dict[str, list] = {}
     for e in cold:
         key = e.get("module") or e.get("collection") or "Geral"
@@ -542,12 +570,32 @@ def main() -> None:
             "temperatura": entry["temperatura"],
             "confidence": entry["confidence"],
             "gap": entry["gap"],
+            "vigencia": entry.get("vigencia", ""),
+            "aliases": entry.get("aliases", []),
             "links_to": entry["links_to"],
             "text": entry_flat_text(entry),
         }, ensure_ascii=False))
     (docs / "data" / "rag-index.jsonl").write_text(
         "\n".join(rag_lines) + "\n", encoding="utf-8"
     )
+
+    # lexico.json — índice de decode (termo+aliases -> vigência+significado+correto_ref).
+    # Artefato pequeno e dedicado: consumido pelo agente (decodificar antes de responder),
+    # pela busca e por chat/RAG. Só termos (type=termo / collection lexico).
+    lex_entries = [e for e in entries if e.get("type") == "termo"]
+    if lex_entries:
+        lexico = [{
+            "termo": e.get("termo") or e["title"],
+            "id": e["id"],
+            "aliases": e.get("aliases") or [],
+            "vigencia": e.get("vigencia") or "canonical",
+            "significado": e.get("significado") or e.get("summary", ""),
+            "correto_ref": e.get("correto_ref", ""),
+            "source": e["source"],
+        } for e in lex_entries]
+        (docs / "data" / "lexico.json").write_text(
+            json.dumps(lexico, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
 
     # llms.txt — indice curado para LLMs, na raiz da base (links -> .md reais)
     (root / "llms.txt").write_text(build_llms_txt(entries, cfg, root), encoding="utf-8")

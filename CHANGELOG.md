@@ -8,6 +8,17 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [Não lançado]
+
+### Adicionado
+- **Léxico** — collection `lexico/` (`type: termo`) para decodificar termos/siglas/
+  apelidos. Campos: `aliases`, `vigencia` (`canonical | deprecated | errado | ambiguo`),
+  `significado`, `correto_ref`. O build emite `data/lexico.json` (índice de decode) e
+  uma seção **Léxico** no topo do `llms.txt` (o agente decodifica antes de responder);
+  `vigencia`/`aliases` também entram no `rag-index.jsonl`. O linter valida `vigencia`
+  e a resolução de `correto_ref` para `errado`/`deprecated`. `SKILL.md` documenta a
+  collection e a regra de decode no fluxo de consulta.
+
 ## [0.5.1] — 2026-06-19
 
 ### Corrigido

@@ -85,6 +85,7 @@ For `structure: numbered-thematic` (recommended default, mirrors a mature projec
 - `README.md` — index: overview, theme map, recent items, open questions.
 - `01-...md`, `02-...md` — numbered fundamentals, read in order.
 - Thematic subfolders (`flows/`, `architecture/`, `<domain>/`, ...) — each with its own `README.md` index when it grows.
+- `lexico/` (optional) — controlled vocabulary: one entry per term that needs **decoding** (acronyms, nicknames, ambiguous or wrong terms). `type: termo`; extra fields `aliases`, `vigencia` (`canonical | deprecated | errado | ambiguo`), `significado`, `correto_ref`. The build emits `data/lexico.json` and a **Léxico** section at the top of `llms.txt`, so the agent decodes terms before answering. The linter validates `vigencia` and that `correto_ref` resolves for `errado`/`deprecated`.
 - `_archive/` — archived documents (outdated or redundant), kept for history only.
 
 For `structure: flat`: a few `.md` files per topic + one `README.md` index. Use in small bases.
@@ -130,7 +131,9 @@ Entries have two temperature levels:
 - **Hot** (`temperatura: quente`): loaded into context every session. Use for architecture, active conventions, live decisions. Recommended limit: 5 per base.
 - **Cold** (default): loaded on demand, when the index points to them.
 
-When answering using the base, go from light to heavy:
+**Decode terms first.** If the base has a `lexico/`, `llms.txt` opens with a **Léxico** section (and `data/lexico.json` is available). Resolve the user's shorthand / acronyms / nicknames against it *before* answering: `errado` → use the correct `significado`, never the literal alias (flag the misconception); `deprecated` → prefer the current term; `ambiguo` → disambiguate by context; `canonical` → use directly.
+
+Then go from light to heavy:
 
 1. Read the base's `README.md` index (map + recent items).
 2. Load **all** entries with `temperatura: quente` — they are the permanent session context.

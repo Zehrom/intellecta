@@ -21,7 +21,7 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓
 
-EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
 EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 STALE_DAYS = 90
@@ -71,6 +71,9 @@ def parse_entry(path: Path, root: Path) -> dict:
         "id": meta.get("id", rel[:-3]),
         "rel": rel,
         "title": meta.get("title", path.stem),
+        "type": str(meta.get("type", "")).lower(),
+        "vigencia": str(meta.get("vigencia", "")).lower(),
+        "correto_ref": meta.get("correto_ref", meta.get("correct_ref", "")),
         "status": str(meta.get("status", "")).lower(),
         "updated": str(meta.get("updated", "")),
         "temperatura": meta.get("temperatura", ""),
@@ -144,6 +147,21 @@ def main() -> int:
             warnings.append(f"lacuna (a investigar): {e['rel']}")
         if not e["is_index"] and (not e["has_frontmatter"] or not e["updated"]):
             warnings.append(f"frontmatter incompleto (sem updated): {e['rel']}")
+
+    # Léxico: vigência válida (ERRO) e correto_ref que resolve p/ errado|deprecated (AVISO)
+    VIGENCIAS = {"", "canonical", "deprecated", "errado", "ambiguo"}
+    for e in entries:
+        if not (e["type"] == "termo" or e["rel"].startswith(("lexico/", "lexicon/"))):
+            continue
+        if e["vigencia"] not in VIGENCIAS:
+            errors.append(f"vigência inválida '{e['vigencia']}' "
+                          f"(use canonical|deprecated|errado|ambiguo): {e['rel']}")
+        if e["vigencia"] in {"errado", "deprecated"}:
+            ref = str(e["correto_ref"] or "")
+            if not ref:
+                warnings.append(f"léxico '{e['vigencia']}' sem correto_ref: {e['rel']}")
+            elif ref not in by_rel and not (root / ref).exists():
+                warnings.append(f"correto_ref nao resolve ({ref}): {e['rel']}")
 
     # Titulos duplicados (AVISO)
     seen: dict[str, list[str]] = {}

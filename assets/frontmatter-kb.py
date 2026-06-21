@@ -28,7 +28,7 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓ / —
 
-EXCLUDE_DIRS = {"docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
 EXCLUDE_FILES = {"log.md", "claude.md", "readme.md"}  # readme = indice, nao entrada
 
 # Ordem canonica das chaves no bloco criado/completado.
@@ -49,6 +49,8 @@ TYPE_BY_FOLDER = {
     "fontes": "fonte", "sources": "fonte",
     "perguntas": "pergunta", "questions": "pergunta",
     "insights": "insight",
+    "lexico": "termo", "lexicon": "termo",
+    "glossario": "termo", "glossary": "termo",
 }
 
 
