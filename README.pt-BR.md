@@ -9,6 +9,8 @@
 **Memória de projeto durável e barata em tokens para agentes de IA — Markdown puro, sem RAG.**
 `capturar → linkar → lintar`
 
+_Um produto aberto da **Zehrom**._
+
 O **Intellecta** é o curador LLM-Wiki: uma skill para **Claude Code** e **Codex CLI** (acionada por `/knowledge`) — e um **servidor MCP** para qualquer outro cliente (Cursor, Windsurf, Claude Desktop). O conhecimento vive como Markdown no disco; o agente lê um índice leve primeiro e abre só o que precisa. Os arquivos-fonte são a verdade — a wiki navegável, o índice de máquina `llms.txt` e o feed de embeddings são todos gerados, e a wiki abre direto do `file://`: sem servidor, sem pipeline de build, sem Node.js.
 
 ---

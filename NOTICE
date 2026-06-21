@@ -1,0 +1,15 @@
+Intellecta
+Copyright (c) 2026 Murillo (Zehrom)
+
+This product is licensed under the MIT License — see LICENSE.
+
+------------------------------------------------------------------
+Third-party components
+------------------------------------------------------------------
+
+Mermaid  (vendored at assets/wiki/vendor/mermaid.min.js)
+  Copyright (c) Mermaid contributors
+  Licensed under the MIT License — https://github.com/mermaid-js/mermaid
+  Bundled so the generated wiki renders diagrams offline (file://), with
+  no CDN dependency. The original license notice is retained inside the
+  minified file.
