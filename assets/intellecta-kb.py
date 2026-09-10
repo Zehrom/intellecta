@@ -17,6 +17,8 @@ Sinais gerados:
   - links         : pares semanticamente proximos ainda sem link entre si.
   - temperatura   : quente/fria sugerida por centralidade (links de entrada).
   - ciclo_de_vida : status que destoa dos sinais (rascunho citado/robusto; 'a validar' velho).
+  - contradicoes  : pares proximos que se contradizem (valor divergente, polaridade
+                    oposta, decisoes vivas concorrentes) — com os DOIS trechos citados.
   - deriva_indice : entradas ausentes do indice (README).
 """
 from __future__ import annotations
@@ -45,7 +47,21 @@ as os em ser ter como mais mas ou seu sua seus suas este esta isso aquele entre 
 the and for with that this from are was were has have had not you your into out per
 """.split())
 
-DEFAULTS = {"dup": 0.45, "link": 0.18, "margin": 0.08, "top": 3}
+DEFAULTS = {"dup": 0.45, "link": 0.18, "margin": 0.08, "top": 3, "contra": 0.28}
+
+# --- sinais de contradicao (pre-filtro lexical; o juizo e da IA) ---------------
+# Negacao/reversao: se um lado nega perto de um termo saliente e o outro afirma.
+NEG = set("""
+nao nunca jamais sem nenhum nenhuma evitar evite evitamos deixou descontinuado
+descontinuada obsoleto obsoleta abandonado abandonada proibido proibida revogada
+not never dont doesnt didnt avoid avoided deprecated dropped removed stop stopped
+""".split())
+# Numeros/versoes citados (para achar o MESMO termo com valores diferentes).
+NUM_RE = re.compile(r"\b\d+(?:\.\d+)*\b")
+# Datas — nao contam como valor divergente (todo doc tem uma).
+DATEISH_RE = re.compile(r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}")
+SENT_SPLIT_RE = re.compile(r"(?<=[.!?;:])\s+|\n")
+DECISION_HINTS = ("decis", "decision", "adr")
 
 
 def deburr(s: str) -> str:
@@ -95,6 +111,8 @@ def parse_entry(path: Path, root: Path) -> dict:
         "updated": str(meta.get("updated", "")),
         "lacuna": str(meta.get("lacuna", meta.get("gap", ""))).lower() in {"true", "1", "sim", "yes"},
         "confidence": str(meta.get("confianca", meta.get("confidence", ""))).lower(),
+        "type": str(meta.get("type", meta.get("tipo", ""))).lower(),
+        "sentences": split_sentences(body),
         "size": len(tokens),
         "is_index": path.name.lower() == "readme.md",
         "links": set(links),
@@ -109,6 +127,113 @@ def first_line(body: str, limit: int = 120) -> str:
         if line and line[0] not in "#>-*|" and not line.startswith("```"):
             return line[:limit] + ("…" if len(line) > limit else "")
     return ""
+
+
+def split_sentences(body: str) -> list:
+    """(normalizada, original) de cada frase util — a original serve para citar."""
+    out = []
+    in_fence = False
+    for raw in body.splitlines():
+        if raw.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw.strip().lstrip("#>-*+ ").strip()
+        if len(line) < 20:
+            continue
+        for piece in SENT_SPLIT_RE.split(line):
+            piece = piece.strip()
+            if 20 <= len(piece) <= 300:
+                out.append((deburr(piece.lower()), piece))
+    return out[:200]
+
+
+def salient(vec: dict, k: int = 20) -> list:
+    """Termos que mais pesam na entrada — so eles valem comparacao de conflito."""
+    return [t for t, _ in sorted(vec.items(), key=lambda x: -x[1])[:k] if len(t) >= 4]
+
+
+def values_for(sents: list, term: str) -> list:
+    """Frases que citam o termo COM numero/versao (datas nao contam)."""
+    hits = []
+    for norm, orig in sents:
+        if term not in norm:
+            continue
+        nums = set(NUM_RE.findall(DATEISH_RE.sub(" ", norm)))
+        if nums:
+            hits.append((nums, orig))
+    return hits
+
+
+def polarity(sents: list, term: str, negated: bool):
+    """Primeira frase com o termo, negando (ou afirmando) — None se nao houver."""
+    for norm, orig in sents:
+        if term not in norm:
+            continue
+        if bool(set(WORD_RE.findall(norm)) & NEG) == negated:
+            return orig
+    return None
+
+
+DEAD_STATUS = {"superseded", "substituida", "arquivada", "archived", "revogada", "obsoleta"}
+
+
+def is_decision(e: dict) -> bool:
+    hay = f"{e['type']} {e['collection']}".lower()
+    return any(h in hay for h in DECISION_HINTS)
+
+
+def is_alive(e: dict) -> bool:
+    return e["status"] not in DEAD_STATUS and "_archive" not in e["collection"]
+
+
+def contradictions(content: list, vecs: list, sims: dict, opt: dict) -> list:
+    """Pares proximos com sinal de conflito. Candidatos: a IA le os dois e julga."""
+    out = []
+    for (i, j), s in sims.items():
+        if s < opt["contra"]:
+            continue
+        a, b = content[i], content[j]
+        shared = [t for t in salient(vecs[i]) if t in vecs[j]][:8]
+        found = None
+
+        # 1) mesmo termo saliente, valores numericos disjuntos
+        for t in shared:
+            va, vb = values_for(a["sentences"], t), values_for(b["sentences"], t)
+            if not (va and vb):
+                continue
+            na = set().union(*[x[0] for x in va])
+            nb = set().union(*[x[0] for x in vb])
+            if na and nb and not (na & nb):
+                found = {"sinal": "valor divergente", "termo": t,
+                         "trecho_a": va[0][1], "trecho_b": vb[0][1]}
+                break
+
+        # 2) um lado nega o que o outro afirma sobre o mesmo termo
+        if not found:
+            for t in shared:
+                neg_a, neg_b = polarity(a["sentences"], t, True), polarity(b["sentences"], t, True)
+                aff_a, aff_b = polarity(a["sentences"], t, False), polarity(b["sentences"], t, False)
+                if neg_a and aff_b and not neg_b:
+                    found = {"sinal": "polaridade oposta", "termo": t,
+                             "trecho_a": neg_a, "trecho_b": aff_b}
+                    break
+                if neg_b and aff_a and not neg_a:
+                    found = {"sinal": "polaridade oposta", "termo": t,
+                             "trecho_a": aff_a, "trecho_b": neg_b}
+                    break
+
+        # 3) duas decisoes vivas sobre o mesmo tema (uma provavelmente revogou a outra)
+        if not found and is_decision(a) and is_decision(b) and is_alive(a) and is_alive(b):
+            found = {"sinal": "decisoes vivas concorrentes", "termo": "",
+                     "trecho_a": a["summary"], "trecho_b": b["summary"]}
+
+        if found:
+            found.update({"a": a["rel"], "b": b["rel"], "score": round(s, 3)})
+            out.append(found)
+    out.sort(key=lambda d: -d["score"])
+    return out[:25]
 
 
 def iter_md(root: Path):
@@ -264,6 +389,9 @@ def analyze(root: Path, opt: dict) -> dict:
             ciclo_de_vida.append({"entry": e["rel"], "de": st, "para": "consolidar/rebaixar",
                                   "porque": f"em validacao ha {age}d"})
 
+    # 7) contradicoes: pares proximos que se contradizem (com os dois trechos)
+    contradicoes = contradictions(content, vecs, sims, opt)
+
     # mapa compacto para a varredura semantica da IA (index-first: 1 linha/entrada)
     mapa = [{"rel": e["rel"], "title": e["title"], "collection": e["collection"],
              "summary": e["summary"], "temperatura": e["temperatura"] or "fria",
@@ -279,6 +407,7 @@ def analyze(root: Path, opt: dict) -> dict:
         "links_sugeridos": links_sugeridos,
         "temperatura": temperatura,
         "ciclo_de_vida": ciclo_de_vida,
+        "contradicoes": contradicoes,
         "deriva_indice": deriva,
         "mapa": mapa,
     }
@@ -327,6 +456,19 @@ def render_md(d: dict) -> str:
     for x in d["ciclo_de_vida"]:
         out.append(f"- `{x['entry']}` — {x['de']} → {x['para']} ({x['porque']})")
     if not d["ciclo_de_vida"]:
+        out.append("- (nenhuma)")
+    out.append("")
+
+    out.append(f"## Contradicoes — conferir? ({len(d['contradicoes'])})")
+    out.append("> Cada item cita os DOIS trechos em conflito. Leia os dois antes de decidir: "
+               "pode ser contradicao real, contexto diferente, ou uma decisao que substituiu "
+               "a outra sem ninguem marcar `superseded`.")
+    for x in d["contradicoes"]:
+        termo = f" · termo `{x['termo']}`" if x["termo"] else ""
+        out.append(f"- **{x['sinal']}**{termo} — `{x['a']}` ⇄ `{x['b']}` (sim. {x['score']})")
+        out.append('  - A: "' + x["trecho_a"] + '"')
+        out.append('  - B: "' + x["trecho_b"] + '"')
+    if not d["contradicoes"]:
         out.append("- (nenhuma)")
     out.append("")
 

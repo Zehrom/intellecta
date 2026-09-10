@@ -11,6 +11,14 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 ## [Não lançado]
 
 ### Adicionado
+- **Curador — contradições (7ª dimensão).** O dossiê (`intellecta-kb.py`) passa a
+  sinalizar pares topicamente próximos que se contradizem, por três sinais léxicos:
+  *valor divergente* (mesmo termo saliente com números/versões disjuntos — datas
+  ignoradas), *polaridade oposta* (um lado nega o que o outro afirma sobre o mesmo
+  termo) e *decisões vivas concorrentes* (duas decisões sobre o mesmo tema sem
+  nenhuma marcada `superseded`). Cada item imprime **os dois trechos em conflito**,
+  para o juízo sair do texto e não do score. Limiar em `--contra` (padrão 0.28).
+  Documentado no `SKILL.md` (com o protocolo de resolução) e nas READMEs.
 - **Léxico** — collection `lexico/` (`type: termo`) para decodificar termos/siglas/
   apelidos. Campos: `aliases`, `vigencia` (`canonical | deprecated | errado | ambiguo`),
   `significado`, `correto_ref`. O build emite `data/lexico.json` (índice de decode) e

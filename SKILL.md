@@ -228,10 +228,18 @@ Instead of a script silently shuffling files, the agent reads a cheap semantic d
 ```
 python <skill>/assets/intellecta-kb.py <base>            # Markdown dossier
 python <skill>/assets/intellecta-kb.py <base> --json     # same, machine-readable
-# tune: --dup 0.5 (merge threshold) --link 0.2 (link threshold) --margin 0.08 --top 3
+# tune: --dup 0.5 (merge threshold) --link 0.2 (link threshold) --margin 0.08 --top 3 --contra 0.28
 ```
 
-It computes TF-IDF cosine similarity across entries (no embeddings, no network, stdlib only) and emits a **shortlist of candidates** in six buckets: near-duplicates (merge?), mislocated entries (move to a closer collection?), suggested links (semantically close but unlinked), temperature shifts (by inbound-link centrality, respecting `max_quentes`), **lifecycle/status drift** (promote a cited, robust `rascunho` to `consolidado`? resolve a stale `a validar`?), and index drift (entries missing from the README) — plus a compact **semantic map** (one line per entry: path · title · status · summary, grouped by collection). These are *candidates, not orders* — a lexical pre-filter so you only read what matters instead of scanning the whole base.
+It computes TF-IDF cosine similarity across entries (no embeddings, no network, stdlib only) and emits a **shortlist of candidates** in seven buckets: near-duplicates (merge?), mislocated entries (move to a closer collection?), suggested links (semantically close but unlinked), temperature shifts (by inbound-link centrality, respecting `max_quentes`), **lifecycle/status drift** (promote a cited, robust `rascunho` to `consolidado`? resolve a stale `a validar`?), **contradictions** (see below), and index drift (entries missing from the README) — plus a compact **semantic map** (one line per entry: path · title · status · summary, grouped by collection). These are *candidates, not orders* — a lexical pre-filter so you only read what matters instead of scanning the whole base.
+
+**Contradictions — the bucket that quotes both sides.** Two entries can be individually well-formed and jointly wrong; that is the most dangerous defect a base can carry, because both read as true. The dossier flags topically-close pairs on three cheap lexical signals and **always prints the two conflicting excerpts** so you judge from the text, never from the score:
+
+- *valor divergente* — the same salient term appears with disjoint numbers/versions on each side (`TTL de 300 segundos` vs `TTL de 900 segundos`). Dates are ignored, since every entry has one.
+- *polaridade oposta* — one side negates what the other asserts about the same term (`nao faz retry` vs `faz retry automatico`).
+- *decisoes vivas concorrentes* — two live decision entries on the same topic with neither marked `superseded`; usually one silently revoked the other.
+
+Read both excerpts before acting. A flagged pair may be a real contradiction (fix or supersede one side), the same claim in **different contexts** (make the scope explicit in both, and link them), or a decision that genuinely replaced the other (mark it `superseded` pointing to the survivor). Resolve it like any other candidate: propose, confirm, apply.
 
 **No second model — you are the embedding engine.** Do **not** reach for Ollama, sentence-transformers, or any external embedding service. The skill already runs inside a strong semantic model: *you*. TF-IDF is just the cheap lexical shortlist; the real semantic judgment is yours. The only thing embeddings buy in a RAG pipeline — finding what's similar without reading everything — is already solved here by index-first: the semantic map is small enough to scan whole, so you get full semantic coverage at the cost of titles+summaries, with zero dependency.
 
@@ -247,11 +255,12 @@ It computes TF-IDF cosine similarity across entries (no embeddings, no network, 
 - **Link**: add the `[[wikilink]]`/relative link on both ends so backlinks form.
 - **Temperature**: change `temperatura` in frontmatter; never exceed `max_quentes`.
 - **Status (lifecycle)**: on confirmation, bump `status` in frontmatter (e.g. `rascunho`→`consolidado`) or resolve a stale `a validar`. Status is judgment — never auto-promote without the user; the dossier only *proposes*.
+- **Contradiction**: fix the wrong side, or scope both sides explicitly and link them, or mark the superseded decision and point it at the survivor. Never silently drop one of the two.
 - **Index**: add the drifted entries to the README map.
 
 **5. Close the loop.** Append one line to `log.md` (date · `curador` · what changed · which entries), regenerate the wiki if `html_artifacts: true`, run `lint-kb.py` to prove nothing broke, then `git status` and suggest a commit (`chore(kb): curador pass YYYY-MM-DD`).
 
-Tidy-up complements **Periodic linting**: the linter finds mechanical defects (broken links, hot overflow, stale status); Curador finds *semantic* ones (duplication, drift, missed connections) and resolves them with you in the loop.
+Tidy-up complements **Periodic linting**: the linter finds mechanical defects (broken links, hot overflow, stale status); Curador finds *semantic* ones (duplication, drift, missed connections, contradictions) and resolves them with you in the loop.
 
 ### Persistence contract (make the project feed the base)
 
