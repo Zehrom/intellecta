@@ -25,6 +25,8 @@ RAG is the usual answer: chunk, embed, index, retrieve. It works at scale, but i
 
 ## The method — LLM-Wiki
 
+The pattern is Andrej Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) (April 2026): immutable `raw/` sources, an LLM-maintained Markdown wiki on top, a schema file the agent reads, and three operations — ingest, query, lint. Intellecta is that pattern turned into a maintained tool: deterministic stdlib scripts instead of conventions in prose, a hot/cold context budget, a linter, a persistence contract, and generated artifacts (static wiki, `llms.txt`, MCP server).
+
 **Intellecta** is opinionated. Five tenets:
 
 - **Markdown is the truth.** Everything else — wiki, indexes, embeddings — is generated and disposable. Edit the `.md`, regenerate.
@@ -39,12 +41,12 @@ The loop is **`capture → link → lint`**: write the note, let backlinks form,
 
 ## Why it's different
 
-Obsidian, Quartz, and Notion were built for humans first and bolt AI on later. Intellecta is LLM-native while staying plain Markdown on disk. The edge isn't one feature — it's a combination nothing else ships together:
+Plenty of tools now put Markdown in front of an agent — Karpathy's LLM Wiki as a pattern, Basic Memory and ReMe as products, Obsidian's own first-party agent skills. The edge isn't Markdown, and it isn't "no RAG" (the industry already moved there). It's what keeps a base alive after week three:
 
-- **Token-economic retrieval, not search-and-dump.** Hot/cold + index-first: the agent loads a few always-on entries plus the one it needs, not the whole vault. No other tool has a notion of "what the agent should always know."
-- **One source, three faces.** The same Markdown becomes a human wiki (graph, search, dark mode), a machine index (`llms.txt`), and an embedding feed (`rag-index.jsonl`) — all generated, never hand-synced.
-- **Agent-maintained, with guardrails.** It's a *skill*, not a passive folder: capture, link, and lint by explicit rules, with a linter that catches broken links, orphans, and stale entries.
-- **Zero infrastructure.** No vector DB, no server, no Node, no `pip install`; opens from `file://`. RAG-class recall for project-scale knowledge without RAG-class ops.
+- **A persistence contract, not a good intention.** Intellecta wires the project's `CLAUDE.md`/`AGENTS.md` *and* a `SessionStart` hook, so "record this in the base" fires deterministically instead of depending on the model remembering. Every other tool assumes the knowledge shows up on its own.
+- **A context budget.** Hot/cold with a hard cap: a handful of always-on entries plus the one the index points to. Nothing else has a notion of what the agent should always know — or of what it must *not* carry.
+- **Curation with a human in the loop.** Curador reads a cheap TF-IDF dossier, applies real judgment, and proposes merges / moves / links / status changes — you confirm per batch. Maintenance is what kills every second brain; this is the answer to it.
+- **Zero infrastructure, every face generated.** stdlib only — no vector DB, no server, no Node. The same Markdown becomes a `file://` wiki, an `llms.txt` index, a JSONL embedding feed, and an MCP server.
 
 See the [feature comparison](#comparison) below.
 
@@ -56,7 +58,7 @@ See the [feature comparison](#comparison) below.
 - Hot/cold temperature layers — `temperatura: quente` entries load automatically every session (architecture, active conventions, live decisions). Everything else is cold, loaded on demand.
 - Index-first retrieval: `README.md` → hot entries → one cold entry → done. Replaces RAG for most project knowledge at a fraction of the token cost.
 - Automatic backlinks: `links_to` (forward references) and `cited_by` (reverse index) computed at build time from Markdown links.
-- `llms.txt` curated index at the base root (llms.txt standard) — a machine-readable map linking to the real entries, hot first.
+- `llms.txt` curated index at the base root (llms.txt standard) — a machine-readable map linking to the real entries, hot first. Its real consumers today are coding agents (Cursor, Claude Code, Continue, Cline), not web crawlers.
 - Source-level traceability: `raw/` immutable sources + `log.md` append-only operations log.
 
 **For the wiki (human consumption)**
@@ -386,29 +388,29 @@ intellecta/
 
 ## Comparison
 
-|                        | knowledge | Obsidian | Quartz | Notion |
-|------------------------|-----------|----------|--------|--------|
-| Works offline          | ✓         | ✓        | ✓      | —      |
-| No server / build      | ✓         | ✓        | —      | —      |
-| Plain Markdown files   | ✓         | ✓        | ✓      | —      |
-| Token-efficient for LLM| ✓         | —        | —      | —      |
-| Hot/cold layers        | ✓         | —        | —      | —      |
-| `llms.txt` index       | ✓         | —        | —      | —      |
-| RAG export (JSONL)     | ✓         | —        | —      | —      |
-| Source traceability (`raw/` + `log.md`) | ✓ | — | — | — |
-| Quality signals (confidence / gaps) | ✓ | — | — | — |
-| Built-in KB linter     | ✓         | —        | —      | —      |
-| Automatic backlinks    | ✓         | plugin   | ✓      | —      |
-| Force-directed graph   | ✓         | plugin   | ✓      | —      |
-| Opens from `file://` (no app/server) | ✓ | — | — | — |
-| Sharded search (scales without full index) | ✓ | — | — | — |
-| Dark mode              | ✓         | ✓        | ✓      | ✓      |
-| Zero pip / npm deps    | ✓         | —        | —      | —      |
-| Claude Code + Codex skill | ✓      | —        | —      | —      |
-| MCP server (any client, no SDK) | ✓ | —        | —      | —      |
+Against the tools that actually occupy this space today — not general-purpose note apps. `prompt` means the behavior exists as an instruction the model may or may not follow, not as code.
+
+|                                            | Intellecta | LLM Wiki (gist) | Basic Memory | ReMe | Obsidian + Skills |
+|--------------------------------------------|:---:|:---:|:---:|:---:|:---:|
+| Plain Markdown as source of truth           | ✓ | ✓ | ✓ | ✓ | ✓ |
+| No index/DB beyond the `.md` files          | ✓ | ✓ | — | — | — |
+| Zero pip / npm dependencies                 | ✓ | ✓ | — | — | — |
+| Deterministic automation (code, not prompt) | ✓ | — | ✓ | ✓ | ✓ |
+| Hot/cold layers with a hard cap             | ✓ | — | — | — | — |
+| Persistence contract (`SessionStart` hook)  | ✓ | — | — | — | — |
+| Base linter (links, orphans, stale status)  | ✓ | prompt | — | — | — |
+| Conversational curation, confirmed per batch| ✓ | prompt | — | — | — |
+| Léxico — term/acronym decoding layer        | ✓ | — | — | — | — |
+| Own static wiki (`file://`, no app)         | ✓ | — | — | — | — |
+| `llms.txt` + JSONL embedding export         | ✓ | — | — | — | — |
+| MCP server for any client                   | ✓ | — | ✓ | ✓ | ✓ |
+| Unprompted consolidation of notes           | — | — | — | ✓ | — |
+| Bi-temporal history + provenance            | — | — | — | — | — |
+| Public benchmark score                      | — | — | — | — | — |
+
+The last three rows are honest gaps. Unprompted consolidation is ReMe's `auto_dream`; bi-temporal history and provenance are shipped by [Talamus](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory) and inspeximus; and no Markdown-first tool, this one included, has yet been measured on the [Agent Memory Leaderboard](https://github.com/AML-memory/agent-memory-leaderboard). They are on the roadmap, in that order.
 
 ---
-
 ## License
 
 MIT

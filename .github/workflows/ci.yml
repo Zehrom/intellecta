@@ -42,9 +42,9 @@ jobs:
           mkdir -p "$KB/decisoes"
           printf '# A decision\n\nBody with a [link](../README.md), **bold** and `code`.\n' > "$KB/decisoes/a-decision.md"
           python assets/build-wiki.py "$KB"
-          test -f "$KB/docs/index.html"
-          test -f "$KB/docs/data/search-index.js"
-          test -f "$KB/docs/vendor/mermaid.min.js"
+          test -f "$KB/wiki/index.html"
+          test -f "$KB/wiki/data/search-index.js"
+          test -f "$KB/wiki/vendor/mermaid.min.js"
           test -f "$KB/llms.txt"
           python assets/lint-kb.py "$KB"
           python assets/tokens-kb.py "$KB"
@@ -59,7 +59,7 @@ jobs:
           printf '# A study\n\nBody, updated 10/06/2026.\n' > "$PROJ/estudos/a-study.md"
           python assets/init-kb.py "$PROJ" --type pessoal --lang pt-BR --write
           test -f "$PROJ/.kb.yml"
-          test -f "$PROJ/docs/index.html"
+          test -f "$PROJ/wiki/index.html"
           grep -q "^type: estudo" "$PROJ/estudos/a-study.md"
           head -1 "$PROJ/README.md" | grep -q "Project README"   # repo readme preserved
           echo "init-kb ok"
