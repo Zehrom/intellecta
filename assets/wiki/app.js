@@ -46,11 +46,127 @@ function runMermaid() {
   // Reset processed flag so mermaid re-renders on theme switch
   nodes.forEach(el => { el.removeAttribute("data-processed"); el.innerHTML = el.textContent; });
   mermaid.initialize({ startOnLoad: false, theme: mermaidTheme() });
-  mermaid.run({ nodes });
+  const ready = () => article.querySelectorAll(".mermaid").forEach(armMermaidZoom);
+  const run = mermaid.run({ nodes });
+  if (run && typeof run.then === "function") run.then(ready).catch(ready);
+  else ready();
 }
 
 if (typeof mermaid !== "undefined") {
   mermaid.initialize({ startOnLoad: false, theme: mermaidTheme() });
+}
+
+// ── Zoom dos diagramas Mermaid (modal/lightbox) ─────────────────────────────────
+// Em repouso o diagrama renderiza normal; clicar abre um visor grande com a mesma
+// sensação do grafo: scroll = zoom para o cursor, arrastar = mover, duplo-clique = reset.
+
+function armMermaidZoom(el) {
+  const svg = el.querySelector("svg");
+  if (!svg || el.dataset.zoomable) return;
+  el.dataset.zoomable = "1";
+  el.classList.add("mermaid-clickable");
+  el.addEventListener("click", () => openMermaidModal(el.querySelector("svg")));
+}
+
+// Estado do modal
+let mmModal = null;                       // { overlay, viewport, svg } construído sob demanda
+const mmT   = { x: 0, y: 0, scale: 1 };   // transform corrente do visor
+let mmDrag  = null;                        // { sx, sy, tx, ty }
+
+function ensureMermaidModal() {
+  if (mmModal) return mmModal;
+  const overlay = document.createElement("div");
+  overlay.className = "mm-modal";
+  overlay.innerHTML =
+    '<div class="mm-modal-backdrop"></div>' +
+    '<div class="mm-modal-viewport"></div>' +
+    '<button class="mm-modal-close" aria-label="Fechar">&times;</button>' +
+    '<div class="mm-modal-hint">scroll = zoom · arraste = mover · duplo-clique = reset</div>';
+  document.body.appendChild(overlay);
+  const viewport = overlay.querySelector(".mm-modal-viewport");
+
+  overlay.querySelector(".mm-modal-backdrop").addEventListener("click", closeMermaidModal);
+  overlay.querySelector(".mm-modal-close").addEventListener("click", closeMermaidModal);
+
+  viewport.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = viewport.getBoundingClientRect();
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    const factor   = e.deltaY < 0 ? 1.15 : 0.87;
+    const newScale = Math.max(0.2, Math.min(8, mmT.scale * factor));
+    mmT.x = sx - (sx - mmT.x) * (newScale / mmT.scale);
+    mmT.y = sy - (sy - mmT.y) * (newScale / mmT.scale);
+    mmT.scale = newScale;
+    mmApplyModal();
+  }, { passive: false });
+
+  viewport.addEventListener("mousedown", e => {
+    mmDrag = { sx: e.clientX, sy: e.clientY, tx: mmT.x, ty: mmT.y };
+    viewport.classList.add("grabbing");
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => {
+    if (!mmDrag) return;
+    mmT.x = mmDrag.tx + (e.clientX - mmDrag.sx);
+    mmT.y = mmDrag.ty + (e.clientY - mmDrag.sy);
+    mmApplyModal();
+  });
+  window.addEventListener("mouseup", () => {
+    if (mmModal) mmModal.viewport.classList.remove("grabbing");
+    mmDrag = null;
+  });
+  viewport.addEventListener("dblclick", fitMermaidModal);
+
+  mmModal = { overlay, viewport };
+  return mmModal;
+}
+
+function mmApplyModal() {
+  if (!mmModal || !mmModal.svg) return;
+  // Escala redimensionando o SVG (repaint vetorial = sempre nítido, mesmo ampliando
+  // um diagrama pequeno) em vez de transform:scale (que rasteriza 1x e estica o bitmap).
+  // O transform fica só com o translate (pan), que é leve e não borra.
+  const svg = mmModal.svg;
+  svg.style.width  = (mmModal.contentW * mmT.scale) + "px";
+  svg.style.height = (mmModal.contentH * mmT.scale) + "px";
+  svg.style.transform = `translate(${mmT.x}px, ${mmT.y}px)`;
+}
+
+// Escala inicial: cabe e centraliza no visor (resolve o "cagado" de diagramas pequenos/grandes).
+function fitMermaidModal() {
+  if (!mmModal || !mmModal.svg) return;
+  const vp = mmModal.viewport.getBoundingClientRect();
+  const cw = mmModal.contentW, ch = mmModal.contentH;
+  const fit = Math.min((vp.width * 0.92) / cw, (vp.height * 0.92) / ch);
+  mmT.scale = Math.max(0.2, Math.min(8, fit));
+  mmT.x = (vp.width  - cw * mmT.scale) / 2;
+  mmT.y = (vp.height - ch * mmT.scale) / 2;
+  mmApplyModal();
+}
+
+function openMermaidModal(sourceSvg) {
+  if (!sourceSvg) return;
+  const m = ensureMermaidModal();
+  const svg = sourceSvg.cloneNode(true);          // clona (mantém os estilos inline do mermaid)
+  svg.removeAttribute("style");                   // tira o max-width que o mermaid injeta
+  // Tamanho intrínseco do conteúdo a partir do viewBox (fallback: bbox aparente).
+  const vb = (sourceSvg.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+  m.contentW = vb.length === 4 && vb[2] ? vb[2] : sourceSvg.getBoundingClientRect().width  || 800;
+  m.contentH = vb.length === 4 && vb[3] ? vb[3] : sourceSvg.getBoundingClientRect().height || 600;
+  m.viewport.innerHTML = "";
+  m.viewport.appendChild(svg);
+  m.svg = svg;
+  m.overlay.classList.add("open");
+  document.body.classList.add("mm-modal-lock");
+  fitMermaidModal();
+}
+
+function closeMermaidModal() {
+  if (!mmModal) return;
+  mmModal.overlay.classList.remove("open");
+  mmModal.viewport.innerHTML = "";
+  mmModal.svg = null;
+  document.body.classList.remove("mm-modal-lock");
 }
 
 // ── View tabs ─────────────────────────────────────────────────────────────────
@@ -759,7 +875,10 @@ searchInput.addEventListener("input", renderResults);
 
 document.addEventListener("keydown", e => {
   if (e.key === "/" && document.activeElement !== searchInput) { e.preventDefault(); searchInput.focus(); }
-  if (e.key === "Escape") searchInput.blur();
+  if (e.key === "Escape") {
+    if (mmModal && mmModal.overlay.classList.contains("open")) { closeMermaidModal(); return; }
+    searchInput.blur();
+  }
 });
 
 window.addEventListener("resize", () => {

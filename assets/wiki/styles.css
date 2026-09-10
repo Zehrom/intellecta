@@ -558,6 +558,68 @@ hr {
   height: auto;
 }
 
+/* Diagrama em repouso renderiza normal; clicar abre o modal de zoom. */
+.mermaid-clickable { cursor: zoom-in; }
+
+/* ── Modal de zoom dos diagramas Mermaid ─────────────────────────────────── */
+.mm-modal { position: fixed; inset: 0; z-index: 1000; display: none; }
+.mm-modal.open { display: block; }
+body.mm-modal-lock { overflow: hidden; }
+
+.mm-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .72);
+}
+.mm-modal-viewport {
+  position: absolute;
+  inset: 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.mm-modal-viewport.grabbing { cursor: grabbing; }
+.mm-modal-viewport svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;   /* width/height vêm inline (em px) p/ repaint vetorial nítido */
+  will-change: transform;
+}
+.mm-modal-close {
+  position: absolute;
+  top: 34px;
+  right: 36px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  line-height: 1;
+  font-size: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.mm-modal-close:hover { background: var(--line); }
+.mm-modal-hint {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 4px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
 /* ── Highlight ──────────────────────────────────────────────────────────── */
 
 mark {
