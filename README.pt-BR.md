@@ -78,6 +78,18 @@ Veja a tabela de comparação abaixo.
 
 ---
 
+## Operações — o que você pede ao /intellecta
+
+`/intellecta` é um gatilho único; você pede em linguagem natural e ele roda o passo certo:
+
+- **Capturar** — solta uma nota (título + corpo na pasta certa); `id`/`type`/`collection`/`updated` são inferidos.
+- **Consultar** — index-first: `README` → entradas quentes → a entrada fria. Substitui RAG, economiza token.
+- **Curador** — "arruma a base": um dossiê propõe fundir / mover / religar / promover status (você no loop), mais o contrato de persistência.
+- **Léxico** — decodifica termos (siglas, apelidos, errados ou ambíguos) antes de responder.
+- **Wiki / llms.txt** — gera os artefatos: o *contrato* que consumidores externos leem — um site de docs, busca/chat, um dashboard (ex.: uma futura ferramenta-irmã, **Vox**).
+
+---
+
 ## Zero dependências
 
 O gerador da wiki (`assets/build-wiki.py`) usa só a biblioteca padrão do Python. Sem `pip install`. Sem Node.js. Sem pipeline de build.

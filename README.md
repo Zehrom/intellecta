@@ -78,6 +78,18 @@ See the [feature comparison](#comparison) below.
 
 ---
 
+## Operations — what you ask /intellecta to do
+
+`/intellecta` is a single trigger; ask in plain language and it runs the right step:
+
+- **Capture** — drop a note (title + body in the right folder); `id`/`type`/`collection`/`updated` are inferred.
+- **Query** — index-first: `README` → hot entries → the one cold entry. Replaces RAG, saves tokens.
+- **Curador** — "tidy the base": a dossier proposes merges / moves / links / status promotions (you in the loop), plus the persistence contract.
+- **Léxico** — decode terms (acronyms, nicknames, wrong or ambiguous) before answering.
+- **Wiki / llms.txt** — generate the artifacts: the *contract* that external consumers read — a docs site, search/chat, a dashboard (e.g. a future companion tool, **Vox**).
+
+---
+
 ## Zero dependencies
 
 The wiki builder (`assets/build-wiki.py`) uses only the Python standard library. No `pip install`. No Node.js. No build pipeline.
