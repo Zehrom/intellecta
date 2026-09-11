@@ -372,7 +372,13 @@ intellecta/
 ├── README.md               # versão em inglês
 ├── README.pt-BR.md         # este arquivo
 ├── media/hero.svg          # imagem hero do projeto (banner do README)
-├── references/
+├── references/             # lidos sob demanda — divulgação progressiva
+│   ├── adoption.md         # criar/adotar base; formato completo do .kb.yml
+│   ├── collections.md      # lexico/, entidades/, analises/, overview.md
+│   ├── curador.md          # protocolo de arrumação + contrato de persistência
+│   ├── ingest.md           # ingestão de material de fora para a base
+│   ├── artifacts.md        # wiki HTML, llms.txt, export RAG, servidor MCP
+│   ├── maintenance.md      # linting, normalização de frontmatter, Git
 │   ├── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
 │   ├── kb.gitignore        # .gitignore pronto para uma base de conhecimento
 │   └── mcp.json            # exemplo de config mcpServers
@@ -384,6 +390,8 @@ intellecta/
 │   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)
 │   ├── tokens-kb.py        # mede o custo em tokens index-first vs base inteira
 │   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expõe a base a qualquer cliente
+│   ├── intellecta-kb.py    # dossiê do Curador: candidatos TF-IDF (dups, deriva, contradições)
+│   ├── curador-kb.py       # contrato de persistência: CLAUDE.md/AGENTS.md + hook SessionStart
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
 ├── scripts/
 │   └── check-readme-sync.py # confere se README.md e README.pt-BR.md estão sincronizados

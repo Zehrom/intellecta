@@ -10,7 +10,23 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+### Mudado
+- **`SKILL.md` dividido por divulgação progressiva.** O corpo foi de ~8,8k para
+  **~4,1k tokens** (recomendação do padrão Agent Skills: < 5k), mantendo no lugar
+  o gatilho, as convenções e os dois fluxos de uso constante — captura e consulta.
+  O resto virou `references/` lido sob demanda: `adoption.md` (criar/adotar +
+  formato do `.kb.yml`), `collections.md` (`lexico/`, `entidades/`, `analises/`,
+  `overview.md`), `ingest.md` (material de fora), `curador.md` (arrumação +
+  contrato), `artifacts.md` (wiki/llms.txt/MCP) e `maintenance.md` (lint,
+  frontmatter, Git). Nada de conteúdo foi cortado — só movido, com um resumo curto
+  e o ponteiro no corpo. Um novo **mapa de referências** no topo do `SKILL.md` diz
+  qual arquivo abrir em qual situação.
+
 ### Adicionado
+- **`scripts/check-skill-size.py` + passo na CI.** Falha se o corpo do `SKILL.md`
+  passar de 5k tokens (ou a `description` de 1024 chars) e avisa a partir de 85%.
+  Existe porque o corpo cruzou o teto sem ninguém perceber: cada seção nova parecia
+  barata sozinha. A correção que ele sugere é mover para `references/`, não cortar.
 - **Collections `entidades/` e `analises/`, e `overview.md`.** `entidades/`
   (`type: entidade`, campos `aliases`/`kind`) dá um nó por pessoa/time/serviço/
   ferramenta que acumula fatos **datados e com fonte** — distinto de conceito
