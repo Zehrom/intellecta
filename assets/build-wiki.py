@@ -96,6 +96,8 @@ def infer_type(folder: str) -> str:
     """Tipo a partir do nome da pasta; cai para 'nota' quando nao reconhecido."""
     return TYPE_BY_FOLDER.get(folder.lower(), "nota")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
+# [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
+WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
 
 # ── Theme palettes ────────────────────────────────────────────────────────────
 
@@ -306,6 +308,7 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
         "summary": paragraphs[0] if paragraphs else "",
         "blocks": parse_blocks(body),
         "_raw_links": extract_raw_links(rel, body),
+        "_wikilinks": WIKILINK_RE.findall(body),
         "_body_tokens": est_tokens(body),  # corpo pos-frontmatter, p/ economia index-first
     }
 
@@ -322,13 +325,47 @@ def extract_raw_links(source: str, body: str) -> list[str]:
     return hrefs
 
 
+def build_wikilink_index(entries: list) -> dict:
+    """Chave normalizada -> id, para resolver `[[alvo]]`.
+
+    Aceita id completo (`colecao/slug`), caminho da fonte (com ou sem `.md`) e
+    slug final. O slug final e a forma dominante: numa base real escreve-se
+    `[[fim-de-turno]]`, nao `[[questoes-abertas/fim-de-turno]]`. Sem ele, os
+    backlinks da wiki ignoravam praticamente toda ligacao feita por wikilink.
+
+    Chave disputada por duas entradas e descartada — melhor nenhum backlink que
+    um backlink errado.
+    """
+    index: dict = {}
+    ambiguous = set()
+    for e in entries:
+        src = e["source"]
+        for key in {str(e["id"]), src, src[:-3], src.rsplit("/", 1)[-1][:-3]}:
+            key = key.strip().lower()
+            if not key:
+                continue
+            if index.get(key, e["id"]) != e["id"]:
+                ambiguous.add(key)
+            else:
+                index[key] = e["id"]
+    for key in ambiguous:
+        index.pop(key, None)
+    return index
+
+
 def resolve_backlinks(entries: list, root: Path) -> None:
     """Popula links_to e cited_by em cada entrada."""
     # Mapeia source relativa → id
     source_to_id = {e["source"]: e["id"] for e in entries}
+    wiki_index = build_wikilink_index(entries)
 
     for entry in entries:
         resolved_ids = []
+        for target in entry.pop("_wikilinks", []):
+            key = target.strip().lower()
+            tid = wiki_index.get(key[:-3] if key.endswith(".md") else key)
+            if tid and tid != entry["id"]:
+                resolved_ids.append(tid)
         for href in entry.pop("_raw_links", []):
             # Normaliza: remove ../ e ./
             try:

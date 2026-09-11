@@ -5,8 +5,9 @@ Uso:
 
 Checagens (sem dependencias externas):
   ERRO  -> exit 1 : links .md internos quebrados; mais quentes que max_quentes
-  AVISO -> exit 0 : orfas (sem links de/para); status 'a validar' antigo (>90d);
-                    confianca baixa; lacunas; titulos duplicados; frontmatter faltando
+  AVISO -> exit 0 : orfas (sem links de/para); wikilink sem destino ou ambiguo;
+                    status 'a validar' antigo (>90d); confianca baixa; lacunas;
+                    titulos duplicados; frontmatter faltando
 
 Markdown e a fonte da verdade; o linter so le, nunca edita.
 """
@@ -16,7 +17,7 @@ import posixpath
 import re
 import sys
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓
@@ -24,8 +25,46 @@ if hasattr(sys.stdout, "reconfigure"):
 EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
+# [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
+WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
 STALE_DAYS = 90
 KEY_ALIASES = {"max_hot": "max_quentes", "default_temperature": "temperatura_padrao"}
+
+
+def build_link_index(entries: list[dict]) -> tuple[dict[str, str], set[str]]:
+    """Indice de resolucao de wikilink: chave normalizada -> caminho relativo.
+
+    Aceita as tres formas que aparecem na pratica — id completo
+    (`colecao/slug`), caminho relativo (com ou sem `.md`) e slug final
+    (`[[slug]]`). Resolver so por id deixaria invisivel a forma mais usada de
+    todas: numa base real, wikilinks sao escritos como `[[fim-de-turno]]`, nao
+    como `[[questoes-abertas/fim-de-turno]]`.
+
+    Chave disputada por duas entradas vira ambigua e nao resolve para nenhuma —
+    e preferivel avisar do que apontar para a errada.
+    """
+    index: dict[str, str] = {}
+    ambiguous: set[str] = set()
+    for e in entries:
+        rel = e["rel"]
+        keys = {str(e["id"]), rel, rel[:-3] if rel.endswith(".md") else rel,
+                PurePosixPath(rel).stem}
+        for key in keys:
+            key = key.strip().lower()
+            if not key:
+                continue
+            if index.get(key, rel) != rel:
+                ambiguous.add(key)
+            else:
+                index[key] = rel
+    for key in ambiguous:
+        index.pop(key, None)
+    return index, ambiguous
+
+
+def normalize_wikilink(target: str) -> str:
+    key = target.strip().lower()
+    return key[:-3] if key.endswith(".md") else key
 
 
 def parse_scalar(value: str):
@@ -82,6 +121,8 @@ def parse_entry(path: Path, root: Path) -> dict:
         "has_frontmatter": bool(m),
         "is_index": path.name.lower() == "readme.md",
         "links": links,
+        # Resolvidos em main(): depende de conhecer todas as entradas.
+        "wikilinks": WIKILINK_RE.findall(body),
     }
 
 
@@ -102,6 +143,24 @@ def main() -> int:
 
     errors: list[str] = []
     warnings: list[str] = []
+
+    # Wikilinks: resolve [[alvo]] e funde em 'links', para que quebra, orfas e
+    # centralidade enxerguem as duas formas de ligar entradas. Alvo que nao
+    # resolve e AVISO, nao ERRO: [[algo-a-escrever]] e um marcador legitimo.
+    link_index, ambiguous = build_link_index(entries)
+    for e in entries:
+        resolved = []
+        for target in e["wikilinks"]:
+            rel = link_index.get(normalize_wikilink(target))
+            if rel is None:
+                if normalize_wikilink(target) in ambiguous:
+                    warnings.append(f"wikilink ambiguo [[{target}]] em {e['rel']}: "
+                                    "mais de uma entrada atende esse nome")
+                else:
+                    warnings.append(f"wikilink sem destino [[{target}]] em {e['rel']}")
+            elif rel != e["rel"]:
+                resolved.append(rel)
+        e["links"] = list(dict.fromkeys(e["links"] + resolved))
 
     # Links .md internos quebrados (ERRO)
     for e in entries:

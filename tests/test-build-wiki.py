@@ -35,12 +35,18 @@ FIXTURE = {
     "decisoes/b-decision.md": (
         "---\nupdated: 2026-06-02\n---\n# B decision\n\nCorpo isolado.\n"
     ),
+    # linka b por WIKILINK de slug ([[b-decision]], nao [[decisoes/b-decision]]):
+    # e a forma dominante numa base real, e era justamente a que o build ignorava.
+    # O [[fantasma]] nao resolve e deve ser simplesmente descartado, sem quebrar.
+    "conceitos/c-concept.md": (
+        "---\nupdated: 2026-06-04\n---\n# C concept\n\nVeja [[b-decision]] e [[fantasma]].\n"
+    ),
     # orfa de verdade: ninguem linka e ela nao linka ninguem
     "conceitos/lonely.md": (
         "---\nupdated: 2026-06-03\n---\n# Lonely\n\nSem vinculos.\n"
     ),
 }
-CONTENT_ENTRIES = 3  # a-decision, b-decision, lonely (README e indice, nao conta)
+CONTENT_ENTRIES = 4  # a-decision, b-decision, c-concept, lonely (README e indice, nao conta)
 
 failures = 0
 
@@ -102,6 +108,17 @@ def main() -> int:
               a is not None and "decisoes/b-decision" in a.get("links_to", []))
         check("backlink reverso: b-decision citada por a-decision",
               b is not None and "decisoes/a-decision" in b.get("cited_by", []))
+
+        c = by_id.get("conceitos/c-concept")
+        check("wikilink de slug resolve: c-concept linka b-decision",
+              c is not None and "decisoes/b-decision" in c.get("links_to", []),
+              str(c.get("links_to") if c else None))
+        check("wikilink sem destino e descartado, nao quebra",
+              c is not None and len(c.get("links_to", [])) == 1,
+              str(c.get("links_to") if c else None))
+        check("backlink reverso por wikilink: b-decision citada por c-concept",
+              b is not None and "conceitos/c-concept" in b.get("cited_by", []),
+              str(b.get("cited_by") if b else None))
 
         # Orfa = sem links de/para. Apenas 'lonely' deve qualificar.
         orphans = [e["id"] for e in idx

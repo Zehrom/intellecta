@@ -39,6 +39,8 @@ if hasattr(sys.stdout, "reconfigure"):
 EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
+# [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
+WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
 WORD_RE = re.compile(r"[a-z0-9]{3,}")
 # stopwords minimas PT+EN — ruido que nao carrega tema
 STOP = set("""
@@ -62,6 +64,49 @@ NUM_RE = re.compile(r"\b\d+(?:\.\d+)*\b")
 DATEISH_RE = re.compile(r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}")
 SENT_SPLIT_RE = re.compile(r"(?<=[.!?;:])\s+|\n")
 DECISION_HINTS = ("decis", "decision", "adr")
+
+
+def build_link_index(entries: list[dict]) -> dict:
+    """Chave normalizada -> caminho relativo, para resolver `[[alvo]]`.
+
+    Aceita id completo (`colecao/slug`), caminho relativo (com ou sem `.md`) e
+    slug final. O slug final e a forma dominante numa base real —
+    `[[fim-de-turno]]`, nao `[[questoes-abertas/fim-de-turno]]` — entao ignora-lo
+    cegava o dossie inteiro: centralidade zerada (toda quente virava candidata a
+    esfriar por "0 links de entrada") e pares ja ligados propostos de novo.
+
+    Chave disputada por duas entradas e descartada: apontar para a errada seria
+    pior que nao apontar.
+    """
+    index: dict = {}
+    ambiguous = set()
+    for e in entries:
+        rel = e["rel"]
+        for key in {rel, rel[:-3], rel.rsplit("/", 1)[-1][:-3]}:
+            key = key.strip().lower()
+            if not key:
+                continue
+            if index.get(key, rel) != rel:
+                ambiguous.add(key)
+            else:
+                index[key] = rel
+    for key in ambiguous:
+        index.pop(key, None)
+    return index
+
+
+def resolve_wikilink(target: str, index: dict):
+    key = target.strip().lower()
+    return index.get(key[:-3] if key.endswith(".md") else key)
+
+
+def is_fixed_place(e: dict) -> bool:
+    """Entrada cuja pasta e temperatura sao definidas pela skill, nao por juizo.
+
+    Hoje so o `overview.md`: mora na raiz e e quente por contrato, e ninguem
+    linka para a sintese — entao propor mover ou esfriar seria sempre ruido.
+    """
+    return e.get("type") == "overview" or e["rel"].lower() == "overview.md"
 
 
 def deburr(s: str) -> str:
@@ -116,6 +161,8 @@ def parse_entry(path: Path, root: Path) -> dict:
         "size": len(tokens),
         "is_index": path.name.lower() == "readme.md",
         "links": set(links),
+        # Resolvidos em analyze(): depende de conhecer todas as entradas.
+        "_wikilinks": WIKILINK_RE.findall(body),
         "tf": Counter(tokens),
     }
 
@@ -270,6 +317,14 @@ def analyze(root: Path, opt: dict) -> dict:
     cfg = read_config(root)
     paths = list(iter_md(root))
     entries = [parse_entry(p, root) for p in paths]
+    # Funde os [[alvo]] resolvidos em 'links', antes de qualquer contagem —
+    # links sugeridos, centralidade e ciclo de vida leem todos dali.
+    link_index = build_link_index(entries)
+    for e in entries:
+        for target in e.pop("_wikilinks", []):
+            rel = resolve_wikilink(target, link_index)
+            if rel and rel != e["rel"]:
+                e["links"].add(rel)
     content = [e for e in entries if not e["is_index"]]
     vecs = tfidf_vectors(content)
     idx = {e["rel"]: i for i, e in enumerate(content)}
@@ -320,6 +375,8 @@ def analyze(root: Path, opt: dict) -> dict:
         by_col[e["collection"]].append(k)
     mal_alocadas = []
     for k, e in enumerate(content):
+        if is_fixed_place(e):
+            continue  # overview mora na raiz por definicao, nao e mal-alocado
         own = e["collection"]
         own_peers = [j for j in by_col[own] if j != k]
         own_sim = sum(sim(k, j) for j in own_peers) / len(own_peers) if own_peers else 0.0
@@ -351,6 +408,8 @@ def analyze(root: Path, opt: dict) -> dict:
             temperatura.append({"entry": e["rel"], "de": e["temperatura"] or "fria",
                                 "para": "quente", "links_entrada": incoming[e["rel"]]})
     for e in content:
+        if is_fixed_place(e):
+            continue  # overview e quente por definicao; ninguem linka a sintese
         if e["temperatura"] == "quente" and incoming[e["rel"]] == 0:
             temperatura.append({"entry": e["rel"], "de": "quente", "para": "fria",
                                 "links_entrada": 0})
@@ -361,6 +420,10 @@ def analyze(root: Path, opt: dict) -> dict:
     if index_file.exists():
         itext = index_file.read_text(encoding="utf-8")
         refs = set(LINK_RE.findall(itext))
+        # Um indice pode apontar por wikilink tambem; sem isto, entrada
+        # devidamente indexada por [[alvo]] aparecia como deriva.
+        refs |= {r for r in (resolve_wikilink(t, link_index)
+                             for t in WIKILINK_RE.findall(itext)) if r}
         norm_refs = {posixpath.normpath(r) for r in refs}
         for e in content:
             name = e["rel"].rsplit("/", 1)[-1]

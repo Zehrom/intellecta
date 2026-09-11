@@ -53,6 +53,25 @@ jobs:
           python assets/tokens-kb.py "$KB"
           python assets/frontmatter-kb.py "$KB"   # dry-run, must not write
 
+      - name: Smoke — linter enxerga wikilink (nao-orfa por [[slug]], alvo morto avisa)
+        run: |
+          set -euo pipefail
+          KB="$(mktemp -d)"
+          printf 'nome: wl-fixture\nidioma: pt-BR\n' > "$KB/.kb.yml"
+          printf '# Index\n\n- [A](conceitos/a.md)\n- [B](conceitos/b.md)\n' > "$KB/README.md"
+          mkdir -p "$KB/conceitos"
+          printf -- '---\nupdated: 2026-06-01\n---\n# A\n\nVeja [[b]] e [[nao-existe]].\n' > "$KB/conceitos/a.md"
+          printf -- '---\nupdated: 2026-06-01\n---\n# B\n\nCorpo.\n' > "$KB/conceitos/b.md"
+          out="$(python assets/lint-kb.py "$KB")"
+          echo "$out"
+          # [[b]] resolve pelo slug: nem a nem b podem aparecer como orfas
+          if echo "$out" | grep -q "orfa"; then
+            echo "FAIL: wikilink nao contou como link"; exit 1
+          fi
+          # [[nao-existe]] e AVISO, nunca ERRO (marcador legitimo de entrada a escrever)
+          echo "$out" | grep -q "wikilink sem destino \[\[nao-existe\]\]"
+          echo "wikilink lint ok"
+
       - name: Smoke — init-kb adopts a fixture project
         run: |
           set -euo pipefail
@@ -71,22 +90,12 @@ jobs:
         run: |
           set -euo pipefail
           KB="$(mktemp -d)"
-          printf 'nome: eval-fixture
-' > "$KB/.kb.yml"
+          printf 'nome: eval-fixture\n' > "$KB/.kb.yml"
           mkdir -p "$KB/conceitos"
-          printf '# Index
-
-[Cache](conceitos/cache.md)
-' > "$KB/README.md"
-          printf '# Cache
-
-TTL de 300 segundos.
-' > "$KB/conceitos/cache.md"
+          printf '# Index\n\n[Cache](conceitos/cache.md)\n' > "$KB/README.md"
+          printf '# Cache\n\nTTL de 300 segundos.\n' > "$KB/conceitos/cache.md"
           python assets/eval-kb.py "$KB" --scaffold
-          printf -- '
-- q: Quanto tempo dura a sessao?
-  entry: conceitos/cache.md
-' >> "$KB/eval/questions.md"
+          printf -- '\n- q: Quanto tempo dura a sessao?\n  entry: conceitos/cache.md\n' >> "$KB/eval/questions.md"
           python assets/eval-kb.py "$KB"
           test -f "$KB/eval/picks.json"
           python -c "import json,sys; p=sys.argv[1]+'/eval/picks.json'; d=json.load(open(p,encoding='utf-8')); assert all('gold' not in r for r in d['respostas']), 'gabarito vazou na folha de respostas'; d['respostas'][0]['pick']='conceitos/cache.md'; json.dump(d,open(p,'w',encoding='utf-8'))" "$KB"

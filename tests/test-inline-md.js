@@ -35,12 +35,16 @@ function extractFn(name) {
 }
 
 // Contexto isolado com um `entries` mutável (inlineMd o consulta para wikilinks).
-const sandbox = { entries: [], String, RegExp };
+const sandbox = { entries: [], String, RegExp, Map, Set };
 vm.createContext(sandbox);
-for (const name of ["normalize", "escapeHtml", "highlight", "inlineMd", "fmt"]) {
+for (const name of ["normalize", "escapeHtml", "highlight", "resolveWikilink", "inlineMd", "fmt"]) {
   vm.runInContext(extractFn(name), sandbox);
 }
 const { inlineMd, fmt } = sandbox;
+
+// Troca o conjunto de entradas visível a inlineMd. Precisa substituir o array,
+// não mutá-lo: resolveWikilink memoiza o índice pela identidade de `entries`.
+function setEntries(list) { sandbox.entries = list; }
 
 let failures = 0;
 function check(label, got, want) {
@@ -81,8 +85,7 @@ check("tachado",
   "<del>cortado</del>");
 
 // 5) Wikilink para entrada existente vira âncora interna.
-sandbox.entries.length = 0;
-sandbox.entries.push({ id: "foo" });
+setEntries([{ id: "foo" }]);
 check("wikilink existente",
   inlineMd("[[foo]]"),
   '<a class="wikilink" data-id="foo" role="link" tabindex="0">foo</a>');
@@ -97,6 +100,33 @@ check("wikilink inexistente",
   inlineMd("[[ghost]]"),
   "ghost");
 
+// 7a) Wikilink pelo slug final resolve para o id completo. É a forma dominante
+// numa base real ([[fim-de-turno]], não [[questoes-abertas/fim-de-turno]]);
+// exigir id exato fazia praticamente todo wikilink virar texto morto.
+setEntries([{ id: "questoes-abertas/fim-de-turno",
+             source: "questoes-abertas/fim-de-turno.md" }]);
+check("wikilink por slug final",
+  inlineMd("[[fim-de-turno]]"),
+  '<a class="wikilink" data-id="questoes-abertas/fim-de-turno" role="link" tabindex="0">fim-de-turno</a>');
+
+check("wikilink por id completo",
+  inlineMd("[[questoes-abertas/fim-de-turno]]"),
+  '<a class="wikilink" data-id="questoes-abertas/fim-de-turno" role="link" tabindex="0">questoes-abertas/fim-de-turno</a>');
+
+check("wikilink por caminho com .md",
+  inlineMd("[[questoes-abertas/fim-de-turno.md|turno]]"),
+  '<a class="wikilink" data-id="questoes-abertas/fim-de-turno" role="link" tabindex="0">turno</a>');
+
+// 7b) Slug disputado por duas entradas não resolve: link errado é pior que nenhum.
+setEntries([{ id: "a/dupe", source: "a/dupe.md" },
+            { id: "b/dupe", source: "b/dupe.md" }]);
+check("wikilink com slug ambíguo vira texto",
+  inlineMd("[[dupe]]"),
+  "dupe");
+check("wikilink ambíguo ainda resolve pelo id completo",
+  inlineMd("[[a/dupe]]"),
+  '<a class="wikilink" data-id="a/dupe" role="link" tabindex="0">a/dupe</a>');
+
 // 8) Link http vira âncora externa; link relativo vira texto.
 check("link http",
   inlineMd("[site](https://ex.com)"),
@@ -106,7 +136,7 @@ check("link relativo vira texto",
   "doc");
 
 // 9) fmt() encadeia escape + highlight + inline: HTML é escapado antes do inline.
-sandbox.entries.length = 0;
+setEntries([]);
 check("fmt escapa html",
   fmt("a < b e **forte**", ""),
   "a &lt; b e <strong>forte</strong>");

@@ -40,7 +40,6 @@ DEFAULT_PROTOCOL = "2024-11-05"
 
 EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md", "claude.md", "readme.md"}
-LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 
 TYPE_BY_FOLDER = {
     "decisoes": "decisao", "decisions": "decisao",

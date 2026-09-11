@@ -8,6 +8,50 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.6.1] — 2026-09-11
+
+### Corrigido
+
+- **Wikilink não contava como link — em lugar nenhum.** Os quatro scripts e a wiki
+  só enxergavam `[texto](caminho.md)`; `[[alvo]]` era invisível para o código,
+  embora `references/adoption.md` e `references/curador.md` já mandassem usá-lo
+  *"para os backlinks se formarem"*. A documentação estava certa e a implementação
+  não. Pior: a resolução existente exigia **id exato**, e numa base real escreve-se
+  `[[fim-de-turno]]`, não `[[questoes-abertas/fim-de-turno]]` — medido numa base de
+  67 entradas, **51 alvos de wikilink, 0 resolviam**. Consequências que apareciam
+  como se fossem defeitos da base:
+  - **wiki**: todo `[[link]]` renderizava como texto morto, e `cited_by` ficava
+    quase vazio (na mesma base, os backlinks saltaram de ~0 para 348);
+  - **linter**: entradas bem ligadas eram acusadas de `orfa`;
+  - **Curador**: centralidade zerada — *toda* entrada quente virava candidata a
+    esfriar por "0 links de entrada" — e pares já ligados eram propostos de novo
+    (dos 86 "links sugeridos" da mesma base, 69 já existiam).
+
+  Agora há um índice de resolução comum aos quatro pontos, que aceita **id completo,
+  caminho (com ou sem `.md`) e slug final**, é case-insensitive e ignora `|rótulo`
+  e `#âncora`. Slug disputado por duas entradas **não resolve** — link errado é pior
+  que link nenhum.
+- **Wikilink sem destino virou AVISO no linter** (`wikilink sem destino [[x]]`), e
+  ambiguidade também (`wikilink ambiguo [[x]]`). Aviso e não erro de propósito:
+  `[[algo-que-ainda-vou-escrever]]` é um marcador legítimo, não um typo.
+- **Curador parava de propor bobagem sobre o `overview.md`**: ele mora na raiz e é
+  quente por contrato da skill, e ninguém linka para a síntese — então aparecia
+  eternamente como "mal-alocada" e "esfriar (0 links de entrada)". Passa a ser
+  ignorado nas duas dimensões.
+- **`ci.yml` era YAML inválido desde 0.6.0.** O smoke do eval usava `printf` com
+  quebras de linha reais, e as linhas de continuação dedentavam para fora do bloco
+  `run: |`, invalidando o arquivo inteiro. Trocado por `\n` escapado.
+- `mcp-kb.py` carregava um `LINK_RE` que nenhuma linha usava — removido, para não
+  parecer que ali havia lógica de link.
+
+### Adicionado
+
+- Testes para o que quebrou: `tests/test-inline-md.js` cobre wikilink por slug, por
+  id completo, por caminho com `.md`, e o slug ambíguo que não deve resolver;
+  `tests/test-build-wiki.py` ganha uma entrada que linka por `[[slug]]` e um
+  `[[fantasma]]` que precisa ser descartado sem quebrar; novo passo de CI prova que
+  o linter conta wikilink como link e avisa (sem falhar) no alvo morto.
+
 ## [0.6.0] — 2026-09-11
 
 ### Adicionado

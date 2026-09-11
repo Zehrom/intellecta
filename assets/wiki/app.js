@@ -265,6 +265,40 @@ function highlight(text, term) {
   const esc = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return text.replace(new RegExp(`(${esc})`, "gi"), "<mark>$1</mark>");
 }
+// Resolve o alvo de um [[wikilink]] para um id de entrada.
+// Aceita id completo (`colecao/slug`), caminho da fonte e slug final — nesta
+// ordem. O slug final é a forma dominante: numa base real escreve-se
+// `[[fim-de-turno]]`, não `[[questoes-abertas/fim-de-turno]]`. Exigir id exato
+// fazia praticamente todo wikilink renderizar como texto morto.
+// Slug disputado por duas entradas não resolve: link errado é pior que nenhum.
+function resolveWikilink(target) {
+  // Índice memoizado na própria função, chaveado pela identidade de `entries`.
+  // Em produção `entries` é const, então o mapa é construído uma vez só. Quem
+  // trocar o conteúdo do array no lugar precisa trocar o array (ou zerar
+  // `resolveWikilink._for`) — mutação in-place não invalida o cache.
+  if (resolveWikilink._for !== entries) {
+    const index = new Map(), dupes = new Set();
+    const put = (key, id) => {
+      if (!key) return;
+      key = String(key).toLowerCase();
+      if (index.has(key) && index.get(key) !== id) dupes.add(key);
+      else index.set(key, id);
+    };
+    for (const e of entries) {
+      const src = String(e.source || "");
+      put(e.id, e.id);
+      put(src, e.id);
+      put(src.replace(/\.md$/, ""), e.id);
+      put(src.split("/").pop().replace(/\.md$/, ""), e.id);
+    }
+    for (const key of dupes) index.delete(key);
+    resolveWikilink._for = entries;
+    resolveWikilink._index = index;
+  }
+  const key = String(target || "").trim().toLowerCase().replace(/\.md$/, "");
+  return resolveWikilink._index.get(key) || null;
+}
+
 // Formatação inline: **negrito**, *itálico*, _itálico_, `código`, [texto](url), [[wikilink]].
 // Aplicar sobre texto já escapado/destacado. Links http viram âncora; relativos viram texto.
 function inlineMd(s) {
@@ -278,8 +312,9 @@ function inlineMd(s) {
   // 2) Wikilinks [[id]] / [[id|rótulo]] -> link interno se a entrada existe; senão, texto.
   s = s.replace(/\[\[\s*([^\]|]+?)\s*(?:\|\s*([^\]]+?)\s*)?\]\]/g, (_, target, label) => {
     const text = label || target;
-    return entries.some(e => e.id === target)
-      ? `<a class="wikilink" data-id="${target}" role="link" tabindex="0">${text}</a>`
+    const id = resolveWikilink(target);
+    return id
+      ? `<a class="wikilink" data-id="${id}" role="link" tabindex="0">${text}</a>`
       : text;
   });
 
