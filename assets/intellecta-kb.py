@@ -15,7 +15,7 @@ Sinais gerados:
   - duplicatas    : pares quase-iguais (candidatos a fundir).
   - mal_alocadas  : entrada mais parecida com OUTRA colecao que com a sua.
   - links         : pares semanticamente proximos ainda sem link entre si.
-  - temperatura   : quente/fria sugerida por centralidade (links de entrada).
+  - temperatura   : quente/fria por FUNCAO (`guia: true`), nao por centralidade.
   - ciclo_de_vida : status que destoa dos sinais (rascunho citado/robusto; 'a validar' velho).
   - contradicoes  : pares proximos que se contradizem (valor divergente, polaridade
                     oposta, decisoes vivas concorrentes) — com os DOIS trechos citados.
@@ -113,11 +113,24 @@ def strip_code(body: str) -> str:
     return INLINE_CODE_RE.sub(" ", body)
 
 
-def is_fixed_place(e: dict) -> bool:
-    """Entrada cuja pasta e temperatura sao definidas pela skill, nao por juizo.
+def is_guia(e: dict) -> bool:
+    """Entrada-indice: existe para dizer ONDE cada coisa mora, nao para conter.
 
-    Hoje so o `overview.md`: mora na raiz e e quente por contrato, e ninguem
-    linka para a sintese — entao propor mover ou esfriar seria sempre ruido.
+    Quente e funcao, nao popularidade. Um guia e ponto de PARTIDA — quase
+    ninguem aponta para ele, e e exatamente o que vale carregar em toda sessao.
+    Contar links de entrada inverte o sinal: o conteudo que o guia indexa sobe
+    no lugar dele. Por isso a declaracao e explicita (`guia: true`), nunca
+    inferida de topologia — a mesma contagem que produziu o defeito nao pode
+    ser a que o corrige. O `overview.md` e guia por contrato da skill.
+    """
+    return e.get("guia") or is_root_by_contract(e)
+
+
+def is_root_by_contract(e: dict) -> bool:
+    """Entrada cuja PASTA e definida pela skill, nao por juizo: so o `overview.md`.
+
+    Distinto de `is_guia`: um guia de componente (`adaptador-discord`) mora
+    dentro da pasta do componente e continua sujeito a checagem de mal-alocada.
     """
     return e.get("type") == "overview" or e["rel"].lower() == "overview.md"
 
@@ -169,6 +182,7 @@ def parse_entry(path: Path, root: Path) -> dict:
         "status": str(meta.get("status", "")).lower(),
         "updated": str(meta.get("updated", "")),
         "lacuna": str(meta.get("lacuna", meta.get("gap", ""))).lower() in {"true", "1", "sim", "yes"},
+        "guia": str(meta.get("guia", meta.get("hub", ""))).lower() in {"true", "1", "sim", "yes"},
         "confidence": str(meta.get("confianca", meta.get("confidence", ""))).lower(),
         "type": str(meta.get("type", meta.get("tipo", ""))).lower(),
         "sentences": split_sentences(body),
@@ -389,7 +403,7 @@ def analyze(root: Path, opt: dict) -> dict:
         by_col[e["collection"]].append(k)
     mal_alocadas = []
     for k, e in enumerate(content):
-        if is_fixed_place(e):
+        if is_root_by_contract(e):
             continue  # overview mora na raiz por definicao, nao e mal-alocado
         own = e["collection"]
         own_peers = [j for j in by_col[own] if j != k]
@@ -408,25 +422,34 @@ def analyze(root: Path, opt: dict) -> dict:
             })
     mal_alocadas.sort(key=lambda d: -d["ganho"])
 
-    # 4) temperatura por centralidade (links de entrada existentes)
+    # 4) temperatura por FUNCAO: quente e o guia, nao o mais citado.
+    #    A versao anterior propunha quente por links de entrada. Numa base com
+    #    entradas-indice a metrica se inverte — o conteudo que o guia indexa
+    #    sobe no lugar do guia, que por ser ponto de partida quase nao e citado.
     incoming: Counter = Counter()
     for e in content:
         for href in e["links"]:
             if href in idx:
                 incoming[href] += 1
     max_q = int(cfg.get("max_quentes", 5) or 5)
-    ranked = sorted(content, key=lambda e: -incoming[e["rel"]])
     temperatura = []
-    for e in ranked[:max_q]:
-        if e["temperatura"] != "quente" and incoming[e["rel"]] >= 2:
-            temperatura.append({"entry": e["rel"], "de": e["temperatura"] or "fria",
-                                "para": "quente", "links_entrada": incoming[e["rel"]]})
     for e in content:
-        if is_fixed_place(e):
-            continue  # overview e quente por definicao; ninguem linka a sintese
-        if e["temperatura"] == "quente" and incoming[e["rel"]] == 0:
+        if is_guia(e) and e["temperatura"] != "quente":
+            temperatura.append({"entry": e["rel"], "de": e["temperatura"] or "fria",
+                                "para": "quente", "porque": "guia da base (`guia: true`)"})
+        elif e["temperatura"] == "quente" and not is_guia(e):
             temperatura.append({"entry": e["rel"], "de": "quente", "para": "fria",
-                                "links_entrada": 0})
+                                "porque": "conteudo quente: carregado em toda sessao "
+                                          "sem ser porta de entrada de nada"})
+    guias = [e["rel"] for e in content if is_guia(e)]
+
+    # Centralidade sobrevive rebaixada a OBSERVACAO: um pico de citacoes pode
+    # denunciar um guia nao declarado, mas nunca promove sozinho.
+    mais_citadas = [
+        {"entry": e["rel"], "links_entrada": incoming[e["rel"]]}
+        for e in sorted(content, key=lambda x: -incoming[x["rel"]])[: max(5, opt["top"])]
+        if incoming[e["rel"]] >= 2 and not is_guia(e)
+    ]
 
     # 5) deriva do indice: entradas ausentes do README
     index_file = root / str(cfg.get("indice", "README.md"))
@@ -483,6 +506,9 @@ def analyze(root: Path, opt: dict) -> dict:
         "mal_alocadas": mal_alocadas,
         "links_sugeridos": links_sugeridos,
         "temperatura": temperatura,
+        "mais_citadas": mais_citadas,
+        "guias": guias,
+        "max_quentes": max_q,
         "ciclo_de_vida": ciclo_de_vida,
         "contradicoes": contradicoes,
         "deriva_indice": deriva,
@@ -522,10 +548,25 @@ def render_md(d: dict) -> str:
     out.append("")
 
     out.append(f"## Temperatura — reavaliar? ({len(d['temperatura'])})")
+    out.append("> Quente e **funcao**, nao popularidade: o que vale carregar em toda sessao "
+               "sao os guias (`guia: true`) — sintese, mapas de ramo, portas de entrada de "
+               "componente. Conteudo, por mais citado que seja, e frio e entra sob demanda.")
     for x in d["temperatura"]:
-        out.append(f"- `{x['entry']}` — {x['de']} → {x['para']} "
-                   f"({x['links_entrada']} link(s) de entrada)")
+        out.append(f"- `{x['entry']}` — {x['de']} → {x['para']} ({x['porque']})")
     if not d["temperatura"]:
+        out.append("- (nenhuma)")
+    if len(d["guias"]) > d["max_quentes"]:
+        out.append(f"- ⚠ {len(d['guias'])} guias declarados para um limite de "
+                   f"{d['max_quentes']} quentes — ou a base tem ramos demais, ou "
+                   f"`guia: true` virou etiqueta de importancia.")
+    out.append("")
+
+    out.append(f"## Mais citadas — algum guia nao declarado? ({len(d['mais_citadas'])})")
+    out.append("> Observacao, nao recomendacao. Muitos links de entrada normalmente indicam "
+               "conteudo bom — mas ocasionalmente denunciam um hub que ninguem marcou.")
+    for x in d["mais_citadas"]:
+        out.append(f"- `{x['entry']}` — {x['links_entrada']} link(s) de entrada")
+    if not d["mais_citadas"]:
         out.append("- (nenhuma)")
     out.append("")
 

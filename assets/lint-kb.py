@@ -5,7 +5,8 @@ Uso:
 
 Checagens (sem dependencias externas):
   ERRO  -> exit 1 : links .md internos quebrados; mais quentes que max_quentes
-  AVISO -> exit 0 : orfas (sem links de/para); wikilink sem destino ou ambiguo;
+  AVISO -> exit 0 : quente sem ser guia; orfas (sem links de/para);
+                    wikilink sem destino ou ambiguo;
                     status 'a validar' antigo (>90d); confianca baixa; lacunas;
                     titulos duplicados; frontmatter faltando
 
@@ -132,6 +133,9 @@ def parse_entry(path: Path, root: Path) -> dict:
         "temperatura": meta.get("temperatura", ""),
         "confidence": str(meta.get("confianca", meta.get("confidence", ""))).lower(),
         "gap": bool(meta.get("lacuna", meta.get("gap", False))),
+        "guia": str(meta.get("guia", meta.get("hub", ""))).lower() in {"true", "1", "sim", "yes"}
+                or str(meta.get("type", "")).lower() == "overview"
+                or rel.lower() == "overview.md",
         "has_frontmatter": bool(m),
         "is_index": path.name.lower() == "readme.md",
         "links": links,
@@ -189,6 +193,12 @@ def main() -> int:
         errors.append(f"{len(quentes)} entradas quentes (limite {limit}): "
                       + ", ".join(e["rel"] for e in quentes))
 
+    # Quente sem ser guia (AVISO): quente e funcao, nao popularidade. So guias
+    # — sintese, mapas de ramo, portas de entrada — merecem toda sessao.
+    for e in quentes:
+        if not e["guia"]:
+            warnings.append(f"quente sem `guia: true` (conteudo em toda sessao?): {e['rel']}")
+
     # Indice reverso para orfas
     incoming: dict[str, int] = {e["rel"]: 0 for e in entries}
     for e in entries:
@@ -196,8 +206,8 @@ def main() -> int:
             if href in incoming:
                 incoming[href] += 1
     for e in entries:
-        if e["is_index"]:
-            continue  # indice e o mapa, nao uma entrada orfa
+        if e["is_index"] or e["guia"]:
+            continue  # indice/guia e ponto de partida: nao ser citado e o normal
         if incoming[e["rel"]] == 0 and not e["links"]:
             warnings.append(f"orfa (sem links de/para): {e['rel']}")
 

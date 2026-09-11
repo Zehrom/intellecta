@@ -92,7 +92,7 @@ Capture should be almost frictionless. The only things that genuinely need a hum
 3. Add a line to the base's `README.md` index (recent items / theme map) and, if the base uses `log.md`, a one-line operation record (date · what · which entries).
 
 **Minimal-frontmatter philosophy:** a valid entry needs only an `# H1` + the right folder. `type` is a free label, inferred from the folder. Add other fields only when they earn their place:
-- `temperatura: quente` — the agent should always load it (cap ~5/base).
+- `guia: true` + `temperatura: quente` — an **index entry**: exists to say where things live, so it is worth loading every session (cap ~5/base). Hot is a *function*, not popularity.
 - `confidence: low` / `lacuna: true` — quality signals that drive the linter and show in the wiki + `llms.txt`.
 - `favorite`, `tags`, `owner` — when useful for the wiki.
 
@@ -114,8 +114,8 @@ it almost certainly was not read properly.
 ## Query flow (replacing RAG, saving tokens)
 
 Entries have two temperature levels:
-- **Hot** (`temperatura: quente`): loaded into context every session. Use for architecture, active conventions, live decisions. Recommended limit: 5 per base.
-- **Cold** (default): loaded on demand, when the index points to them.
+- **Hot** (`guia: true` + `temperatura: quente`): loaded into context every session. Reserved for **index entries** — the synthesis (`overview.md`, hot by contract), branch maps, a component's front door. What makes an entry hot is its *function* as a starting point, never how often it is cited: a hub is what everyone departs from, so almost nobody links *to* it, while the dense content it indexes collects the links. Recommended limit: 5 per base — a consequence of how few hubs a base really has, not an arbitrary cap.
+- **Cold** (default): loaded on demand, when the index points to them. All content is cold, however central.
 
 **Decode terms first.** If the base has a `lexico/`, `llms.txt` opens with a **Léxico** section (and `data/lexico.json` is available). Resolve the user's shorthand / acronyms / nicknames against it *before* answering: `errado` → use the correct `significado`, never the literal alias (flag the misconception); `deprecated` → prefer the current term; `ambiguo` → disambiguate by context; `canonical` → use directly.
 

@@ -14,11 +14,11 @@
 
 ## Periodic linting
 
-Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base>` — it flags broken internal `.md` links and hot overflow (`> max_quentes`) as **errors** (exit 1), plus orphans, stale `to validate`, low confidence, gaps, duplicate titles, and missing frontmatter as **warnings**. The index (`README.md`) is exempt. Then review by hand:
+Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base>` — it flags broken internal `.md` links and hot overflow (`> max_quentes`) as **errors** (exit 1), plus hot-without-`guia: true`, orphans, stale `to validate`, low confidence, gaps, duplicate titles, and missing frontmatter as **warnings**. The index (`README.md`) and every `guia: true` entry are exempt from the orphan check — a starting point nobody links to is behaving correctly. Then review by hand:
 
 1. **Stale status**: `to validate` entries that can now be approved or discarded; `superseded` decisions still marked as `approved`.
 2. **Resolved questions**: open questions implicitly answered by more recent entries — promote to decision or procedure.
-3. **Wrong temperature**: frequently consulted entries that should be `hot`; `hot` entries rarely accessed that can go `cold`.
+3. **Wrong temperature**: hot is for **index entries** (`guia: true`) — entries that exist to say where things live. An entry that is hot without being a guide is content paid for in every session: cool it. A guide left cold is a front door nobody opens: heat it. Do not read the citation count as evidence either way — a hub is departed *from*, so its inbound links stay near zero while the content it indexes accumulates them. Many inbound links on one entry is worth a look only as a hint that an undeclared hub is hiding there.
 4. **Gaps & confidence**: topics referenced across entries but with no dedicated entry — create a stub marked `lacuna: true`; revisit existing `lacuna` stubs that can now be filled in. Entries with `confidence: low` — gather sources to raise confidence, or flag for review.
 5. **Duplicates**: entries covering the same topic with the same conclusion — merge them.
 6. Update the `README.md` index after linting.

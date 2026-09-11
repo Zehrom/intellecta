@@ -55,7 +55,7 @@ See the [feature comparison](#comparison) below.
 ## Features
 
 **For the agent (token efficiency)**
-- Hot/cold temperature layers — `temperatura: quente` entries load automatically every session (architecture, active conventions, live decisions). Everything else is cold, loaded on demand.
+- Hot/cold temperature layers — `guia: true` + `temperatura: quente` entries load automatically every session. Hot is reserved for **index entries**: the synthesis, branch maps, a component's front door. Everything else is cold, loaded on demand, however often it is cited.
 - Index-first retrieval: `README.md` → hot entries → one cold entry → done. Replaces RAG for most project knowledge at a fraction of the token cost.
 - Automatic backlinks: `links_to` (forward references) and `cited_by` (reverse index) computed at build time from Markdown links.
 - `llms.txt` curated index at the base root (llms.txt standard) — a machine-readable map linking to the real entries, hot first. Its real consumers today are coding agents (Cursor, Claude Code, Continue, Cline), not web crawlers.
@@ -74,7 +74,7 @@ See the [feature comparison](#comparison) below.
 **For the workflow**
 - One `.kb.yml` per base — the skill reads it and respects it, no global config
 - Supports parallel bases with distinct roles (personal vs. official) and routing between them
-- Linter (`lint-kb.py`): broken `.md` links and hot overflow as errors; orphans, stale status, low confidence, gaps, duplicate titles as warnings
+- Linter (`lint-kb.py`): broken `.md` links and hot overflow as errors; hot-without-`guia`, orphans, stale status, low confidence, gaps, duplicate titles as warnings
 - Bulk frontmatter normalizer (`frontmatter-kb.py`): fills missing frontmatter across all `.md` in one pass (dry-run by default, `--write` to apply)
 - Works with both Claude Code (`/intellecta`) and Codex CLI
 
@@ -152,6 +152,7 @@ type: conceito                  # else inferred from the folder (decisoes → de
 status: aprovado                # aprovado | a validar | obsoleto
 tags: [tag-a, tag-b]
 favorite: false                 # true = selected by default when the wiki opens
+guia: true                      # index entry: says where things live — the reason to be hot
 temperatura: quente             # quente = loaded every session | fria (default) = on demand
 confianca: alta                 # quality signal: alta | media | baixa  (lacuna: true marks a gap)
 ---
@@ -315,7 +316,7 @@ The flow: capture → `frontmatter-kb --write` → `build-wiki` (or the watcher)
 python assets/intellecta-kb.py <base>          # Markdown dossier (--json for machine output)
 ```
 
-The script is the deterministic skeleton: it computes TF-IDF cosine similarity across entries (no embeddings, no network, stdlib only) and emits a **shortlist of candidates** in seven buckets — near-duplicates (merge?), mislocated entries (move?), suggested links (close but unlinked), temperature shifts (by inbound-link centrality), lifecycle drift (stale status), **contradictions**, and index drift (missing from the README) — plus a compact **semantic map** (title + summary per entry).
+The script is the deterministic skeleton: it computes TF-IDF cosine similarity across entries (no embeddings, no network, stdlib only) and emits a **shortlist of candidates** in seven buckets — near-duplicates (merge?), mislocated entries (move?), suggested links (close but unlinked), temperature shifts (by function — `guia: true`, never by citation count), lifecycle drift (stale status), **contradictions**, and index drift (missing from the README) — plus a compact **semantic map** (title + summary per entry).
 
 **Contradictions get quoted, not scored.** Two entries can each be well-formed and jointly wrong — the most dangerous defect a base can carry, because both read as true. The dossier flags topically-close pairs on three lexical signals — the same term with disjoint numbers (`TTL de 300s` vs `TTL de 900s`), one side negating what the other asserts, or two live decisions on one topic with neither marked `superseded` — and always prints **both conflicting excerpts**, so the judgment comes from the text.
 
@@ -360,7 +361,7 @@ larger real base ( 9 long docs): 24,264 → 5,904 tokens  ·  76% fewer
 
 The savings **grow with the base**: *dump* scales with the whole vault, while *index-first* stays roughly flat (index + hot + one entry). Token counts use `tiktoken` when installed, else a ~4-chars/token estimate — the ratio is tokenizer-independent.
 
-Recommended limit: **5 hot entries per base** — things you'd always want the agent to know: current architecture decisions, naming conventions, open blockers, team agreements.
+Recommended limit: **5 hot entries per base** — and since hot means `guia: true`, that ceiling is mostly a consequence: a base has few genuine front doors. The synthesis, the branch map, the entry point of each live component.
 
 **But cheap is only half the claim.** `tokens-kb.py` assumes the right entry was found — the "one cold entry" in its arithmetic is the target you handed it. Whether the index carries enough signal to *reach* that entry is a separate question, and `eval-kb.py` is what answers it:
 

@@ -55,7 +55,7 @@ Veja a tabela de comparação abaixo.
 ## Recursos
 
 **Para o agente (eficiência de token)**
-- Camadas de temperatura quente/fria — entradas `temperatura: quente` carregam automaticamente toda sessão (arquitetura, convenções ativas, decisões vivas). O resto é frio, carregado sob demanda.
+- Camadas de temperatura quente/fria — entradas `guia: true` + `temperatura: quente` carregam automaticamente toda sessão. Quente é reservado a **entradas-índice**: a síntese, mapas de ramo, a porta de entrada de um componente. O resto é frio, carregado sob demanda, por mais citado que seja.
 - Recuperação índice-primeiro: `README.md` → entradas quentes → uma entrada fria → fim. Substitui RAG para a maior parte do conhecimento de projeto a uma fração do custo em tokens.
 - Backlinks automáticos: `links_to` (referências de saída) e `cited_by` (índice reverso) calculados no build a partir dos links Markdown.
 - Índice `llms.txt` na raiz da base (padrão llms.txt) — um mapa legível por máquina com links para as entradas reais, quentes primeiro. Seus consumidores reais hoje são agentes de código (Cursor, Claude Code, Continue, Cline), não crawlers da web.
@@ -74,7 +74,7 @@ Veja a tabela de comparação abaixo.
 **Para o fluxo de trabalho**
 - Um `.kb.yml` por base — a skill lê e respeita, sem config global
 - Suporta bases paralelas com papéis distintos (pessoal vs. oficial) e roteamento entre elas
-- Linter (`lint-kb.py`): links `.md` quebrados e excesso de quentes como erros; órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
+- Linter (`lint-kb.py`): links `.md` quebrados e excesso de quentes como erros; quente sem `guia`, órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
 - Normalizador de frontmatter em massa (`frontmatter-kb.py`): preenche o frontmatter faltante em todos os `.md` de uma vez (dry-run por padrão, `--write` aplica)
 - Funciona com Claude Code (`/intellecta`) e Codex CLI
 
@@ -152,6 +152,7 @@ type: conceito                  # senão inferido da pasta (decisoes → decisao
 status: aprovado                # aprovado | a validar | obsoleto
 tags: [tag-a, tag-b]
 favorite: false                 # true = selecionada por padrão ao abrir a wiki
+guia: true                      # entrada-índice: diz onde as coisas moram — a razão de ser quente
 temperatura: quente             # quente = carrega toda sessão | fria (padrão) = sob demanda
 confianca: alta                 # sinal de qualidade: alta | media | baixa  (lacuna: true marca uma lacuna)
 ---
@@ -315,7 +316,7 @@ O **Curador** é a curadoria ativa do Intellecta, com duas metades: mantém limp
 python assets/intellecta-kb.py <base>          # dossiê em Markdown (--json para saída de máquina)
 ```
 
-O script é o esqueleto determinístico: calcula similaridade por cosseno TF-IDF entre as entradas (sem embeddings, sem rede, só stdlib) e emite um **shortlist de candidatos** em sete grupos — quase-duplicatas (fundir?), entradas mal-alocadas (mover?), links sugeridos (próximos mas sem ligação), trocas de temperatura (por centralidade de links de entrada), deriva de ciclo de vida (status velho), **contradições** e deriva do índice (ausentes do README) — mais um **mapa semântico** compacto (título + resumo por entrada).
+O script é o esqueleto determinístico: calcula similaridade por cosseno TF-IDF entre as entradas (sem embeddings, sem rede, só stdlib) e emite um **shortlist de candidatos** em sete grupos — quase-duplicatas (fundir?), entradas mal-alocadas (mover?), links sugeridos (próximos mas sem ligação), trocas de temperatura (por função — `guia: true`, nunca por contagem de citações), deriva de ciclo de vida (status velho), **contradições** e deriva do índice (ausentes do README) — mais um **mapa semântico** compacto (título + resumo por entrada).
 
 **Contradição se cita, não se pontua.** Duas entradas podem estar bem-formadas cada uma e erradas juntas — o defeito mais perigoso que uma base carrega, porque as duas soam verdadeiras. O dossiê sinaliza pares topicamente próximos por três sinais léxicos — o mesmo termo com números disjuntos (`TTL de 300s` vs `TTL de 900s`), um lado negando o que o outro afirma, ou duas decisões vivas sobre o mesmo tema sem nenhuma marcada como `superseded` — e sempre imprime **os dois trechos em conflito**, para o juízo sair do texto.
 
@@ -360,7 +361,7 @@ base real maior     ( 9 docs longos): 24.264 → 5.904 tokens  ·  76% menos
 
 A economia **cresce com a base**: o *dump* escala com o cofre inteiro, enquanto o *index-first* fica ~constante (índice + quentes + uma entrada). A contagem usa `tiktoken` se instalado, senão estimativa ~4 chars/token — a razão independe do tokenizador.
 
-Limite recomendado: **5 entradas quentes por base** — coisas que você sempre quer que o agente saiba: decisões de arquitetura atuais, convenções de nomenclatura, bloqueios abertos, acordos do time.
+Limite recomendado: **5 entradas quentes por base** — e como quente quer dizer `guia: true`, esse teto é em boa parte consequência: uma base tem poucas portas de entrada de verdade. A síntese, o mapa de ramos, o ponto de entrada de cada componente vivo.
 
 **Mas barato é só metade da afirmação.** O `tokens-kb.py` pressupõe que a entrada certa foi encontrada — a "uma entrada fria" da conta é o alvo que você informou. Se o índice carrega sinal suficiente para *chegar* nessa entrada é outra pergunta, e quem responde é o `eval-kb.py`:
 

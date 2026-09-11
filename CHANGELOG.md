@@ -8,6 +8,56 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.7.0] — 2026-09-11
+
+### Alterado
+
+- **Quente passa a ser função, não popularidade.** A dimensão de temperatura do
+  `intellecta-kb.py` propunha quente por contagem de links de entrada, o que assume
+  que importância = ser citado. Numa base com **entradas-índice** — a página que
+  existe para dizer onde cada coisa mora — a métrica se inverte: o índice é ponto de
+  partida, então quase ninguém aponta para ele, e é exatamente o que mais vale
+  carregar em toda sessão. Medido numa base de 68 entradas: `mesa-varias-vozes` (19
+  links de entrada), `discord-primeiro-livekit-depois` (16) e `spike-tts-cascata` (13)
+  eram propostas para promover — as três são conteúdo; `adaptador-discord` (3),
+  `mapa-de-ramos` (5) e `overview.md` (0) eram propostas para esfriar — as três são
+  guias. O oposto do certo, com o número aparentemente a favor.
+- **Campo novo `guia: true`** (alias `hub`): declara uma entrada-índice. Ortogonal ao
+  `type` — `adaptador-discord` é ao mesmo tempo `type: componente` e guia, e pôr as
+  duas coisas no mesmo campo forçaria escolher uma. Opcional como `lacuna` e
+  `confidence`; o `frontmatter-kb.py` **não** o escreve em toda entrada. `overview.md`
+  é guia implícito, por contrato da skill.
+- **Declaração, nunca inferência.** Descartada a heurística de razão
+  saída÷entrada alta: é circular (usa a mesma contagem que produziu o defeito) e uma
+  entrada nova e bem linkada tem exatamente o mesmo formato de um hub.
+- **Sem chave de configuração.** Cogitou-se `criterio_quente: funcao | centralidade`
+  no `.kb.yml`; descartado por duplicar a semântica da skill em toda a documentação e
+  no linter para um ganho que a declaração já dá: base de referência pura não declara
+  guia nenhum, e a dimensão simplesmente para de propor promoção.
+- **Centralidade rebaixada a observação.** Grupo novo *Mais citadas — algum guia não
+  declarado?* no dossiê: muitos links de entrada em geral indicam conteúdo bom, mas
+  ocasionalmente denunciam um hub que ninguém marcou. Observação, não recomendação.
+- **`max_quentes` muda de alvo.** O erro de estouro continua como grade de proteção,
+  mas o limite de 5 deixa de ser arbitrário: uma base tem poucas portas de entrada
+  por natureza. O dossiê avisa quando há mais guias declarados que o limite — ou a
+  base tem ramos demais, ou `guia: true` virou etiqueta de importância.
+
+### Adicionado
+
+- **Aviso no linter: quente sem `guia: true`.** O defeito real não é a quantidade de
+  quentes, é conteúdo carregado em toda sessão sem ser porta de entrada de nada —
+  e até agora nada avisava sobre isso.
+- Guias ficam **isentos da checagem de órfã**, como o índice já era: um ponto de
+  partida que ninguém cita está se comportando corretamente.
+
+### Corrigido
+
+- **O caso especial `is_fixed_place` vira critério geral.** Ele fundia duas coisas
+  distintas: *morar na raiz por contrato* (só o `overview.md`) e *ser hub* (guias em
+  geral). Agora são `is_root_by_contract` (isenta de mal-alocada) e `is_guia` (rege a
+  temperatura) — um guia de componente mora dentro da pasta do componente e continua
+  sujeito à checagem de mal-alocada, como deve.
+
 ## [0.6.2] — 2026-09-11
 
 ### Corrigido
