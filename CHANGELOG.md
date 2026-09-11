@@ -34,9 +34,14 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   no `.kb.yml`; descartado por duplicar a semântica da skill em toda a documentação e
   no linter para um ganho que a declaração já dá: base de referência pura não declara
   guia nenhum, e a dimensão simplesmente para de propor promoção.
-- **Centralidade rebaixada a observação.** Grupo novo *Mais citadas — algum guia não
-  declarado?* no dossiê: muitos links de entrada em geral indicam conteúdo bom, mas
-  ocasionalmente denunciam um hub que ninguém marcou. Observação, não recomendação.
+- **Centralidade rebaixada a observação, no eixo certo.** Grupo novo *Guias não
+  declarados* no dossiê, que procura pelos links de **saída**. [Kleinberg
+  (HITS, 1999)](https://en.wikipedia.org/wiki/HITS_algorithm) separa os dois papéis:
+  *authority* é a página apontada por muitos — conteúdo; *hub* é a que aponta para
+  muitos — a lista de recursos que guia até as authorities. Procurar hub no in-degree
+  é perguntar às authorities se elas são hubs. O sinal é apontar para mais gente do
+  que aponta para você. Observação, não recomendação: pode ser um mapa que ninguém
+  marcou, ou só uma entrada bem conectada.
 - **`max_quentes` muda de alvo.** O erro de estouro continua como grade de proteção,
   mas o limite de 5 deixa de ser arbitrário: uma base tem poucas portas de entrada
   por natureza. O dossiê avisa quando há mais guias declarados que o limite — ou a

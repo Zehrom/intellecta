@@ -16,6 +16,7 @@ Sinais gerados:
   - mal_alocadas  : entrada mais parecida com OUTRA colecao que com a sua.
   - links         : pares semanticamente proximos ainda sem link entre si.
   - temperatura   : quente/fria por FUNCAO (`guia: true`), nao por centralidade.
+  - guias         : hubs nao declarados (out-degree > in-degree), p/ marcar `guia`.
   - ciclo_de_vida : status que destoa dos sinais (rascunho citado/robusto; 'a validar' velho).
   - contradicoes  : pares proximos que se contradizem (valor divergente, polaridade
                     oposta, decisoes vivas concorrentes) — com os DOIS trechos citados.
@@ -443,13 +444,20 @@ def analyze(root: Path, opt: dict) -> dict:
                                           "sem ser porta de entrada de nada"})
     guias = [e["rel"] for e in content if is_guia(e)]
 
-    # Centralidade sobrevive rebaixada a OBSERVACAO: um pico de citacoes pode
-    # denunciar um guia nao declarado, mas nunca promove sozinho.
-    mais_citadas = [
-        {"entry": e["rel"], "links_entrada": incoming[e["rel"]]}
-        for e in sorted(content, key=lambda x: -incoming[x["rel"]])[: max(5, opt["top"])]
-        if incoming[e["rel"]] >= 2 and not is_guia(e)
-    ]
+    # Guia nao declarado: detecta-se por links de SAIDA, nunca de entrada.
+    # Kleinberg (HITS, 1999) separa os dois papeis: `authority` e a pagina
+    # apontada por muitos — conteudo; `hub` e a que aponta para muitos — lista
+    # de recursos que guia ate as authorities. Procurar hub no in-degree e
+    # perguntar as authorities se elas sao hubs. O sinal e apontar para mais
+    # gente do que aponta para voce.
+    outgoing = {e["rel"]: sum(1 for h in e["links"] if h in idx) for e in content}
+    guias_nao_declarados = [
+        {"entry": e["rel"], "saida": outgoing[e["rel"]], "entrada": incoming[e["rel"]]}
+        for e in sorted(content, key=lambda x: incoming[x["rel"]] - outgoing[x["rel"]])
+        if not is_guia(e)
+        and outgoing[e["rel"]] >= 3
+        and outgoing[e["rel"]] > incoming[e["rel"]]
+    ][: max(5, opt["top"])]
 
     # 5) deriva do indice: entradas ausentes do README
     index_file = root / str(cfg.get("indice", "README.md"))
@@ -506,7 +514,7 @@ def analyze(root: Path, opt: dict) -> dict:
         "mal_alocadas": mal_alocadas,
         "links_sugeridos": links_sugeridos,
         "temperatura": temperatura,
-        "mais_citadas": mais_citadas,
+        "guias_nao_declarados": guias_nao_declarados,
         "guias": guias,
         "max_quentes": max_q,
         "ciclo_de_vida": ciclo_de_vida,
@@ -561,12 +569,13 @@ def render_md(d: dict) -> str:
                    f"`guia: true` virou etiqueta de importancia.")
     out.append("")
 
-    out.append(f"## Mais citadas — algum guia nao declarado? ({len(d['mais_citadas'])})")
-    out.append("> Observacao, nao recomendacao. Muitos links de entrada normalmente indicam "
-               "conteudo bom — mas ocasionalmente denunciam um hub que ninguem marcou.")
-    for x in d["mais_citadas"]:
-        out.append(f"- `{x['entry']}` — {x['links_entrada']} link(s) de entrada")
-    if not d["mais_citadas"]:
+    out.append(f"## Guias nao declarados — marcar `guia: true`? ({len(d['guias_nao_declarados'])})")
+    out.append("> Entradas que apontam para mais gente do que aponta para elas — a assinatura "
+               "de um hub (Kleinberg, HITS). Observacao, nao recomendacao: pode ser um mapa "
+               "que ninguem marcou, ou so uma entrada bem conectada. Leia antes de declarar.")
+    for x in d["guias_nao_declarados"]:
+        out.append(f"- `{x['entry']}` — {x['saida']} de saida × {x['entrada']} de entrada")
+    if not d["guias_nao_declarados"]:
         out.append("- (nenhuma)")
     out.append("")
 
