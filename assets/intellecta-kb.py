@@ -36,7 +36,7 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra
 
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 WORD_RE = re.compile(r"[a-z0-9]{3,}")

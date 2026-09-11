@@ -28,7 +28,7 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓ / —
 
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md", "claude.md", "readme.md"}  # readme = indice, nao entrada
 
 # Ordem canonica das chaves no bloco criado/completado.

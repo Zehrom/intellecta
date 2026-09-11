@@ -10,6 +10,22 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+### Adicionado
+- **`eval-kb.py` — harness de roteamento.** O `tokens-kb.py` mede o *custo* do
+  index-first **assumindo** que a entrada certa foi achada (a "uma entrada fria"
+  da conta é o alvo informado). A afirmação que sustenta o método — o índice
+  carrega sinal suficiente para *chegar* nela? — nunca era testada. Agora é:
+  `--scaffold` cria `eval/questions.md` (perguntas + entrada-gabarito, escritas
+  pela IA e versionadas), a montagem gera `eval/run.json` (gabarito + contabilidade)
+  e `eval/picks.json` (**folha de respostas sem gabarito** — é o único arquivo que
+  a IA abre ao rotear), e `--score` reporta **acerto de roteamento × custo em
+  tokens**. Mede roteamento, não qualidade de resposta: auto-avaliação de resposta
+  seria viés com cara de número. Cada erro nomeia uma entrada que existe e não foi
+  alcançada — defeito do *índice*, que vira input da próxima passada do Curador.
+  Protocolo e regras anti-vazamento em `references/eval.md`; smoke na CI.
+- `eval/` entrou nas listas de exclusão de todos os scripts, para o gabarito não
+  virar entrada da wiki nem aviso de órfã no linter.
+
 ### Mudado
 - **"LLM-wiki" passa a ser categoria, não nome emprestado.** A tagline dizia
   "Intellecta é o curador LLM-Wiki", o que lia como se o produto cuidasse do

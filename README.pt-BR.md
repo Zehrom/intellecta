@@ -362,6 +362,16 @@ A economia **cresce com a base**: o *dump* escala com o cofre inteiro, enquanto 
 
 Limite recomendado: **5 entradas quentes por base** — coisas que você sempre quer que o agente saiba: decisões de arquitetura atuais, convenções de nomenclatura, bloqueios abertos, acordos do time.
 
+**Mas barato é só metade da afirmação.** O `tokens-kb.py` pressupõe que a entrada certa foi encontrada — a "uma entrada fria" da conta é o alvo que você informou. Se o índice carrega sinal suficiente para *chegar* nessa entrada é outra pergunta, e quem responde é o `eval-kb.py`:
+
+```
+python ~/.claude/skills/intellecta/assets/eval-kb.py <base> --scaffold   # escreva as perguntas
+python ~/.claude/skills/intellecta/assets/eval-kb.py <base>              # monta a rodada
+python ~/.claude/skills/intellecta/assets/eval-kb.py <base> --score      # acerto x custo
+```
+
+O agente vê só o índice e as entradas quentes, diz qual entrada fria abriria, e o script confere contra o gabarito de cada pergunta — então a manchete é **acerto de roteamento a um custo medido**, nunca um sem o outro. É detector de regressão e sonda de qualidade do índice, não benchmark adversarial: diz com confiança se o índice de hoje roteia melhor que o do mês passado. Cada erro aponta uma entrada que existe e não foi alcançada — defeito do índice, e entrada direta para a próxima passada do Curador.
+
 ---
 
 ## Estrutura do repo
@@ -389,6 +399,7 @@ intellecta/
 │   ├── init-kb.py          # adota um projeto existente (presets dev/pessoal/docs)
 │   ├── frontmatter-kb.py   # normalizador de frontmatter em massa (dry-run / --write)
 │   ├── tokens-kb.py        # mede o custo em tokens index-first vs base inteira
+│   ├── eval-kb.py          # harness de roteamento — o índice chega na entrada certa?
 │   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expõe a base a qualquer cliente
 │   ├── intellecta-kb.py    # dossiê do Curador: candidatos TF-IDF (dups, deriva, contradições)
 │   ├── curador-kb.py       # contrato de persistência: CLAUDE.md/AGENTS.md + hook SessionStart

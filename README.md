@@ -362,6 +362,16 @@ The savings **grow with the base**: *dump* scales with the whole vault, while *i
 
 Recommended limit: **5 hot entries per base** — things you'd always want the agent to know: current architecture decisions, naming conventions, open blockers, team agreements.
 
+**But cheap is only half the claim.** `tokens-kb.py` assumes the right entry was found — the "one cold entry" in its arithmetic is the target you handed it. Whether the index carries enough signal to *reach* that entry is a separate question, and `eval-kb.py` is what answers it:
+
+```
+python ~/.claude/skills/intellecta/assets/eval-kb.py <base> --scaffold   # write the questions
+python ~/.claude/skills/intellecta/assets/eval-kb.py <base>              # build the run
+python ~/.claude/skills/intellecta/assets/eval-kb.py <base> --score      # accuracy x cost
+```
+
+The agent sees only the index and the hot entries, names the one cold entry it would open, and the script scores that against each question's gold entry — so the headline is **routing accuracy at a measured token cost**, not one without the other. It is a regression detector and an index-quality probe, not an adversarial benchmark: it tells you reliably whether today's index routes better than last month's. Every miss names an entry that exists and was not reached — an index defect, and the input to the next Curador pass.
+
 ---
 
 ## Repo layout
@@ -377,6 +387,7 @@ intellecta/
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md
 │   ├── curador.md          # tidy-up protocol + persistence contract
 │   ├── ingest.md           # ingesting outside material into the base
+│   ├── eval.md             # routing harness: accuracy x token cost
 │   ├── artifacts.md        # HTML wiki, llms.txt, RAG export, MCP server
 │   ├── maintenance.md      # linting, frontmatter normalization, Git
 │   ├── models.md           # templates: .kb.yml, index, entry, decision, source, log
@@ -389,6 +400,7 @@ intellecta/
 │   ├── init-kb.py          # adopt an existing project (presets dev/pessoal/docs)
 │   ├── frontmatter-kb.py   # bulk frontmatter normalizer (dry-run / --write)
 │   ├── tokens-kb.py        # measures index-first vs whole-base token cost
+│   ├── eval-kb.py          # routing harness — does the index reach the right entry?
 │   ├── mcp-kb.py           # MCP server (pure stdlib) — exposes the base to any client
 │   ├── intellecta-kb.py    # Curador dossier: TF-IDF candidates (dups, drift, contradictions)
 │   ├── curador-kb.py       # persistence contract: CLAUDE.md/AGENTS.md + SessionStart hook

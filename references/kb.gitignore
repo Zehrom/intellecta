@@ -15,3 +15,7 @@ Thumbs.db
 
 # Workspace do Obsidian (se você também abre a base no Obsidian)
 .obsidian/
+
+# Eval: versione eval/questions.md (o gabarito); o resto e derivado
+eval/run.json
+eval/picks.json

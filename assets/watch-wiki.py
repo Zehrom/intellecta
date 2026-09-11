@@ -15,7 +15,7 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
 BUILD = SKILL_DIR / "build-wiki.py"
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md"}
 INTERVAL = 1.0
 

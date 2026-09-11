@@ -28,7 +28,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em — / ✓
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
 EXCLUDE_FILES = {"log.md", "claude.md"}  # log, instrucoes de agente e raw/ nao viram entradas
 
 # Tokenizador para a economia index-first exibida no hero (mesma logica do tokens-kb.py).

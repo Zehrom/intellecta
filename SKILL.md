@@ -28,6 +28,7 @@ calls for it* — open the file, then act. Paths are relative to the skill folde
 | `references/adoption.md` | Creating a new base or adopting an existing project; full `.kb.yml` format and key aliases |
 | `references/collections.md` | Working with `lexico/`, `entidades/`, `analises/` or `overview.md` |
 | `references/ingest.md` | Material arriving from outside: a document, transcript, paper, exported page |
+| `references/eval.md` | Measuring whether the index actually routes — accuracy x token cost |
 | `references/curador.md` | The user says *curador* / asks to tidy, reorganize or de-duplicate the base; contradictions; installing the persistence contract |
 | `references/artifacts.md` | Generating the HTML wiki, `llms.txt` or the embedding export; serving the base over MCP |
 | `references/maintenance.md` | Linting, bulk frontmatter normalization, archiving, putting the base under Git |
@@ -134,6 +135,8 @@ Then go from light to heavy:
    - **A named person / team / service / tool carried the answer.** Add the dated, sourced fact to its `entidades/` page, creating the page if it does not exist.
 
    Keep it cheap: one entry per query at most, `log.md` gets one line, and nothing is written without telling the user what you filed and where. If you are unsure whether an answer is worth keeping, ask — do not inflate the base to look productive. A base that grows on every question is as broken as one that never grows.
+
+**Is it actually working?** `tokens-kb.py` proves the saving but assumes the right entry was found. To test the assumption — does the index carry enough signal to reach the right entry? — run the routing harness: **`references/eval.md`**. Every miss it reports is an index defect, and goes straight into the next Curador pass.
 
 This order — index → hot entries → one cold entry → attachment → code — is what replaces RAG with minimal token spend. To quantify it on a given base, run `python <skill>/assets/tokens-kb.py <path-to-base>`: it compares *dump* (index + every entry) against *index-first* (index + hot + one cold entry) and reports the token savings (typically 60–85%, growing with base size).
 

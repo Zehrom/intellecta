@@ -67,6 +67,32 @@ jobs:
           head -1 "$PROJ/README.md" | grep -q "Project README"   # repo readme preserved
           echo "init-kb ok"
 
+      - name: Smoke — eval harness (scaffold, build, score)
+        run: |
+          set -euo pipefail
+          KB="$(mktemp -d)"
+          printf 'nome: eval-fixture
+' > "$KB/.kb.yml"
+          mkdir -p "$KB/conceitos"
+          printf '# Index
+
+[Cache](conceitos/cache.md)
+' > "$KB/README.md"
+          printf '# Cache
+
+TTL de 300 segundos.
+' > "$KB/conceitos/cache.md"
+          python assets/eval-kb.py "$KB" --scaffold
+          printf -- '
+- q: Quanto tempo dura a sessao?
+  entry: conceitos/cache.md
+' >> "$KB/eval/questions.md"
+          python assets/eval-kb.py "$KB"
+          test -f "$KB/eval/picks.json"
+          python -c "import json,sys; p=sys.argv[1]+'/eval/picks.json'; d=json.load(open(p,encoding='utf-8')); assert all('gold' not in r for r in d['respostas']), 'gabarito vazou na folha de respostas'; d['respostas'][0]['pick']='conceitos/cache.md'; json.dump(d,open(p,'w',encoding='utf-8'))" "$KB"
+          python assets/eval-kb.py "$KB" --score | grep -q "1/1 (100.0%)"
+          echo "eval ok"
+
       - name: Smoke — MCP server (initialize, tools/list, tools/call)
         run: |
           set -euo pipefail
