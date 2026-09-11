@@ -11,7 +11,7 @@
 
 _An open product by **Zehrom**._
 
-**Intellecta** is the LLM-Wiki curator: a skill for **Claude Code** and **Codex CLI** (invoked as `/intellecta`) — and an **MCP server** for any other client (Cursor, Windsurf, Claude Desktop). Knowledge lives as Markdown on disk; the agent reads a lightweight index first and opens only what it needs. The source files are the source of truth — the browsable wiki, the `llms.txt` machine index, and the embedding feed are all generated, and the wiki opens straight from `file://`: no server, no build pipeline, no Node.js.
+**Intellecta** builds and curates an LLM-wiki for your project: a skill for **Claude Code** and **Codex CLI** (invoked as `/intellecta`) — and an **MCP server** for any other client (Cursor, Windsurf, Claude Desktop). Knowledge lives as Markdown on disk; the agent reads a lightweight index first and opens only what it needs. The source files are the source of truth — the browsable wiki, the `llms.txt` machine index, and the embedding feed are all generated, and the wiki opens straight from `file://`: no server, no build pipeline, no Node.js.
 
 ---
 
@@ -23,11 +23,9 @@ RAG is the usual answer: chunk, embed, index, retrieve. It works at scale, but i
 
 ---
 
-## The method — LLM-Wiki
+## The method — LLM-wiki
 
-The pattern is Andrej Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) (April 2026): immutable `raw/` sources, an LLM-maintained Markdown wiki on top, a schema file the agent reads, and three operations — ingest, query, lint. Intellecta is that pattern turned into a maintained tool: deterministic stdlib scripts instead of conventions in prose, a hot/cold context budget, a linter, a persistence contract, and generated artifacts (static wiki, `llms.txt`, MCP server).
-
-**Intellecta** is opinionated. Five tenets:
+An **LLM-wiki** is a Markdown wiki an agent builds and maintains over immutable sources. Intellecta is one, and it is opinionated. Five tenets:
 
 - **Markdown is the truth.** Everything else — wiki, indexes, embeddings — is generated and disposable. Edit the `.md`, regenerate.
 - **Index before content.** The agent reads a light index, then opens *one* entry. It never loads the whole vault.
@@ -36,6 +34,8 @@ The pattern is Andrej Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442
 - **Capture costs nothing.** Drop a note with a title and a body; type, id, date, and links are inferred.
 
 The loop is **`capture → link → lint`**: write the note, let backlinks form, run the linter. That's the whole discipline.
+
+**Prior art.** The shape has several parents: Zettelkasten's atomic linked notes, the source-then-derived split of docs-as-code, and [A-MEM](https://arxiv.org/abs/2502.12110) (NeurIPS 2025), which formalized agentic Zettelkasten memory. Andrej Karpathy named and popularized it as [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) in April 2026, and the family resemblance is real — immutable `raw/`, a generated wiki, a schema file, an ingest/query/lint triad. That is the skeleton. What Intellecta adds is everything that keeps a base alive past week three: a hot/cold context budget, `.kb.yml` per base, a persistence contract, a linter that is code rather than instruction, a Léxico, a TF-IDF curation dossier, a static wiki, and an MCP server. "LLM-wiki" is used here as a category, the way "docs-as-code" is.
 
 ---
 

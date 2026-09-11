@@ -5,7 +5,7 @@ description: Creates, adopts, queries, and maintains local Markdown-first knowle
 
 # Intellecta — Local Knowledge-Base Curator
 
-> **Intellecta** is the product/brand and the skill `name` (invoked as `/intellecta`); **LLM-Wiki** is the method; the *knowledge base* / `.kb.yml` / wiki is the substrate Intellecta curates. Auto-discovery is driven by the skill's **description** (knowledge base, KB, wiki, …), so the brand-named command `/intellecta` keeps intent-based triggering while making Intellecta the identity.
+> **Intellecta** is the product/brand and the skill `name` (invoked as `/intellecta`); **LLM-wiki** is the method — a category (a Markdown wiki an agent builds and maintains over immutable sources), not a borrowed proper noun; see *Prior art* in the README; the *knowledge base* / `.kb.yml` / wiki is the substrate Intellecta curates. Auto-discovery is driven by the skill's **description** (knowledge base, KB, wiki, …), so the brand-named command `/intellecta` keeps intent-based triggering while making Intellecta the identity.
 
 ## Purpose
 
@@ -75,7 +75,7 @@ A project may intentionally have more than one base (e.g. a personal/strategic o
 
 ## Sources (`raw/`) and operations log (`log.md`)
 
-Optional but recommended for traceability (part of the LLM-Wiki method):
+Optional but recommended for traceability (part of the LLM-wiki method):
 
 - **`raw/`** holds immutable source material — pasted documents, transcripts, exported pages, code excerpts. The agent reads `raw/` but never edits it, so every claim stays verifiable against its origin. Files under `raw/` are NOT ingested as wiki entries.
 - Knowledge entries cite their origin by linking to the `raw/` path (e.g. `Source: raw/2026-06-15-call.md`), giving source-level traceability instead of lossy chunks.

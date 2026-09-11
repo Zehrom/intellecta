@@ -11,6 +11,14 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 ## [Não lançado]
 
 ### Mudado
+- **"LLM-wiki" passa a ser categoria, não nome emprestado.** A tagline dizia
+  "Intellecta é o curador LLM-Wiki", o que lia como se o produto cuidasse do
+  padrão de outra pessoa. Agora o sujeito é o Intellecta ("constrói e cura uma
+  LLM-wiki do seu projeto"), a seção do método abre pelos cinco princípios, e o
+  crédito ao gist do Karpathy desceu para **Trabalho anterior**, no fim da seção
+  — junto com os outros pais da forma (Zettelkasten, docs-as-code, A-MEM/NeurIPS
+  2025, anterior ao gist). O crédito continua visível; o que muda é o registro:
+  trabalho relacionado, não paternidade.
 - **`SKILL.md` dividido por divulgação progressiva.** O corpo foi de ~8,8k para
   **~4,1k tokens** (recomendação do padrão Agent Skills: < 5k), mantendo no lugar
   o gatilho, as convenções e os dois fluxos de uso constante — captura e consulta.
