@@ -49,6 +49,16 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ### Adicionado
 
+- **Dispensa para o guia deliberadamente frio.** Um guia de ramo dormente é porta
+  de entrada legítima que ninguém atravessa hoje. Sem dispensa, o dossiê propunha
+  esquentá-lo *toda passada, para sempre* — a recomendação que não se consegue
+  encerrar vira ruído, e ruído treina a ignorar o dossiê inteiro (a mesma patologia
+  do bug original, em outra roupa). A dispensa é `status` inativo (`obsoleto`,
+  `arquivado`, `superseded`), não `temperatura: fria` escrito à mão: o
+  `frontmatter-kb.py` tem `temperatura` no `FIELD_ORDER` e preenche `fria` em toda
+  entrada, então esse valor não distingue decisão humana de preenchimento automático.
+- **Aviso no linter: guia inativo ainda quente.** O defeito simétrico — o ramo
+  dormiu e o custo por sessão ficou.
 - **Aviso no linter: quente sem `guia: true`.** O defeito real não é a quantidade de
   quentes, é conteúdo carregado em toda sessão sem ser porta de entrada de nada —
   e até agora nada avisava sobre isso.

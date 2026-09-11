@@ -30,6 +30,7 @@ LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
 FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
 INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
+INATIVO = {"obsoleto", "obsolete", "arquivado", "archived", "superseded", "substituido"}
 STALE_DAYS = 90
 KEY_ALIASES = {"max_hot": "max_quentes", "default_temperature": "temperatura_padrao"}
 
@@ -198,6 +199,11 @@ def main() -> int:
     for e in quentes:
         if not e["guia"]:
             warnings.append(f"quente sem `guia: true` (conteudo em toda sessao?): {e['rel']}")
+
+    # Guia fora de circulacao ainda quente (AVISO): o ramo dormiu, o custo ficou.
+    for e in quentes:
+        if e["guia"] and e["status"] in INATIVO:
+            warnings.append(f"guia `{e['status']}` ainda quente (custa toda sessao): {e['rel']}")
 
     # Indice reverso para orfas
     incoming: dict[str, int] = {e["rel"]: 0 for e in entries}

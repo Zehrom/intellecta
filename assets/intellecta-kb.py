@@ -114,6 +114,12 @@ def strip_code(body: str) -> str:
     return INLINE_CODE_RE.sub(" ", body)
 
 
+# Status que declaram uma entrada fora de circulacao. Um guia assim e porta de
+# entrada de um ramo que ninguem atravessa hoje: continua sendo guia, e nao deve
+# ser proposto para quente a cada passada.
+INATIVO = {"obsoleto", "obsolete", "arquivado", "archived", "superseded", "substituido"}
+
+
 def is_guia(e: dict) -> bool:
     """Entrada-indice: existe para dizer ONDE cada coisa mora, nao para conter.
 
@@ -435,7 +441,12 @@ def analyze(root: Path, opt: dict) -> dict:
     max_q = int(cfg.get("max_quentes", 5) or 5)
     temperatura = []
     for e in content:
-        if is_guia(e) and e["temperatura"] != "quente":
+        if is_guia(e) and e["temperatura"] != "quente" and e["status"] not in INATIVO:
+            # Um guia inativo e dispensado: a recomendacao que nao se consegue
+            # encerrar vira ruido, e ruido treina a ignorar o dossie inteiro.
+            # A dispensa usa `status`, nao `temperatura: fria` escrito a mao —
+            # o frontmatter-kb.py preenche `fria` em toda entrada, entao esse
+            # valor nao distingue decisao humana de preenchimento automatico.
             temperatura.append({"entry": e["rel"], "de": e["temperatura"] or "fria",
                                 "para": "quente", "porque": "guia da base (`guia: true`)"})
         elif e["temperatura"] == "quente" and not is_guia(e):
