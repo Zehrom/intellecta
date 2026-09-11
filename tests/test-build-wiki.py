@@ -41,12 +41,19 @@ FIXTURE = {
     "conceitos/c-concept.md": (
         "---\nupdated: 2026-06-04\n---\n# C concept\n\nVeja [[b-decision]] e [[fantasma]].\n"
     ),
+    # documenta a sintaxe em crase e em bloco cercado: nada disso e link real.
+    # Se virasse link, esta entrada deixaria de ser orfa e criaria aresta fantasma.
+    "conceitos/docs-syntax.md": (
+        "---\nupdated: 2026-06-05\n---\n# Docs syntax\n\n"
+        "Escreva `[[b-decision]]` ou `[B](b-decision.md)` para ligar.\n\n"
+        "```md\n[[a-decision]]\n[A](a-decision.md)\n```\n"
+    ),
     # orfa de verdade: ninguem linka e ela nao linka ninguem
     "conceitos/lonely.md": (
         "---\nupdated: 2026-06-03\n---\n# Lonely\n\nSem vinculos.\n"
     ),
 }
-CONTENT_ENTRIES = 4  # a-decision, b-decision, c-concept, lonely (README e indice, nao conta)
+CONTENT_ENTRIES = 5  # a/b-decision, c-concept, docs-syntax, lonely (README e indice, nao conta)
 
 failures = 0
 
@@ -120,11 +127,18 @@ def main() -> int:
               b is not None and "conceitos/c-concept" in b.get("cited_by", []),
               str(b.get("cited_by") if b else None))
 
-        # Orfa = sem links de/para. Apenas 'lonely' deve qualificar.
-        orphans = [e["id"] for e in idx
-                   if not e.get("links_to") and not e.get("cited_by")]
-        check("exatamente 1 orfa (lonely)",
-              orphans == ["conceitos/lonely"], str(orphans))
+        d = by_id.get("conceitos/docs-syntax")
+        check("link em crase/bloco nao vira aresta",
+              d is not None and not d.get("links_to"), str(d.get("links_to") if d else None))
+        check("exemplo em crase nao gera backlink falso",
+              b is not None and "conceitos/docs-syntax" not in b.get("cited_by", []),
+              str(b.get("cited_by") if b else None))
+
+        # Orfa = sem links de/para. 'lonely' e 'docs-syntax' (so exemplos) qualificam.
+        orphans = sorted(e["id"] for e in idx
+                         if not e.get("links_to") and not e.get("cited_by"))
+        check("orfas: lonely e docs-syntax",
+              orphans == ["conceitos/docs-syntax", "conceitos/lonely"], str(orphans))
 
     print(f"\n[test] {failures} falha(s)" if failures else "\n[test] tudo verde ✓")
     return 1 if failures else 0

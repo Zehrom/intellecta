@@ -27,6 +27,8 @@ EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 # [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
 WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
+FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
+INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
 STALE_DAYS = 90
 KEY_ALIASES = {"max_hot": "max_quentes", "default_temperature": "temperatura_padrao"}
 
@@ -67,6 +69,17 @@ def normalize_wikilink(target: str) -> str:
     return key[:-3] if key.endswith(".md") else key
 
 
+def strip_code(body: str) -> str:
+    """Remove blocos cercados e trechos de crase antes de procurar links.
+
+    Uma entrada que *documenta* a sintaxe — escrevendo `[[alvo]]` ou
+    `[texto](x.md)` dentro de crase como exemplo — nao esta ligando a nada.
+    Sem isto, o exemplo virava link fantasma no grafo e aviso de alvo morto.
+    """
+    body = FENCE_RE.sub("\n", body)
+    return INLINE_CODE_RE.sub(" ", body)
+
+
 def parse_scalar(value: str):
     value = value.strip()
     if value.lower() in {"true", "false"}:
@@ -101,8 +114,9 @@ def parse_entry(path: Path, root: Path) -> dict:
                 meta[k.strip()] = parse_scalar(v)
         body = raw[m.end():]
     rel = path.relative_to(root).as_posix()
+    prose = strip_code(body)  # exemplos de sintaxe em crase nao sao links
     links = []
-    for href in LINK_RE.findall(body):
+    for href in LINK_RE.findall(prose):
         if href.startswith("http"):
             continue
         links.append(posixpath.normpath((Path(rel).parent / href).as_posix()))
@@ -122,7 +136,7 @@ def parse_entry(path: Path, root: Path) -> dict:
         "is_index": path.name.lower() == "readme.md",
         "links": links,
         # Resolvidos em main(): depende de conhecer todas as entradas.
-        "wikilinks": WIKILINK_RE.findall(body),
+        "wikilinks": WIKILINK_RE.findall(prose),
     }
 
 

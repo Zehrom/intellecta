@@ -41,6 +41,8 @@ EXCLUDE_FILES = {"log.md", "claude.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 # [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
 WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
+FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
+INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
 WORD_RE = re.compile(r"[a-z0-9]{3,}")
 # stopwords minimas PT+EN — ruido que nao carrega tema
 STOP = set("""
@@ -100,6 +102,17 @@ def resolve_wikilink(target: str, index: dict):
     return index.get(key[:-3] if key.endswith(".md") else key)
 
 
+def strip_code(body: str) -> str:
+    """Remove blocos cercados e trechos de crase antes de procurar links.
+
+    Uma entrada que *documenta* a sintaxe — escrevendo `[[alvo]]` dentro de
+    crase como exemplo — nao esta ligando a nada. Sem isto, o exemplo virava
+    link fantasma no grafo.
+    """
+    body = FENCE_RE.sub("\n", body)
+    return INLINE_CODE_RE.sub(" ", body)
+
+
 def is_fixed_place(e: dict) -> bool:
     """Entrada cuja pasta e temperatura sao definidas pela skill, nao por juizo.
 
@@ -139,8 +152,9 @@ def parse_entry(path: Path, root: Path) -> dict:
                 meta[k.strip()] = v.strip()
         body = raw[m.end():]
     rel = path.relative_to(root).as_posix()
+    prose = strip_code(body)  # exemplos de sintaxe em crase nao sao links
     links = []
-    for href in LINK_RE.findall(body):
+    for href in LINK_RE.findall(prose):
         if href.startswith("http"):
             continue
         links.append(posixpath.normpath((Path(rel).parent / href).as_posix()))
@@ -162,7 +176,7 @@ def parse_entry(path: Path, root: Path) -> dict:
         "is_index": path.name.lower() == "readme.md",
         "links": set(links),
         # Resolvidos em analyze(): depende de conhecer todas as entradas.
-        "_wikilinks": WIKILINK_RE.findall(body),
+        "_wikilinks": WIKILINK_RE.findall(prose),
         "tf": Counter(tokens),
     }
 
@@ -418,7 +432,7 @@ def analyze(root: Path, opt: dict) -> dict:
     index_file = root / str(cfg.get("indice", "README.md"))
     deriva = []
     if index_file.exists():
-        itext = index_file.read_text(encoding="utf-8")
+        itext = strip_code(index_file.read_text(encoding="utf-8"))
         refs = set(LINK_RE.findall(itext))
         # Um indice pode apontar por wikilink tambem; sem isto, entrada
         # devidamente indexada por [[alvo]] aparecia como deriva.

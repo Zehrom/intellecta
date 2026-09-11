@@ -8,6 +8,22 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [0.6.2] — 2026-09-11
+
+### Corrigido
+
+- **Exemplo de sintaxe em crase virava link.** Com o wikilink passando a contar
+  (0.6.1), uma entrada que *documenta* a sintaxe — escrevendo `` `[[alvo]]` `` ou
+  `` `[texto](x.md)` `` como exemplo, ou mostrando um bloco cercado — criava aresta
+  fantasma no grafo e aviso de "wikilink sem destino". Encontrado pelo próprio linter
+  novo, na primeira entrada real que explicava a convenção. Agora `build-wiki.py`,
+  `lint-kb.py` e `intellecta-kb.py` removem blocos cercados (``` e ~~~) e trechos de
+  crase **antes** de extrair links. Vale só para extração de link: o corpo renderizado
+  na wiki e o texto usado no TF-IDF continuam intactos.
+- Teste novo na fixture do build: uma entrada só com exemplos em crase e em bloco não
+  produz nenhuma aresta, não gera backlink falso no alvo citado, e continua contando
+  como órfã.
+
 ## [0.6.1] — 2026-09-11
 
 ### Corrigido

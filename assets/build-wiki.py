@@ -98,6 +98,8 @@ def infer_type(folder: str) -> str:
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 # [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
 WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
+FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
+INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
 
 # ── Theme palettes ────────────────────────────────────────────────────────────
 
@@ -308,16 +310,28 @@ def parse_document(path: Path, root: Path, cfg: dict) -> dict:
         "summary": paragraphs[0] if paragraphs else "",
         "blocks": parse_blocks(body),
         "_raw_links": extract_raw_links(rel, body),
-        "_wikilinks": WIKILINK_RE.findall(body),
+        "_wikilinks": WIKILINK_RE.findall(strip_code(body)),
         "_body_tokens": est_tokens(body),  # corpo pos-frontmatter, p/ economia index-first
     }
+
+
+def strip_code(body: str) -> str:
+    """Remove blocos cercados e trechos de crase antes de procurar links.
+
+    Uma entrada que *documenta* a sintaxe — escrevendo `[[alvo]]` ou
+    `[texto](x.md)` dentro de crase como exemplo — nao esta ligando a nada;
+    sem isto o exemplo virava aresta fantasma no grafo de backlinks. Vale so
+    para extracao de link: o corpo renderizado na wiki continua intacto.
+    """
+    body = FENCE_RE.sub("\n", body)
+    return INLINE_CODE_RE.sub(" ", body)
 
 
 def extract_raw_links(source: str, body: str) -> list[str]:
     """Extrai hrefs .md do corpo e resolve relativo ao arquivo-fonte."""
     entry_dir = Path(source).parent
     hrefs = []
-    for href in LINK_RE.findall(body):
+    for href in LINK_RE.findall(strip_code(body)):
         if href.startswith("http"):
             continue
         resolved = (entry_dir / href).as_posix()
