@@ -405,7 +405,8 @@ intellecta/
 │   ├── curador-kb.py       # contrato de persistência: CLAUDE.md/AGENTS.md + hook SessionStart
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
 ├── scripts/
-│   └── check-readme-sync.py # confere se README.md e README.pt-BR.md estão sincronizados
+│   ├── check-readme-sync.py # confere se README.md e README.pt-BR.md estão sincronizados
+│   └── check-skill-size.py  # falha se o corpo do SKILL.md passar do teto de 5k tokens
 ├── agents/
 │   └── openai.yaml         # metadados de interface do Codex CLI
 └── LICENSE                 # MIT
