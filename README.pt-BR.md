@@ -85,7 +85,8 @@ Veja a tabela de comparação abaixo.
 `/intellecta` é um gatilho único; você pede em linguagem natural e ele roda o passo certo:
 
 - **Capturar** — solta uma nota (título + corpo na pasta certa); `id`/`type`/`collection`/`updated` são inferidos.
-- **Consultar** — index-first: `README` → entradas quentes → a entrada fria. Substitui RAG, economiza token.
+- **Ingerir** — para material de fora (documento, transcrição, paper): estaciona em `raw/`, combina os takeaways com você **antes** de escrever, e então escreve a entrada **e atualiza todo vizinho que ela toca** — conceitos que confirma ou contradiz, páginas de `entidades/` que cita, links nas duas pontas.
+- **Consultar** — index-first: `README` → entradas quentes → a entrada fria. Substitui RAG, economiza token. Responder é escrever: síntese entre entradas cai em `analises/`, entrada errada é corrigida, beco sem saída vira stub com `lacuna: true`.
 - **Curador** — "arruma a base": um dossiê propõe fundir / mover / religar / promover status (você no loop), mais o contrato de persistência.
 - **Léxico** — decodifica termos (siglas, apelidos, errados ou ambíguos) antes de responder.
 - **Wiki / llms.txt** — gera os artefatos: o *contrato* que consumidores externos leem — um site de docs, busca/chat, um dashboard (ex.: uma futura ferramenta-irmã, **Vox**).
@@ -109,7 +110,8 @@ Só isso. Gera `wiki/index.html` + `wiki/data/search-index.js` + `wiki/data/rag-
 ```
 sua-kb/
 ├── .kb.yml                  # config da base (nome, idioma, estrutura, papel)
-├── README.md                # índice: visão geral, mapa de temas, itens recentes, perguntas abertas
+├── README.md                # índice: o mapa — o que existe e onde
+├── overview.md              # opcional — a síntese; quente por padrão
 ├── llms.txt                 # gerado — índice curado para LLMs (padrão llms.txt)
 ├── log.md                   # log de operações append-only (escrito pelo agente)
 ├── raw/                     # fontes imutáveis — só leitura, não ingeridas
@@ -117,6 +119,10 @@ sua-kb/
 │   └── um-conceito.md       # entrada atômica com frontmatter
 ├── decisoes/
 │   └── uma-decisao.md
+├── entidades/               # opcional — pessoas/times/serviços, fatos datados
+│   └── um-servico.md
+├── analises/                # opcional — segunda ordem: derivada de outras entradas
+│   └── uma-comparacao.md
 └── wiki/                    # gerado — não editar à mão
     ├── index.html
     ├── app.js

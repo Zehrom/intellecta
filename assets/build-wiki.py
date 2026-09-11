@@ -463,7 +463,7 @@ def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
     # base por LLM/embedding saber a origem). Linha de detalhe livre, permitida
     # pelo padrao llms.txt entre o resumo e as secoes.
     if SKILL_VERSION:
-        out += [f"_Gerado pela skill knowledge v{SKILL_VERSION}._", ""]
+        out += [f"_Gerado pela skill intellecta v{SKILL_VERSION}._", ""]
 
     def link_line(e: dict) -> str:
         note = _oneline(e.get("summary", ""))

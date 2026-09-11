@@ -41,7 +41,7 @@ PRESETS = {
         "role": "official",
         "structure": "numbered-thematic",
         "theme": "slate",
-        "folders": ["decisions", "concepts", "procedures"],
+        "folders": ["decisions", "concepts", "procedures", "entities", "analyses"],
         "hot_hint": "architecture decisions, conventions, live blockers",
     },
     "pessoal": {
@@ -57,14 +57,15 @@ PRESETS = {
         "role": "official",
         "structure": "thematic",
         "theme": "ocean",
-        "folders": ["concepts", "sources"],
+        "folders": ["concepts", "sources", "entities", "analyses"],
         "hot_hint": "key concepts",
     },
 }
 
 # Pastas em PT quando a base e pt-BR (o build entende ambos via TYPE_BY_FOLDER).
 LOCALIZE_PT = {"decisions": "decisoes", "concepts": "conceitos",
-               "procedures": "procedimentos", "sources": "fontes"}
+               "procedures": "procedimentos", "sources": "fontes",
+               "entities": "entidades", "analyses": "analises"}
 
 
 def localize(folder: str, lang: str) -> str:

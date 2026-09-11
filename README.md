@@ -85,7 +85,8 @@ See the [feature comparison](#comparison) below.
 `/intellecta` is a single trigger; ask in plain language and it runs the right step:
 
 - **Capture** — drop a note (title + body in the right folder); `id`/`type`/`collection`/`updated` are inferred.
-- **Query** — index-first: `README` → hot entries → the one cold entry. Replaces RAG, saves tokens.
+- **Ingest** — for material from outside (a document, transcript, paper): park it in `raw/`, agree the takeaways with you *before* writing, then write the entry **and update every neighbour it touches** — concepts it confirms or contradicts, `entidades/` pages it names, links on both ends.
+- **Query** — index-first: `README` → hot entries → the one cold entry. Replaces RAG, saves tokens. Answering is a write: a synthesis across entries lands in `analises/`, a wrong entry gets fixed, a dead end becomes a `lacuna: true` stub.
 - **Curador** — "tidy the base": a dossier proposes merges / moves / links / status promotions (you in the loop), plus the persistence contract.
 - **Léxico** — decode terms (acronyms, nicknames, wrong or ambiguous) before answering.
 - **Wiki / llms.txt** — generate the artifacts: the *contract* that external consumers read — a docs site, search/chat, a dashboard (e.g. a future companion tool, **Vox**).
@@ -109,7 +110,8 @@ That's it. Outputs `wiki/index.html` + `wiki/data/search-index.js` + `wiki/data/
 ```
 your-kb/
 ├── .kb.yml                  # base config (name, language, structure, role)
-├── README.md                # index: overview, theme map, recent items, open questions
+├── README.md                # index: the map — what exists and where
+├── overview.md              # optional — the synthesis; hot by default
 ├── llms.txt                 # generated — curated index for LLMs (llms.txt standard)
 ├── log.md                   # append-only operations log (agent-written)
 ├── raw/                     # immutable sources — read-only, not ingested
@@ -117,6 +119,10 @@ your-kb/
 │   └── some-concept.md      # atomic entry with frontmatter
 ├── decisoes/
 │   └── some-decision.md
+├── entidades/               # optional — people/teams/services, dated sourced facts
+│   └── some-service.md
+├── analises/                # optional — second-order: derived from other entries
+│   └── some-comparison.md
 └── wiki/                    # generated — do not edit by hand
     ├── index.html
     ├── app.js

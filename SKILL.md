@@ -86,6 +86,9 @@ For `structure: numbered-thematic` (recommended default, mirrors a mature projec
 - `01-...md`, `02-...md` — numbered fundamentals, read in order.
 - Thematic subfolders (`flows/`, `architecture/`, `<domain>/`, ...) — each with its own `README.md` index when it grows.
 - `lexico/` (optional) — controlled vocabulary: one entry per term that needs **decoding** (acronyms, nicknames, ambiguous or wrong terms). `type: termo`; extra fields `aliases`, `vigencia` (`canonical | deprecated | errado | ambiguo`), `significado`, `correto_ref`. The build emits `data/lexico.json` and a **Léxico** section at the top of `llms.txt`, so the agent decodes terms before answering. The linter validates `vigencia` and that `correto_ref` resolves for `errado`/`deprecated`.
+- `entidades/` (optional) — one page per **entity** the base keeps referring to: a person, team, organization, service, or tool. `type: entidade`; extra fields `aliases`, `kind`. An entity page is not an explanation (that is a concept) and not a decoding (that is a `lexico/` term) — it is a node that **accumulates dated, sourced facts** over time, so the graph has something to hang off. Fill `## Facts` with `<date> — <fact> — Source: …` lines; when a fact stops holding, strike it and put the replacement under it.
+- `analises/` (optional) — **second-order** entries. An analysis records no new knowledge: it derives a conclusion (a comparison, a synthesis, a trade-off, an answer worth keeping) from entries that already exist, and every step names the first-order entry it came from via `derives_from` + links. If it cannot be reconstructed from those entries, it is not an analysis — the missing piece belongs in a first-order entry first. This is where the base *composes* instead of merely accumulating.
+- `overview.md` (optional, at the base root) — the base's **synthesis**, as distinct from the index. `README.md` is the *map* (what exists, where); `overview.md` is the *picture* (what the base currently believes, in prose, in one pass). `type: overview` and `temperatura: quente` are set automatically by `frontmatter-kb.py`, so it counts against `max_quentes` — which is the point: it is the single most valuable thing to carry into every session. **Rewrite it, never append**; an overview that only grows has stopped being a synthesis.
 - `_archive/` — archived documents (outdated or redundant), kept for history only.
 
 For `structure: flat`: a few `.md` files per topic + one `README.md` index. Use in small bases.
@@ -125,6 +128,22 @@ Capture should be almost frictionless. The only things that genuinely need a hum
 
 Mark uncertainties as `to validate` and point to the origin. Write a **decision** entry when a real choice is made, and an **open question** entry when a doubt is worth tracking.
 
+### Ingest — when the input is a source, not a note
+
+The fast path above is for a thought you already have. **Ingest** is for material arriving from outside: a pasted document, a transcript, an exported page, a paper, a long code excerpt. It is deliberately *not* frictionless, because a source is the one moment where a base either compounds or just gets bigger.
+
+1. **Park the source, unaltered.** Write it to `raw/<YYYY-MM-DD>-<slug>.md` and never edit it again. Everything downstream cites this path.
+2. **Read it, then talk before writing.** Tell the user what you take from it — the two or three claims worth keeping, what contradicts the base, what it leaves open — and let them correct you. Do not skip to writing files. The user knows which parts matter; you know what the base already holds. The takeaway is better than either of you alone, and this is the only step where that conversation is cheap.
+3. **Write the entry**, at the agreed altitude, citing `Source: raw/…`. One topic per file, as always.
+4. **Propagate to the neighbours — this is the part that is usually skipped.** A source almost never touches exactly one entry. Before closing, open the entries the new one relates to and update them in the same pass:
+   - the concepts/decisions the source **confirms** (raise `confidence`, add the citation), **contradicts** (fix, or mark `superseded` and point to the survivor), or **dates** (refresh `updated`);
+   - the `entidades/` pages of every person, team, service, or tool it names — add the dated, sourced fact;
+   - links **on both ends**, so backlinks actually form;
+   - a `lacuna: true` stub for anything the source revealed as missing.
+5. **Close.** Update the index, append one `log.md` line naming *every* entry created or touched, and regenerate the wiki if `html_artifacts: true`.
+
+Step 4 is what separates a knowledge base from a folder of summaries. A source that lands without disturbing anything around it almost certainly was not read properly — if nothing needed updating, say so explicitly rather than leaving it implied.
+
 ## Query flow (replacing RAG, saving tokens)
 
 Entries have two temperature levels:
@@ -141,7 +160,14 @@ Then go from light to heavy:
 4. Open **only** the relevant cold entries — do not scan the whole base.
 5. Only then, if necessary, descend into attachments (HTML / SQL / JSON) or into code.
 6. Distinguish confirmed answers, inferences, and gaps. On conflict, prefer the more recent or authoritative entry and flag the conflict.
-7. If the question reveals new, obsolete, or missing knowledge, suggest (or make) the update.
+7. **Close the loop — answering is a write operation.** A query that produced something is knowledge the base does not have yet; if it dies in the transcript, the base learned nothing from being used. Before moving on, decide which of these applies (in this order — the first that fits wins):
+   - **The answer was already in one entry.** Nothing to write. Most queries land here, and that is fine.
+   - **The answer was wrong or stale in the base.** Fix the entry now — that is a correction, not an addition, and it is the highest-value write there is.
+   - **The answer came from combining two or more entries.** That synthesis is new. File it in `analises/` with `derives_from` and links back to each source entry. Next time the question costs one read instead of three plus reasoning.
+   - **The base could not answer.** That is a gap, and a gap you just proved matters. Create a stub with `lacuna: true` (and an `open question` entry if it is genuinely undecided) so the next pass knows where to dig.
+   - **A named person / team / service / tool carried the answer.** Add the dated, sourced fact to its `entidades/` page, creating the page if it does not exist.
+
+   Keep it cheap: one entry per query at most, `log.md` gets one line, and nothing is written without telling the user what you filed and where. If you are unsure whether an answer is worth keeping, ask — do not inflate the base to look productive. A base that grows on every question is as broken as one that never grows.
 
 This order — index → hot entries → one cold entry → attachment → code — is what replaces RAG with minimal token spend. To quantify it on a given base, run `python <skill>/assets/tokens-kb.py <path-to-base>`: it compares *dump* (index + every entry) against *index-first* (index + hot + one cold entry) and reports the token savings (typically 60–85%, growing with base size).
 

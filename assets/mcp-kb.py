@@ -1,4 +1,4 @@
-"""MCP server para uma base de conhecimento da skill knowledge.
+"""MCP server para uma base de conhecimento da skill intellecta.
 
 Expoe a recuperacao index-first (index -> quentes -> uma entrada) para QUALQUER
 cliente MCP (Claude Desktop, Cursor, Windsurf, ...), nao so Claude Code/Codex.

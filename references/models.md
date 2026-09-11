@@ -125,6 +125,86 @@ Type: <document/link/conversation/meeting/code> · Location: <path/URL> · Acces
 - <gap, uncertainty, or bias>
 ```
 
+## Entity (`entidades/`)
+
+A person, team, organization, service, or tool the base keeps talking about. Unlike a concept (which explains an idea) or a `lexico/` term (which decodes a word), an entity **accumulates facts over time** — it is the node other entries hang off.
+
+```markdown
+---
+type: entidade
+aliases: [<other names it goes by>]
+kind: <person | team | org | service | tool>
+---
+# <canonical name>
+
+One line saying what it is and why the base cares.
+
+## Facts
+- <YYYY-MM-DD> — <fact> — Source: raw/<file>.md
+- <YYYY-MM-DD> — <fact> — Source: <entry>.md
+
+## Relations
+- <relation> → [[<other entity>]]
+
+## Mentioned in
+- [[<entry>]] — <what it says about this entity>
+```
+
+Keep `## Facts` dated and sourced — that is what makes an entity page age well instead of becoming a rumour. When a fact stops being true, strike it and add the replacement below it rather than deleting.
+
+## Analysis (`analises/`)
+
+A **second-order** entry: it does not record new knowledge, it derives a conclusion from entries that already exist (a comparison, a synthesis, a trade-off, an answer worth keeping). Every claim points back at the first-order entry it came from.
+
+```markdown
+---
+type: analise
+derives_from: [<entry>.md, <entry>.md]
+---
+# <the question this answers>
+
+## Question
+<the question, as it was actually asked>
+
+## Answer
+<the conclusion, stated plainly>
+
+## Reasoning
+- <step> — from [[<entry>]]
+- <step> — from [[<entry>]]
+
+## Confidence & gaps
+- <what is solid, what is inferred, what is missing>
+```
+
+If an analysis can no longer be reconstructed from its `derives_from` entries, it is not an analysis — it is undocumented knowledge, and the missing part belongs in a first-order entry first.
+
+## Overview (`overview.md`, base root)
+
+Optional, one per base, and **hot by default** (it counts against `max_quentes`). The index (`README.md`) is a *map* — what exists and where. The overview is a *synthesis* — what the base currently believes, in prose an agent or a newcomer can read in one pass.
+
+```markdown
+---
+type: overview
+temperatura: quente
+---
+# <base name> — overview
+
+## What this base is about
+<two or three sentences>
+
+## Current picture
+<the state of play: what is settled, per theme, with links>
+
+## Live tensions
+<what is contested or undecided right now> → [[<open question>]]
+
+## What changed recently
+<the last few shifts that matter, dated>
+```
+
+Rewrite it, don't append to it. An overview that grows monotonically has stopped being a synthesis.
+
 ## Open question
 
 ```markdown

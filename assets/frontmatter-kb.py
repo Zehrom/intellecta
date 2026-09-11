@@ -1,4 +1,4 @@
-"""Normaliza o frontmatter de todos os .md de uma base da skill knowledge.
+"""Normaliza o frontmatter de todos os .md de uma base da skill intellecta.
 
 Uso:
     python frontmatter-kb.py <caminho-da-base>            # dry-run (so mostra)
@@ -51,6 +51,8 @@ TYPE_BY_FOLDER = {
     "insights": "insight",
     "lexico": "termo", "lexicon": "termo",
     "glossario": "termo", "glossary": "termo",
+    "entidades": "entidade", "entities": "entidade",
+    "analises": "analise", "analyses": "analise",
 }
 
 
@@ -125,15 +127,18 @@ def derive(path: Path, root: Path, meta: dict, body: str, cfg: dict) -> dict:
     parent = path.parent.name
     mtime = datetime.date.fromtimestamp(path.stat().st_mtime).isoformat()
     h1 = H1_RE.search(body)
+    # overview.md na raiz e a sintese narrativa da base — quente por definicao.
+    is_overview = path.parent == root and path.stem.lower() == "overview"
     return {
         "id": rel[:-3],
         "title": h1.group(1) if h1 else path.stem.replace("-", " ").title(),
-        "type": infer_type(parent),
+        "type": "overview" if is_overview else infer_type(parent),
         "collection": parent.title() if path.parent != root else "Raiz",
         "status": "rascunho",
         "updated": date_from_body(body, mtime),
         "tags": "[]",
-        "temperatura": str(cfg.get("temperatura_padrao", "fria")),
+        "temperatura": "quente" if is_overview
+                       else str(cfg.get("temperatura_padrao", "fria")),
     }
 
 

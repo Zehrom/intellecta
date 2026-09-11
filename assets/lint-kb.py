@@ -1,4 +1,4 @@
-"""Linter para uma base de conhecimento da skill knowledge.
+"""Linter para uma base de conhecimento da skill intellecta.
 
 Uso:
     python lint-kb.py <caminho-da-base>   # default: diretorio atual

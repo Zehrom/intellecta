@@ -11,6 +11,36 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 ## [Não lançado]
 
 ### Adicionado
+- **Collections `entidades/` e `analises/`, e `overview.md`.** `entidades/`
+  (`type: entidade`, campos `aliases`/`kind`) dá um nó por pessoa/time/serviço/
+  ferramenta que acumula fatos **datados e com fonte** — distinto de conceito
+  (explica ideia) e de `lexico/` (decodifica palavra). `analises/`
+  (`type: analise`, campo `derives_from`) são entradas de **segunda ordem**:
+  não registram conhecimento novo, derivam conclusão de entradas existentes —
+  é onde a base compõe em vez de só acumular. `overview.md` na raiz é a
+  **síntese** (o `README.md` é o *mapa*): `frontmatter-kb.py` carimba
+  `type: overview` + `temperatura: quente` automaticamente. Presets `dev` e
+  `docs` do `init-kb.py` passam a pré-criar as duas pastas; templates novos em
+  `references/models.md`.
+- **Consultar virou operação de escrita.** O passo 7 do fluxo de consulta deixou
+  de ser "sugira a atualização" e passou a ser um protocolo: resposta já contida
+  numa entrada não escreve nada; resposta errada/velha **corrige** a entrada;
+  síntese entre entradas vira `analises/`; beco sem saída vira stub
+  `lacuna: true` (+ pergunta aberta); fato sobre alguém/algo nomeado entra na
+  página de `entidades/`. Teto de uma entrada por consulta e nada é escrito sem
+  dizer ao usuário o que foi arquivado e onde.
+- **Ingest dialógico com propagação.** Novo sub-fluxo para material vindo de fora
+  (documento, transcrição, paper), separado da captura rápida: estaciona em
+  `raw/` intacto, **combina os takeaways com o usuário antes de escrever**, e
+  fecha atualizando **todos os vizinhos que a fonte toca** — conceitos que ela
+  confirma/contradiz, páginas de `entidades/` citadas, links nas duas pontas,
+  stub de lacuna. Fonte que não move nada em volta provavelmente não foi lida.
+
+### Corrigido
+- `ci.yml` testava `docs/index.html`, mas o build escreve em `wiki/` desde a
+  mudança de pasta padrão — a CI estava quebrada. Caminhos corrigidos.
+- Rodapé do `llms.txt` e docstrings ainda diziam "skill knowledge"; agora
+  "skill intellecta", alinhado ao rename.
 - **Curador — contradições (7ª dimensão).** O dossiê (`intellecta-kb.py`) passa a
   sinalizar pares topicamente próximos que se contradizem, por três sinais léxicos:
   *valor divergente* (mesmo termo saliente com números/versões disjuntos — datas
