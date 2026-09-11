@@ -8,9 +8,10 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
-## [Não lançado]
+## [0.6.0] — 2026-09-11
 
 ### Adicionado
+
 - **`eval-kb.py` — harness de roteamento.** O `tokens-kb.py` mede o *custo* do
   index-first **assumindo** que a entrada certa foi achada (a "uma entrada fria"
   da conta é o alvo informado). A afirmação que sustenta o método — o índice
@@ -25,28 +26,6 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   Protocolo e regras anti-vazamento em `references/eval.md`; smoke na CI.
 - `eval/` entrou nas listas de exclusão de todos os scripts, para o gabarito não
   virar entrada da wiki nem aviso de órfã no linter.
-
-### Mudado
-- **"LLM-wiki" passa a ser categoria, não nome emprestado.** A tagline dizia
-  "Intellecta é o curador LLM-Wiki", o que lia como se o produto cuidasse do
-  padrão de outra pessoa. Agora o sujeito é o Intellecta ("constrói e cura uma
-  LLM-wiki do seu projeto"), a seção do método abre pelos cinco princípios, e o
-  crédito ao gist do Karpathy desceu para **Trabalho anterior**, no fim da seção
-  — junto com os outros pais da forma (Zettelkasten, docs-as-code, A-MEM/NeurIPS
-  2025, anterior ao gist). O crédito continua visível; o que muda é o registro:
-  trabalho relacionado, não paternidade.
-- **`SKILL.md` dividido por divulgação progressiva.** O corpo foi de ~8,8k para
-  **~4,1k tokens** (recomendação do padrão Agent Skills: < 5k), mantendo no lugar
-  o gatilho, as convenções e os dois fluxos de uso constante — captura e consulta.
-  O resto virou `references/` lido sob demanda: `adoption.md` (criar/adotar +
-  formato do `.kb.yml`), `collections.md` (`lexico/`, `entidades/`, `analises/`,
-  `overview.md`), `ingest.md` (material de fora), `curador.md` (arrumação +
-  contrato), `artifacts.md` (wiki/llms.txt/MCP) e `maintenance.md` (lint,
-  frontmatter, Git). Nada de conteúdo foi cortado — só movido, com um resumo curto
-  e o ponteiro no corpo. Um novo **mapa de referências** no topo do `SKILL.md` diz
-  qual arquivo abrir em qual situação.
-
-### Adicionado
 - **`scripts/check-skill-size.py` + passo na CI.** Falha se o corpo do `SKILL.md`
   passar de 5k tokens (ou a `description` de 1024 chars) e avisa a partir de 85%.
   Existe porque o corpo cruzou o teto sem ninguém perceber: cada seção nova parecia
@@ -75,12 +54,6 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   fecha atualizando **todos os vizinhos que a fonte toca** — conceitos que ela
   confirma/contradiz, páginas de `entidades/` citadas, links nas duas pontas,
   stub de lacuna. Fonte que não move nada em volta provavelmente não foi lida.
-
-### Corrigido
-- `ci.yml` testava `docs/index.html`, mas o build escreve em `wiki/` desde a
-  mudança de pasta padrão — a CI estava quebrada. Caminhos corrigidos.
-- Rodapé do `llms.txt` e docstrings ainda diziam "skill knowledge"; agora
-  "skill intellecta", alinhado ao rename.
 - **Curador — contradições (7ª dimensão).** O dossiê (`intellecta-kb.py`) passa a
   sinalizar pares topicamente próximos que se contradizem, por três sinais léxicos:
   *valor divergente* (mesmo termo saliente com números/versões disjuntos — datas
@@ -103,11 +76,37 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   documenta a 6ª dimensão e o passo de aplicar status no Curador.
 
 ### Mudado
+
+- **"LLM-wiki" passa a ser categoria, não nome emprestado.** A tagline dizia
+  "Intellecta é o curador LLM-Wiki", o que lia como se o produto cuidasse do
+  padrão de outra pessoa. Agora o sujeito é o Intellecta ("constrói e cura uma
+  LLM-wiki do seu projeto"), a seção do método abre pelos cinco princípios, e o
+  crédito ao gist do Karpathy desceu para **Trabalho anterior**, no fim da seção
+  — junto com os outros pais da forma (Zettelkasten, docs-as-code, A-MEM/NeurIPS
+  2025, anterior ao gist). O crédito continua visível; o que muda é o registro:
+  trabalho relacionado, não paternidade.
+- **`SKILL.md` dividido por divulgação progressiva.** O corpo foi de ~8,8k para
+  **~4,1k tokens** (recomendação do padrão Agent Skills: < 5k), mantendo no lugar
+  o gatilho, as convenções e os dois fluxos de uso constante — captura e consulta.
+  O resto virou `references/` lido sob demanda: `adoption.md` (criar/adotar +
+  formato do `.kb.yml`), `collections.md` (`lexico/`, `entidades/`, `analises/`,
+  `overview.md`), `ingest.md` (material de fora), `curador.md` (arrumação +
+  contrato), `artifacts.md` (wiki/llms.txt/MCP) e `maintenance.md` (lint,
+  frontmatter, Git). Nada de conteúdo foi cortado — só movido, com um resumo curto
+  e o ponteiro no corpo. Um novo **mapa de referências** no topo do `SKILL.md` diz
+  qual arquivo abrir em qual situação.
 - **Renomeada a skill `knowledge` → `intellecta`** (comando `/intellecta`). Alinha
   comando/repo/produto à marca **Intellecta** (Zehrom). O auto-trigger continua pela
   `description` (knowledge base, KB, wiki…); `SERVER_NAME` do MCP → `"intellecta"`;
   junctions Claude/Codex recriadas como `intellecta`. Exemplos de `.kb.yml` (nome da
   pasta da base do usuário) seguem livres. Entradas antigas do changelog mantêm `/knowledge`.
+
+### Corrigido
+
+- `ci.yml` testava `docs/index.html`, mas o build escreve em `wiki/` desde a
+  mudança de pasta padrão — a CI estava quebrada. Caminhos corrigidos.
+- Rodapé do `llms.txt` e docstrings ainda diziam "skill knowledge"; agora
+  "skill intellecta", alinhado ao rename.
 
 ## [0.5.1] — 2026-06-19
 
