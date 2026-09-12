@@ -12,6 +12,17 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ### Adicionado
 
+- **Espécie `medicao`** (`type: medicao`, cobrada pelo `lint-kb.py`). Afirmação sobre o
+  mundo **fora do repo** — inventário enumerado de uma API, benchmark, recorte de dataset,
+  grafo construído sobre um corpo. Fica entre `raw/` e entrada: imutável depois de tirada
+  como o `raw/`, mas **produzida por você**, então carrega receita e envelhece. Exige
+  `medido_em` e `receita` (ERRO) e recomenda `estado_observado` (AVISO). Não é coleção —
+  mora onde o assunto mora e se declara no frontmatter.
+
+  Deliberadamente **não** vale para afirmação sobre o código deste repo: ali o git já sabe
+  quando o comportamento mudou, e carimbo escrito à mão é campo barato de bater e caro de
+  merecer. Metadado só onde não existe fonte automática.
+
 - **Contrato de borda para vocabulário de terceiro** (`references/graphify.md`). Um grafo
   do **graphify** é insumo do Curador — instrumento, nunca fonte da verdade nem caminho de
   recuperação. O documento fixa a tabela de tradução por `confidence` (`EXTRACTED` vira

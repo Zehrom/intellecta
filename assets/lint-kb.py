@@ -129,6 +129,10 @@ def parse_entry(path: Path, root: Path) -> dict:
         "type": str(meta.get("type", "")).lower(),
         "vigencia": str(meta.get("vigencia", "")).lower(),
         "correto_ref": meta.get("correto_ref", meta.get("correct_ref", "")),
+        "medido_em": str(meta.get("medido_em", meta.get("measured_at", ""))).strip(),
+        "receita": str(meta.get("receita", meta.get("recipe", ""))).strip(),
+        "estado_observado": str(meta.get("estado_observado",
+                                         meta.get("observed_state", ""))).strip(),
         "status": str(meta.get("status", "")).lower(),
         "updated": str(meta.get("updated", "")),
         "temperatura": meta.get("temperatura", ""),
@@ -262,6 +266,25 @@ def main() -> int:
                 warnings.append(f"léxico '{e['vigencia']}' sem correto_ref: {e['rel']}")
             elif ref not in by_rel and not (root / ref).exists():
                 warnings.append(f"correto_ref nao resolve ({ref}): {e['rel']}")
+
+    # Medicao: afirmacao sobre o mundo fora do repo (inventario, grafo, benchmark).
+    # Sem data ela e lida como atual; sem receita ninguem consegue re-medir, e o unico
+    # jeito de saber se ainda vale e re-medir. O estado observado (commit, corte, regiao)
+    # e o que diz CONTRA O QUE a medicao vale — recomendado, nem sempre nomeavel.
+    # Nao vale para afirmacao sobre o proprio repo: ali o git ja sabe, e carimbo a mao
+    # so cria campo facil de bater e dificil de merecer.
+    MEDICAO = {"medicao", "measurement"}
+    for e in entries:
+        if e["type"] not in MEDICAO:
+            continue
+        if not e["medido_em"]:
+            errors.append(f"medicao sem `medido_em`: sem data ela e lida como atual: {e['rel']}")
+        if not e["receita"]:
+            errors.append(f"medicao sem `receita`: se nao da para re-medir, e fonte "
+                          f"imutavel (`raw/`), nao medicao: {e['rel']}")
+        if not e["estado_observado"]:
+            warnings.append(f"medicao sem `estado_observado` (commit, data de corte, "
+                            f"regiao): contra o que ela vale? {e['rel']}")
 
     # Titulos duplicados (AVISO)
     seen: dict[str, list[str]] = {}

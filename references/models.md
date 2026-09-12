@@ -156,6 +156,38 @@ One line saying what it is and why the base cares.
 
 Keep `## Facts` dated and sourced — that is what makes an entity page age well instead of becoming a rumour. When a fact stops being true, strike it and add the replacement below it rather than deleting.
 
+## Measurement (`type: medicao`)
+
+A claim about the world **outside this repository** — an inventory enumerated from an API,
+a benchmark, a dataset snapshot, a graph built over a corpus. It is not a collection: a
+measurement lives wherever its subject lives (`infraestrutura/`, `analises/`, anywhere) and
+declares itself in frontmatter.
+
+It sits between `raw/` and an entry. Like `raw/`, it is immutable once taken and only true
+as of a date. Unlike `raw/`, **you produced it** — so it carries a recipe, and it ages,
+because the world moved without telling anyone.
+
+```markdown
+---
+type: medicao
+medido_em: <YYYY-MM-DD>        # required — undated, it reads as current
+receita: <the exact command or procedure that reproduces it>   # required
+estado_observado: <commit / cutoff date / region / account>    # recommended
+---
+# <what was measured>
+
+## Result
+<the numbers, stated plainly>
+
+## How to read it
+<what the numbers do and do not support>
+```
+
+Do **not** use this for claims about code in this repository. Git already records when
+behaviour changed and which files moved with it; a hand-written stamp there is a field
+that is cheap to bump and expensive to earn, which makes it a lie waiting to happen. Ask
+git instead. Metadata belongs only where no automatic source exists.
+
 ## Analysis (`analises/`)
 
 A **second-order** entry: it does not record new knowledge, it derives a conclusion from entries that already exist (a comparison, a synthesis, a trade-off, an answer worth keeping). Every claim points back at the first-order entry it came from.

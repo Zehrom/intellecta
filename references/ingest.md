@@ -6,6 +6,13 @@
 
 The fast path above is for a thought you already have. **Ingest** is for material arriving from outside: a pasted document, a transcript, an exported page, a paper, a long code excerpt. It is deliberately *not* frictionless, because a source is the one moment where a base either compounds or just gets bigger.
 
+**Received or produced?** `raw/` is for material that *arrived* — a transcript, an export,
+a pasted document. It never ages: it always was that. Material you *generated* by looking at
+the world — an inventory enumerated from an API, a benchmark, a dataset snapshot, a graph
+built over a corpus — is a **measurement**, and it needs two things `raw/` does not: the
+recipe that reproduces it and the state it observed. Undated it reads as current; without a
+recipe nobody can check whether it still holds. See the `medicao` template in `models.md`.
+
 1. **Park the source, unaltered.** Write it to `raw/<YYYY-MM-DD>-<slug>.md` and never edit it again. Everything downstream cites this path.
 2. **Read it, then talk before writing.** Tell the user what you take from it — the two or three claims worth keeping, what contradicts the base, what it leaves open — and let them correct you. Do not skip to writing files. The user knows which parts matter; you know what the base already holds. The takeaway is better than either of you alone, and this is the only step where that conversation is cheap.
 3. **Write the entry**, at the agreed altitude, citing `Source: raw/…`. One topic per file, as always.
