@@ -390,6 +390,7 @@ intellecta/
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md
 │   ├── curador.md          # tidy-up protocol + persistence contract
 │   ├── ingest.md           # ingesting outside material into the base
+│   ├── graphify.md         # reading a foreign graph without importing its words
 │   ├── eval.md             # routing harness: accuracy x token cost
 │   ├── artifacts.md        # HTML wiki, llms.txt, RAG export, MCP server
 │   ├── maintenance.md      # linting, frontmatter normalization, Git

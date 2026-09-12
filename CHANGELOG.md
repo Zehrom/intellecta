@@ -8,7 +8,7 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
-## [Não lançado]
+## [0.8.0] — 2026-09-12
 
 ### Adicionado
 

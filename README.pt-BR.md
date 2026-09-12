@@ -390,6 +390,7 @@ intellecta/
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md
 │   ├── curador.md          # protocolo de arrumação + contrato de persistência
 │   ├── ingest.md           # ingestão de material de fora para a base
+│   ├── graphify.md         # ler um grafo de terceiro sem importar as palavras dele
 │   ├── artifacts.md        # wiki HTML, llms.txt, export RAG, servidor MCP
 │   ├── maintenance.md      # linting, normalização de frontmatter, Git
 │   ├── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
