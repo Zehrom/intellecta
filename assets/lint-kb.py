@@ -239,12 +239,23 @@ def main() -> int:
 
     # Léxico: vigência válida (ERRO) e correto_ref que resolve p/ errado|deprecated (AVISO)
     VIGENCIAS = {"", "canonical", "deprecated", "errado", "ambiguo"}
+    # Vocabulario de terceiro que colide com o nosso: confianca do extrator do graphify
+    # (EXTRACTED|INFERRED|AMBIGUOUS) descreve a duvida de quem leu, nao a vigencia do
+    # termo, que e declarada por humano. Mensagem propria porque "vigencia invalida"
+    # esconde a causa. Ver references/graphify.md.
+    CONFIANCA_UPSTREAM = {"extracted", "inferred", "ambiguous"}
     for e in entries:
         if not (e["type"] == "termo" or e["rel"].startswith(("lexico/", "lexicon/"))):
             continue
         if e["vigencia"] not in VIGENCIAS:
-            errors.append(f"vigência inválida '{e['vigencia']}' "
-                          f"(use canonical|deprecated|errado|ambiguo): {e['rel']}")
+            if e["vigencia"] in CONFIANCA_UPSTREAM:
+                errors.append(f"'{e['vigencia']}' é confiança do extrator do graphify, "
+                              f"não vigência de termo — vigência é declarada por humano "
+                              f"(use canonical|deprecated|errado|ambiguo); traduza na "
+                              f"borda, ver references/graphify.md: {e['rel']}")
+            else:
+                errors.append(f"vigência inválida '{e['vigencia']}' "
+                              f"(use canonical|deprecated|errado|ambiguo): {e['rel']}")
         if e["vigencia"] in {"errado", "deprecated"}:
             ref = str(e["correto_ref"] or "")
             if not ref:

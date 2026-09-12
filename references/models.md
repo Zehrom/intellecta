@@ -22,6 +22,10 @@ max_quentes: 5              # recommended hot-entry limit per base
 routing:
   promotes_to: ../docs-official
   rule: "drafts and strategy stay here; consolidated reference goes to the official base"
+# Optional — only when a graphify graph is read into this base (see references/graphify.md)
+graphify:
+  out: graphify-out/        # where the artifact lives, relative to the base
+  spec: <version or commit of the graphify extraction spec the border table targets>
 ```
 
 ## Index (README.md of the base)

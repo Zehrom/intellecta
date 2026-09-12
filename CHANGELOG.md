@@ -8,6 +8,28 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [Não lançado]
+
+### Adicionado
+
+- **Contrato de borda para vocabulário de terceiro** (`references/graphify.md`). Um grafo
+  do **graphify** é insumo do Curador — instrumento, nunca fonte da verdade nem caminho de
+  recuperação. O documento fixa a tabela de tradução por `confidence` (`EXTRACTED` vira
+  candidato a fato, `INFERRED` vira pergunta em `questoes-abertas/`, `AMBIGUOUS` cai), a
+  junta pelo `id` da entidade, e a regra dura: **valor de upstream nunca escreve em campo
+  nosso**. Registra também por que relação tipada e hiperaresta **não** pedem sintaxe nova
+  — a primeira é campo de frontmatter (como `derives_from`), a segunda é uma entrada.
+- **Bloco `graphify` no `.kb.yml`** (`references/models.md`): `out` e `spec`. O `spec`
+  fixa contra qual versão do extrator a tabela de borda foi escrita — sem isso, uma
+  mudança no enum upstream vira perda silenciosa de dados, sem erro.
+
+### Corrigido
+
+- **`lint-kb.py` deixa de esconder a colisão de vocabulário.** `AMBIGUOUS` do graphify
+  (confiança de quem extraiu) caía na mesma mensagem genérica de `ambiguo` do léxico
+  (propriedade declarada do termo). Os valores de confiança do extrator agora têm erro
+  próprio, dizendo o que são e mandando traduzir na borda.
+
 ## [0.7.0] — 2026-09-11
 
 ### Alterado
