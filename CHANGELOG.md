@@ -8,6 +8,17 @@ fica em [`VERSION`](VERSION) (fonte única); o build a carimba no rodapé da wik
 no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 `VERSION`, mova o que estiver em _Não lançado_ para a nova seção datada.
 
+## [Não lançado]
+
+### Adicionado
+
+- **README em espanhol** (`README.es.md`), terceira tradução. O `check-readme-sync.py`
+  deixa de ser pareado EN↔PT e passa a cobrar N idiomas contra o inglês como referência:
+  idioma novo entra em `LANGS` e é cobrado igual; se o arquivo declarado não existir, o
+  check falha em vez de passar em silêncio. Segue conferindo **espinha de seções**, não
+  conteúdo — duas traduções podem ter as mesmas 19 seções e dizer coisas diferentes
+  dentro delas, e isso continua sendo de quem edita.
+
 ## [0.8.0] — 2026-09-12
 
 ### Adicionado

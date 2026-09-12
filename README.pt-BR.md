@@ -1,6 +1,6 @@
 # Intellecta
 
-[English](README.md) · **Português (BR)**
+[English](README.md) · **Português (BR)** · [Español](README.es.md)
 
 [![CI](https://github.com/Zehrom/intellecta/actions/workflows/ci.yml/badge.svg)](https://github.com/Zehrom/intellecta/actions/workflows/ci.yml)
 
@@ -384,6 +384,7 @@ intellecta/
 ├── SKILL.md                # instruções da skill (frontmatter name + description)
 ├── README.md               # versão em inglês
 ├── README.pt-BR.md         # este arquivo
+├── README.es.md            # tradução para espanhol
 ├── media/hero.svg          # imagem hero do projeto (banner do README)
 ├── references/             # lidos sob demanda — divulgação progressiva
 │   ├── adoption.md         # criar/adotar base; formato completo do .kb.yml
@@ -409,7 +410,7 @@ intellecta/
 │   ├── curador-kb.py       # contrato de persistência: CLAUDE.md/AGENTS.md + hook SessionStart
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
 ├── scripts/
-│   ├── check-readme-sync.py # confere se README.md e README.pt-BR.md estão sincronizados
+│   ├── check-readme-sync.py # confere se todas as traduções do README seguem sincronizadas
 │   └── check-skill-size.py  # falha se o corpo do SKILL.md passar do teto de 5k tokens
 ├── agents/
 │   └── openai.yaml         # metadados de interface do Codex CLI
