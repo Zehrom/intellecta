@@ -21,6 +21,10 @@ Sinais gerados:
   - contradicoes  : pares proximos que se contradizem (valor divergente, polaridade
                     oposta, decisoes vivas concorrentes) — com os DOIS trechos citados.
   - deriva_indice : entradas ausentes do indice (README).
+  - grafo         : so quando `.kb.yml` declara o bloco `graphify` — le o graph.json
+                    como INSUMO (nunca fonte da verdade) e traduz na borda: censo de
+                    entidades nao declaradas, fontes que sumiram, arestas INFERRED
+                    viradas pergunta. Ver references/graphify.md.
 """
 from __future__ import annotations
 
@@ -182,6 +186,7 @@ def parse_entry(path: Path, root: Path) -> dict:
     tokens = [t for t in WORD_RE.findall(text) if t not in STOP]
     return {
         "rel": rel,
+        "id": str(meta.get("id", "")).strip(),
         "title": meta.get("title", path.stem),
         "summary": meta.get("summary", meta.get("resumo", "")) or first_line(body),
         "collection": rel.rsplit("/", 1)[0] if "/" in rel else ".",
@@ -316,6 +321,104 @@ def contradictions(content: list, vecs: list, sims: dict, opt: dict) -> list:
             out.append(found)
     out.sort(key=lambda d: -d["score"])
     return out[:25]
+
+
+# --- grafo do graphify: insumo de terceiro, traduzido na borda -----------------
+# Regra dura (references/graphify.md): valor de upstream NUNCA escreve em campo
+# nosso. Este bloco so LE o artefato e PROPOE; quem decide e o humano. O grafo e
+# instrumento do Curador — nem fonte da verdade, nem caminho de recuperacao.
+ENTITY_PREFIXES = ("pessoa_", "person_", "org_", "sistema_", "system_",
+                   "servico_", "service_", "ferramenta_", "tool_", "time_", "team_")
+GRAPH_CAPS = {"censo": 40, "fontes_ausentes": 15, "perguntas": 10}
+
+
+def read_graphify_cfg(root: Path) -> dict:
+    """Le o bloco aninhado `graphify:` do .kb.yml (out, spec). {} se nao declarado."""
+    f = root / ".kb.yml"
+    if not f.exists():
+        return {}
+    cfg, inside = {}, False
+    for raw in f.read_text(encoding="utf-8").splitlines():
+        line = re.sub(r"\s+#.*$", "", raw.rstrip())
+        if not line.strip():
+            continue
+        indented = line[0] in " \t"
+        m = re.match(r"\s*(\w+)\s*:\s*(.*)$", line)
+        if not m:
+            continue
+        key, val = m.group(1).lower(), m.group(2).strip().strip("\"'")
+        if not indented:
+            inside = key == "graphify"
+            continue
+        if inside and key in {"out", "spec", "saida"}:
+            cfg["out" if key == "saida" else key] = val
+    return cfg
+
+
+def graph_signals(root: Path, content: list[dict], gcfg: dict):
+    """Traduz o graph.json em candidatos. None quando a base nao declara graphify."""
+    if not gcfg.get("out"):
+        return None
+    gfile = (root / gcfg["out"]).resolve() / "graph.json"
+    if not gfile.exists():
+        return {"erro": f"bloco graphify declarado, mas graph.json nao existe em "
+                        f"{gcfg['out']}", "out": gcfg["out"]}
+    try:
+        g = json.loads(gfile.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        return {"erro": f"graph.json ilegivel: {exc}", "out": gcfg["out"]}
+
+    nodes = g.get("nodes") or []
+    edges = g.get("links") or g.get("edges") or []
+    by_id = {n.get("id"): n for n in nodes if n.get("id")}
+
+    # Junta pelo id da entidade; cai para o label normalizado dentro de entidades/.
+    declared_ids = {e["id"] for e in content if e.get("id")}
+    declared_labels = {deburr(e["title"].lower()) for e in content
+                       if e["collection"].split("/")[0] in {"entidades", "entities"}}
+    censo = [{"id": n["id"], "label": n.get("label", n["id"]),
+              "fonte": n.get("source_file", "")}
+             for n in nodes
+             if str(n.get("id", "")).startswith(ENTITY_PREFIXES)
+             and n["id"] not in declared_ids
+             and deburr(str(n.get("label", "")).lower()) not in declared_labels]
+
+    # Fonte que sumiu: o grafo observou arquivo que a base nao tem mais.
+    ausentes, vistos = [], set()
+    for n in nodes:
+        src = str(n.get("source_file") or "")
+        if not src or src in vistos:
+            continue
+        vistos.add(src)
+        if not ((root / src).exists() or (root.parent / src).exists()):
+            ausentes.append(src)
+
+    # INFERRED vira PERGUNTA, nunca afirmacao. AMBIGUOUS cai (contado, nao escondido).
+    inferred = [e for e in edges if str(e.get("confidence", "")).upper() == "INFERRED"]
+    inferred.sort(key=lambda e: float(e.get("confidence_score") or 0), reverse=True)
+    perguntas = [{"a": by_id.get(e.get("source"), {}).get("label", e.get("source")),
+                  "b": by_id.get(e.get("target"), {}).get("label", e.get("target")),
+                  "relacao": e.get("relation", ""),
+                  "score": round(float(e.get("confidence_score") or 0), 2)}
+                 for e in inferred[:GRAPH_CAPS["perguntas"]]]
+
+    tem_verbete = any("ambiguous" in (e.get("id", "") + " " + e["title"]).lower()
+                      for e in content
+                      if e["collection"].split("/")[0] in {"lexico", "lexicon"})
+
+    def conta(tag):
+        return sum(1 for e in edges if str(e.get("confidence", "")).upper() == tag)
+
+    return {
+        "out": gcfg["out"], "commit": g.get("built_at_commit", ""),
+        "spec": gcfg.get("spec", ""), "nos": len(nodes), "arestas": len(edges),
+        "extraidas": conta("EXTRACTED"), "descartadas": conta("AMBIGUOUS"),
+        "censo": censo[:GRAPH_CAPS["censo"]], "censo_total": len(censo),
+        "fontes_ausentes": ausentes[:GRAPH_CAPS["fontes_ausentes"]],
+        "fontes_total": len(ausentes),
+        "perguntas": perguntas, "inferred_total": len(inferred),
+        "semente_lexico": not tem_verbete,
+    }
 
 
 def iter_md(root: Path):
@@ -531,8 +634,15 @@ def analyze(root: Path, opt: dict) -> dict:
         "ciclo_de_vida": ciclo_de_vida,
         "contradicoes": contradicoes,
         "deriva_indice": deriva,
+        "grafo": graph_signals(root, content, read_graphify_cfg(root)),
         "mapa": mapa,
     }
+
+
+def omitidas(total: int, mostrados: int, criterio: str = "") -> str:
+    """Sufixo que declara o corte. Lista truncada em silencio mente sobre cobertura."""
+    resto = total - mostrados
+    return f" Mostrando {mostrados}{criterio}; {resto} omitida(s)." if resto > 0 else ""
 
 
 def render_md(d: dict) -> str:
@@ -616,6 +726,54 @@ def render_md(d: dict) -> str:
     if not d["deriva_indice"]:
         out.append("- (nenhuma)")
     out.append("")
+
+    g = d.get("grafo")
+    if g and g.get("erro"):
+        out.append("## Grafo (graphify) — insumo, nao verdade")
+        out.append(f"- **{g['erro']}**")
+        out.append("")
+    elif g:
+        pin = f"`{g['spec']}`" if g["spec"] else "**nao fixado** (`spec:` vazio no .kb.yml)"
+        out.append("## Grafo (graphify) — insumo, nao verdade")
+        out.append(f"> Medicao de `{g['out']}` no commit `{g['commit'] or '(sem carimbo)'}` — "
+                   f"{g['nos']} nos, {g['arestas']} arestas ({g['extraidas']} EXTRACTED). "
+                   f"Spec fixado: {pin}. Nada aqui entra na base sozinho: o grafo propoe, "
+                   f"voce decide. Ver references/graphify.md.")
+        if not g["spec"]:
+            out.append("- (!) sem `spec`, mudanca no enum upstream vira perda silenciosa: "
+                       "a aresta para de casar e cai sem erro.")
+        out.append("")
+        out.append(f"**Entidades citadas e nao declaradas ({g['censo_total']})** — candidatas "
+                   f"a `entidades/`, com `id:` igual ao do no:"
+                   + omitidas(g["censo_total"], len(g["censo"])))
+        for x in g["censo"]:
+            fonte = f" — visto em `{x['fonte']}`" if x["fonte"] else ""
+            out.append(f"- `{x['id']}` · {x['label']}{fonte}")
+        if not g["censo"]:
+            out.append("- (nenhuma)")
+        out.append("")
+        out.append(f"**Fontes que sumiram ({g['fontes_total']})** — o grafo observou "
+                   f"arquivos que a base nao tem mais: ou renomearam, ou o grafo esta velho."
+                   + omitidas(g["fontes_total"], len(g["fontes_ausentes"])))
+        for r in g["fontes_ausentes"]:
+            out.append(f"- `{r}`")
+        if not g["fontes_ausentes"]:
+            out.append("- (nenhuma)")
+        out.append("")
+        out.append(f"**INFERRED viram pergunta ({g['inferred_total']})** — palpite do extrator, "
+                   f"nunca afirmacao: viram `questoes-abertas/`, se virarem algo."
+                   + omitidas(g["inferred_total"], len(g["perguntas"]), " de maior score"))
+        for x in g["perguntas"]:
+            out.append(f"- {x['a']} --{x['relacao']}--> {x['b']} ({x['score']})")
+        if not g["perguntas"]:
+            out.append("- (nenhuma)")
+        out.append("")
+        out.append(f"- {g['descartadas']} aresta(s) AMBIGUOUS descartadas: confianca do "
+                   f"extrator, nao vigencia de termo — nao se traduz em nada nosso.")
+        if g["semente_lexico"]:
+            out.append("- **Falta o verbete** `AMBIGUOUS (graphify)` no `lexico/`: o termo "
+                       "colide com a vigencia `ambiguo`. Texto pronto em references/graphify.md.")
+        out.append("")
 
     out.append(f"## Mapa para varredura semantica ({len(d['mapa'])})")
     out.append("> A IA *e* o motor semantico: leia este mapa (barato, so titulos+resumos) "

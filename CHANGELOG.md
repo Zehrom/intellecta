@@ -19,6 +19,12 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   junta pelo `id` da entidade, e a regra dura: **valor de upstream nunca escreve em campo
   nosso**. Registra também por que relação tipada e hiperaresta **não** pedem sintaxe nova
   — a primeira é campo de frontmatter (como `derives_from`), a segunda é uma entrada.
+- **Ingestao do grafo como oitava dimensao do dossie** (`intellecta-kb.py`). Quando a
+  base declara o bloco `graphify`, o dossie le o `graph.json` como **insumo** e traduz na
+  borda: censo de entidades que a base cita sempre e nunca declarou (junta pelo `id`),
+  fontes que o grafo viu e nao existem mais, arestas `INFERRED` viradas pergunta,
+  `AMBIGUOUS` contadas e descartadas. Nenhuma lista corta em silencio — o total sempre
+  aparece ao lado do que foi mostrado. Base sem o bloco nao ganha nenhuma linha nova.
 - **Bloco `graphify` no `.kb.yml`** (`references/models.md`): `out` e `spec`. O `spec`
   fixa contra qual versão do extrator a tabela de borda foi escrita — sem isso, uma
   mudança no enum upstream vira perda silenciosa de dados, sem erro.
