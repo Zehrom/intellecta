@@ -24,6 +24,16 @@ It computes TF-IDF cosine similarity across entries (no embeddings, no network, 
 
 **The graph bucket — only when the base declares one.** If `.kb.yml` carries a `graphify:` block, the dossier gains an eighth bucket fed by an **outside** observer: a graph built over the corpus. It is the one input that can show structure the base never declared about itself — entities it cites constantly and never wrote a page for, files the graph saw that no longer exist, relations nobody linked. Everything in that bucket is translated at the border and arrives as a *candidate*: upstream confidence values never touch this format's fields, `INFERRED` edges become questions rather than assertions, and nothing is written without you. Read `graphify.md` before wiring one in — it carries the border table and the reason the graph is an instrument, never a source of truth and never a retrieval path.
 
+**Triaging the census — most candidates are not entities.** The graph bucket lists nodes the base cites but never declared, ranked by **how many distinct files mention them**. That number is the whole signal: the entity template exists for what the base *keeps talking about*, so a node seen in one file is a mention, and its home is the entry that already cites it. Degree alone lies — cited five times inside one file is not a subject of the base. Before writing any page, ask three things in order:
+
+1. **Does it accumulate dated facts?** If all that exists is one unchanging line, it is a `lexico/` term or a concept, not an entity.
+2. **Entity, or a concept the extractor mis-prefixed?** Upstream prefixes (`sistema_`, `org_`) are a guess about shape, not your classification — an idea nobody shipped is not a service.
+3. **Is the source of truth here?** A tool with its own repo, version and changelog gets a *pointer* page, never a second dossier. Duplicating it creates exactly the competing source of truth the border rule exists to prevent.
+
+Then the page is **harvested, not written**: open the files the graph named, pull the facts that carry a date and a source, and give the page the node's `id` in frontmatter — that `id` is the join, and without it the census proposes the same entity forever. Only `EXTRACTED` edges become `## Relations`; `INFERRED` ones are questions.
+
+Work in small batches and re-run the graph between them: every page you write creates links, which change the graph, which change the census. And never mass-generate stubs — an entity page with no dated `## Facts` is worse than no page at all, because it disappears from the census while resolving nothing.
+
 **Contradictions — the bucket that quotes both sides.** Two entries can be individually well-formed and jointly wrong; that is the most dangerous defect a base can carry, because both read as true. The dossier flags topically-close pairs on three cheap lexical signals and **always prints the two conflicting excerpts** so you judge from the text, never from the score:
 
 - *valor divergente* — the same salient term appears with disjoint numbers/versions on each side (`TTL de 300 segundos` vs `TTL de 900 segundos`). Dates are ignored, since every entry has one.

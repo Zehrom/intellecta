@@ -36,6 +36,13 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   fontes que o grafo viu e nao existem mais, arestas `INFERRED` viradas pergunta,
   `AMBIGUOUS` contadas e descartadas. Nenhuma lista corta em silencio — o total sempre
   aparece ao lado do que foi mostrado. Base sem o bloco nao ganha nenhuma linha nova.
+- **Triagem do censo: o numero e o procedimento.** O censo passa a ordenar por
+  **arquivos distintos** que citam o no — grau sozinho engana, porque citado 5x dentro do
+  mesmo arquivo nao virou assunto da base — e separa explicitamente quem aparece em um
+  arquivo so (mencao, nao entidade). O julgamento correspondente vira procedimento em
+  `references/curador.md`: as tres perguntas antes de declarar, a pagina como colheita e
+  nao redacao, lotes pequenos com re-medicao, e a proibicao de gerar stub em massa.
+
 - **Bloco `graphify` no `.kb.yml`** (`references/models.md`): `out` e `spec`. O `spec`
   fixa contra qual versão do extrator a tabela de borda foi escrita — sem isso, uma
   mudança no enum upstream vira perda silenciosa de dados, sem erro.

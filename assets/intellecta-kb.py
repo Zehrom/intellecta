@@ -376,12 +376,30 @@ def graph_signals(root: Path, content: list[dict], gcfg: dict):
     declared_ids = {e["id"] for e in content if e.get("id")}
     declared_labels = {deburr(e["title"].lower()) for e in content
                        if e["collection"].split("/")[0] in {"entidades", "entities"}}
+
+    # Em quantos arquivos DISTINTOS o no aparece. E o unico numero que separa
+    # entidade ("the base keeps talking about") de mencao avulsa. Grau sozinho
+    # engana: um no citado 5x no mesmo arquivo nao virou assunto da base.
+    arquivos, grau = defaultdict(set), defaultdict(int)
+    for n in nodes:
+        if n.get("source_file"):
+            arquivos[n["id"]].add(n["source_file"])
+    for e in edges:
+        for end in (e.get("source"), e.get("target")):
+            if end in by_id:
+                grau[end] += 1
+                if e.get("source_file"):
+                    arquivos[end].add(e["source_file"])
+
     censo = [{"id": n["id"], "label": n.get("label", n["id"]),
-              "fonte": n.get("source_file", "")}
+              "fonte": n.get("source_file", ""),
+              "arquivos": len(arquivos[n["id"]]), "grau": grau[n["id"]]}
              for n in nodes
              if str(n.get("id", "")).startswith(ENTITY_PREFIXES)
              and n["id"] not in declared_ids
              and deburr(str(n.get("label", "")).lower()) not in declared_labels]
+    censo.sort(key=lambda x: (x["arquivos"], x["grau"]), reverse=True)
+    mencoes = sum(1 for x in censo if x["arquivos"] <= 1)
 
     # Fonte que sumiu: o grafo observou arquivo que a base nao tem mais.
     ausentes, vistos = [], set()
@@ -414,6 +432,7 @@ def graph_signals(root: Path, content: list[dict], gcfg: dict):
         "spec": gcfg.get("spec", ""), "nos": len(nodes), "arestas": len(edges),
         "extraidas": conta("EXTRACTED"), "descartadas": conta("AMBIGUOUS"),
         "censo": censo[:GRAPH_CAPS["censo"]], "censo_total": len(censo),
+        "censo_mencoes": mencoes,
         "fontes_ausentes": ausentes[:GRAPH_CAPS["fontes_ausentes"]],
         "fontes_total": len(ausentes),
         "perguntas": perguntas, "inferred_total": len(inferred),
@@ -746,11 +765,20 @@ def render_md(d: dict) -> str:
         out.append(f"**Entidades citadas e nao declaradas ({g['censo_total']})** — candidatas "
                    f"a `entidades/`, com `id:` igual ao do no:"
                    + omitidas(g["censo_total"], len(g["censo"])))
+        out.append("> Ordenado por **arquivos distintos** que citam o no — o unico numero "
+                   "que separa entidade (\"a base fala disso sempre\") de mencao avulsa. "
+                   "Antes de escrever qualquer pagina, veja o procedimento de triagem em "
+                   "references/curador.md: nem todo candidato vira entidade.")
         for x in g["censo"]:
             fonte = f" — visto em `{x['fonte']}`" if x["fonte"] else ""
-            out.append(f"- `{x['id']}` · {x['label']}{fonte}")
+            out.append(f"- {x['arquivos']} arq · grau {x['grau']} — `{x['id']}` · "
+                       f"{x['label']}{fonte}")
         if not g["censo"]:
             out.append("- (nenhuma)")
+        if g["censo_mencoes"]:
+            out.append(f"- **{g['censo_mencoes']} aparecem em 1 arquivo so** — mencao, nao "
+                       f"entidade: o lugar delas e a entrada que ja as cita. Nao proponha "
+                       f"pagina; pagina sem `## Facts` datado some do censo sem resolver nada.")
         out.append("")
         out.append(f"**Fontes que sumiram ({g['fontes_total']})** — o grafo observou "
                    f"arquivos que a base nao tem mais: ou renomearam, ou o grafo esta velho."
