@@ -59,6 +59,20 @@ Updated: <YYYY-MM-DD> · Scope: <project/study/product/topic> · Role: <official
 | <question> | To validate | <action> |
 ```
 
+**Budget.** The index is the only file paid in *every* session, so it routes, it does
+not explain: one row per collection, one clause of scope, **no link list**. The links
+of a collection belong to that collection's own `README.md`; repeating them in the
+index creates a second list that drifts from the first — and the index's copy is the
+one that rots. Whatever the index would "helpfully" summarize is either a row in the
+theme map or a paragraph in `overview.md`.
+
+`lint-kb.py` enforces this: **warning above 6 KB, error above 12 KB** (tune with
+`indice_aviso_kb` / `indice_max_kb` in `.kb.yml`), plus a warning when a folder reaches
+`readme_por_pasta_min` entries (default 4) with no `README.md` of its own, and another
+when the index relinks what a collection README already lists. A fat index is almost
+always the symptom, not the disease: it grew to compensate for collections that never
+got their entry point.
+
 ## Knowledge entry
 
 ```markdown

@@ -4,7 +4,8 @@
 
 ## Maintenance
 
-- Update the `README.md` index when creating, renaming, or removing entries.
+- Update the `README.md` index when creating, renaming, or removing entries — by editing the **row** of the affected collection, not by appending a paragraph about the new entry. The entry goes in the collection's own `README.md`; the root index only needs to still answer "is it in here?".
+- When a collection crosses 4 entries, give it its own `README.md` and **remove its link list from the root index**. Skipping this is what turns an index into a synthesis: the root grows to cover collections that have no entry point.
 - Do not overwrite old decisions without keeping minimal history; mark them as `superseded` and point to the successor.
 - Merge duplicates that cover the same topic and reach the same conclusion.
 - Move to `_archive/` what has become obsolete rather than deleting it, when there is historical value.

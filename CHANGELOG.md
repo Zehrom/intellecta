@@ -12,12 +12,31 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ### Adicionado
 
+- **Orçamento do índice, cobrado pelo linter.** O `README.md` da base era o único
+  arquivo pago em *toda* sessão e o único que o `lint-kb.py` nunca olhava — ele até o
+  isentava da checagem de órfã. Três checagens novas: **índice acima do teto**
+  (aviso > 6 KB, erro > 12 KB, ajustáveis por `indice_aviso_kb`/`indice_max_kb`),
+  **pasta temática com 4+ entradas e sem `README.md` próprio**
+  (`readme_por_pasta_min`) e **índice relistando link que o README da coleção já
+  lista**. As três juntas descrevem o mesmo defeito por ângulos diferentes: o índice
+  engorda para compensar coleções que nunca ganharam porta de entrada, e a lista
+  duplicada no raiz é a que apodrece. Caso real que motivou: um índice de 30 KB
+  (~8,8k tokens por sessão) que relistava 13 dos 29 documentos de uma coleção cujo
+  próprio README já listava 28 — reduzido a 4 KB sem perder nada.
+
 - **README em espanhol** (`README.es.md`), terceira tradução. O `check-readme-sync.py`
   deixa de ser pareado EN↔PT e passa a cobrar N idiomas contra o inglês como referência:
   idioma novo entra em `LANGS` e é cobrado igual; se o arquivo declarado não existir, o
   check falha em vez de passar em silêncio. Segue conferindo **espinha de seções**, não
   conteúdo — duas traduções podem ter as mesmas 19 seções e dizer coisas diferentes
   dentro delas, e isso continua sendo de quem edita.
+
+### Corrigido
+
+- **Título duplicado deixa de cobrar índices.** Todo `README.md` sem `title` no
+  frontmatter se chama "readme"; numa base com muitas coleções isso virava um aviso
+  único listando dezenas de arquivos, e o ruído crescia junto com a boa prática de
+  dar `README.md` a cada pasta.
 
 ## [0.8.0] — 2026-09-12
 

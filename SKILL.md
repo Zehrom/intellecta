@@ -50,10 +50,10 @@ is how a base gets damaged.
 
 For `structure: numbered-thematic` (recommended default, mirrors a mature project):
 
-- `README.md` — index: the **map** (overview, theme map, recent items, open questions).
+- `README.md` — index: the **map** (overview, theme map, recent items, open questions). It **routes, it does not explain** — one row per collection, one clause, no link lists. It is the only file paid in every session, so it has a budget: `lint-kb.py` warns above 6 KB and fails above 12 KB.
 - `overview.md` (optional) — the **synthesis**, hot by default. The index says what exists; the overview says what the base currently believes.
 - `01-...md`, `02-...md` — numbered fundamentals, read in order.
-- Thematic subfolders (`flows/`, `architecture/`, `<domain>/`, ...) — each with its own `README.md` index when it grows.
+- Thematic subfolders (`flows/`, `architecture/`, `<domain>/`, ...) — each with its own `README.md` index when it grows (**4+ entries**, linted). A missing one is what makes the root index grow to compensate.
 - `lexico/` (optional) — controlled vocabulary: one entry per term that needs **decoding** (acronyms, nicknames, ambiguous or wrong terms). `type: termo`. The build emits a **Léxico** section at the top of `llms.txt`, so terms are decoded before answering.
 - `entidades/` (optional) — one page per person / team / organization / service / tool, accumulating **dated, sourced facts**. `type: entidade`.
 - `analises/` (optional) — **second-order** entries: conclusions derived from entries that already exist. `type: analise`.

@@ -4,11 +4,14 @@ Uso:
     python lint-kb.py <caminho-da-base>   # default: diretorio atual
 
 Checagens (sem dependencias externas):
-  ERRO  -> exit 1 : links .md internos quebrados; mais quentes que max_quentes
+  ERRO  -> exit 1 : links .md internos quebrados; mais quentes que max_quentes;
+                    indice acima do teto (mapa virou sintese)
   AVISO -> exit 0 : quente sem ser guia; orfas (sem links de/para);
                     wikilink sem destino ou ambiguo;
                     status 'a validar' antigo (>90d); confianca baixa; lacunas;
-                    titulos duplicados; frontmatter faltando
+                    titulos duplicados; frontmatter faltando;
+                    indice grande; pasta que cresceu sem README; indice
+                    relistando o que o README da colecao ja lista
 
 Markdown e a fonte da verdade; o linter so le, nunca edita.
 """
@@ -32,7 +35,18 @@ FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
 INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
 INATIVO = {"obsoleto", "obsolete", "arquivado", "archived", "superseded", "substituido"}
 STALE_DAYS = 90
-KEY_ALIASES = {"max_hot": "max_quentes", "default_temperature": "temperatura_padrao"}
+KEY_ALIASES = {"max_hot": "max_quentes", "default_temperature": "temperatura_padrao",
+               "index_warn_kb": "indice_aviso_kb", "index_max_kb": "indice_max_kb",
+               "readme_per_folder_min": "readme_por_pasta_min"}
+# O indice e o unico arquivo pago em TODA sessao (index-first). Ele e o MAPA, nao a
+# sintese: uma linha por colecao responde "e aqui?", e o estado de cada frente mora
+# no README da colecao. Sem teto mensuravel, "mapa detalhado" vira sintese sem que
+# ninguem perceba — foi assim que um indice de 30 KB se defendeu por meses.
+INDICE_AVISO_KB = 6
+INDICE_MAX_KB = 12
+# Pasta tematica que cresceu e ainda nao tem porta de entrada propria (SKILL.md:
+# "each with its own README.md index when it grows" — aqui "cresceu" vira numero).
+README_POR_PASTA_MIN = 4
 
 
 def build_link_index(entries: list[dict]) -> tuple[dict[str, str], set[str]]:
@@ -92,7 +106,9 @@ def parse_scalar(value: str):
 
 
 def read_config(root: Path) -> dict:
-    cfg = {"max_quentes": 5}
+    cfg = {"max_quentes": 5, "index": "README.md",
+           "indice_aviso_kb": INDICE_AVISO_KB, "indice_max_kb": INDICE_MAX_KB,
+           "readme_por_pasta_min": README_POR_PASTA_MIN}
     f = root / ".kb.yml"
     if f.exists():
         for raw in f.read_text(encoding="utf-8").splitlines():
@@ -286,9 +302,62 @@ def main() -> int:
             warnings.append(f"medicao sem `estado_observado` (commit, data de corte, "
                             f"regiao): contra o que ela vale? {e['rel']}")
 
-    # Titulos duplicados (AVISO)
+    # --- Indice: o unico arquivo pago em toda sessao ---------------------------
+    # Ate aqui o linter nunca olhou para ele (e ainda o isenta da checagem de orfa).
+    # As tres checagens abaixo tornam cobravel o que SKILL.md ja manda: indice e
+    # mapa, subpasta que cresce ganha README, e o mapa nao repete o que o README
+    # da colecao ja lista.
+    indice_rel = str(cfg.get("index", "README.md")).strip() or "README.md"
+    indice_path = root / indice_rel
+    if indice_path.exists():
+        kb = indice_path.stat().st_size / 1024
+        teto = float(cfg.get("indice_max_kb", INDICE_MAX_KB) or INDICE_MAX_KB)
+        aviso = float(cfg.get("indice_aviso_kb", INDICE_AVISO_KB) or INDICE_AVISO_KB)
+        if kb > teto:
+            errors.append(f"indice {indice_rel} tem {kb:.1f} KB (teto {teto:.0f} KB): "
+                          f"mapa virou sintese — uma linha por colecao; o estado vai "
+                          f"para o README da colecao (ou para overview.md)")
+        elif kb > aviso:
+            warnings.append(f"indice {indice_rel} tem {kb:.1f} KB (aviso acima de "
+                            f"{aviso:.0f} KB): custa em toda sessao, revise se e mapa")
+
+    # Pasta tematica que cresceu e nao tem README proprio (AVISO)
+    por_pasta: dict[str, list[str]] = {}
+    for e in entries:
+        pasta = PurePosixPath(e["rel"]).parent.as_posix()
+        if pasta in {".", ""} or pasta.startswith(("_", ".")):
+            continue
+        por_pasta.setdefault(pasta, []).append(e["rel"])
+    minimo = int(cfg.get("readme_por_pasta_min", README_POR_PASTA_MIN)
+                 or README_POR_PASTA_MIN)
+    for pasta, rels in sorted(por_pasta.items()):
+        docs = [r for r in rels if not r.lower().endswith("/readme.md")]
+        if len(docs) >= minimo and f"{pasta}/README.md" not in by_rel:
+            warnings.append(f"pasta '{pasta}/' tem {len(docs)} entradas e nenhum "
+                            f"README.md: sem porta de entrada, o indice raiz engorda "
+                            f"para compensar")
+
+    # Indice relistando o que o README da colecao ja lista (AVISO): fork silencioso
+    # — duas listas do mesmo conteudo divergem, e a do indice e a que apodrece.
+    indice_entry = by_rel.get(indice_rel)
+    if indice_entry:
+        for pasta, rels in sorted(por_pasta.items()):
+            col_readme = by_rel.get(f"{pasta}/README.md")
+            if not col_readme:
+                continue
+            repetidos = [h for h in indice_entry["links"]
+                         if h in col_readme["links"] and h.startswith(f"{pasta}/")]
+            if repetidos:
+                warnings.append(f"indice relista {len(repetidos)} link(s) que "
+                                f"{pasta}/README.md ja lista: deixe o roteamento no "
+                                f"indice e a lista na colecao ({repetidos[0]}...)")
+
+    # Titulos duplicados (AVISO). Indices ficam de fora: todo README se chama
+    # "README" — cobrar isso so gera ruido proporcional ao numero de colecoes.
     seen: dict[str, list[str]] = {}
     for e in entries:
+        if e["is_index"]:
+            continue
         seen.setdefault(e["title"].lower(), []).append(e["rel"])
     for title, rels in seen.items():
         if len(rels) > 1:
