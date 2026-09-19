@@ -174,8 +174,86 @@ def iter_md(root: Path):
         yield p
 
 
+HOOK_MARK = "# intellecta:lint-kb"
+HOOK_TMPL = """#!/bin/sh
+{mark} — nao editar a mao; regerar com `lint-kb.py <base> --install-hook`.
+#
+# Barra o commit quando a base de conhecimento quebra. Existe porque a regra
+# sozinha nao segura: um .kb.yml pode dizer max_quentes: 5 por meses enquanto a
+# base chega a 34 quentes, se ninguem chamar o linter. Aqui ele e chamado sempre.
+#
+# So roda quando ha .md da base (ou o proprio .kb.yml) no staged — commit de
+# codigo nao paga nada. Escape deliberado: `git commit --no-verify`.
+BASE="{base}"
+if git diff --cached --name-only --diff-filter=ACM \\
+   | grep -Eq "^{base_re}/.*\\.md$|^{base_re}/\\.kb\\.yml$"; then
+  "{py}" -X utf8 "{linter}" "$BASE" || {{
+    echo ""
+    echo "commit barrado: a base '$BASE' tem erro de lint (acima)."
+    echo "conserte, ou use 'git commit --no-verify' se for deliberado."
+    exit 1
+  }}
+fi
+"""
+
+
+def install_hook(root: Path) -> int:
+    """Escreve o pre-commit do repo que contem a base.
+
+    Em .git/hooks por padrao (nao versionado, protege este clone); respeita
+    core.hooksPath se o repo declarar um, que e onde mora o hook versionado.
+    """
+    import shutil
+    import subprocess
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=root, capture_output=True,
+                              text=True).stdout.strip()
+
+    top = git("rev-parse", "--show-toplevel")
+    if not top:
+        print(f"[hook] '{root}' nao esta dentro de um repositorio git.")
+        return 1
+    repo = Path(top)
+    # core.hooksPath vazio -> nao cair em Path("") == Path("."), que e truthy e
+    # escreveria o hook na raiz do repo em vez de .git/hooks.
+    cfg_hooks = git("config", "core.hooksPath")
+    if cfg_hooks:
+        hooks = Path(cfg_hooks)
+        hooks = hooks if hooks.is_absolute() else repo / hooks
+    else:
+        # git-dir real: resolve worktree e submodulo, onde .git e arquivo, nao pasta.
+        gitdir = Path(git("rev-parse", "--absolute-git-dir") or (repo / ".git"))
+        hooks = gitdir / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    alvo = hooks / "pre-commit"
+
+    if alvo.exists() and HOOK_MARK not in alvo.read_text(encoding="utf-8", errors="replace"):
+        bkp = alvo.with_suffix(".pre-intellecta")
+        shutil.copy2(alvo, bkp)
+        print(f"[hook] ja havia um pre-commit; copia em {bkp.name}. "
+              f"Ele NAO foi encadeado — junte os dois a mao se quiser os dois.")
+
+    base_rel = root.relative_to(repo).as_posix()
+    alvo.write_text(HOOK_TMPL.format(
+        mark=HOOK_MARK, base=base_rel, base_re=re.escape(base_rel),
+        py=sys.executable.replace("\\", "/"),
+        linter=str(Path(__file__).resolve()).replace("\\", "/"),
+    ), encoding="utf-8", newline="\n")
+    alvo.chmod(0o755)
+    print(f"[hook] instalado em {alvo}")
+    print(f"[hook] base vigiada: {base_rel}/  |  escape: git commit --no-verify")
+    if not (repo / ".git").exists():
+        print("[hook] atencao: hooksPath versionado — cada clone precisa de "
+              "`git config core.hooksPath <dir>` uma vez.")
+    return 0
+
+
 def main() -> int:
-    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    root = Path(args[0]).resolve() if args else Path.cwd()
+    if "--install-hook" in sys.argv[1:]:
+        return install_hook(root)
     cfg = read_config(root)
     entries = [parse_entry(p, root) for p in iter_md(root)]
     by_rel = {e["rel"]: e for e in entries}

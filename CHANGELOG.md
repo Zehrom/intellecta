@@ -31,6 +31,16 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   conteúdo — duas traduções podem ter as mesmas 19 seções e dizer coisas diferentes
   dentro delas, e isso continua sendo de quem edita.
 
+- **Hook de pre-commit** (`lint-kb.py <base> --install-hook`). Escreve um `pre-commit` no
+  repositorio da base que roda o linter **so** quando ha `.md` da base (ou o `.kb.yml` dela)
+  no staged, e **barra o commit** se houver erro; `--no-verify` continua sendo o escape.
+  Existe porque regra que ninguem chama nao e regra: uma base real carregou
+  `max_quentes: 5` no `.kb.yml` por tres meses enquanto derivava para **34 quentes e um
+  indice de 30 KB** — a configuracao estava certa o tempo todo, faltava alguem rodar. E a
+  metade deterministica, o mesmo papel que o hook `SessionStart` faz no Curador. Respeita
+  `core.hooksPath` (hook versionado) e nunca sobrescreve um `pre-commit` existente sem
+  copia-lo para `pre-commit.pre-intellecta`.
+
 ### Corrigido
 
 - **Título duplicado deixa de cobrar índices.** Todo `README.md` sem `title` no

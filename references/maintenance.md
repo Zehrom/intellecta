@@ -13,6 +13,28 @@
 - When done, check `git status` of the base and suggest a commit with a clear message.
 
 
+## Linting on every commit (git hook)
+
+`python <skill>/assets/lint-kb.py <base> --install-hook` writes a `pre-commit` hook in the
+repository that holds the base. It runs the linter only when staged files include `.md`
+under the base or the base's own `.kb.yml`, and **aborts the commit on errors** (`git commit
+--no-verify` is the deliberate escape).
+
+Install it early. A rule nobody calls is not a rule: one real base carried `max_quentes: 5`
+in its `.kb.yml` for three months while drifting to **34 hot entries and a 30 KB index** —
+the config was right the whole time, the linter simply was never run. The hook is the
+deterministic half, the same role the `SessionStart` hook plays for Curador.
+
+It lands in `.git/hooks` by default — unversioned, so it protects *this* clone only. If the
+repo declares `core.hooksPath`, the hook is written there instead, which is how a versioned
+hook is shared; each clone still needs `git config core.hooksPath <dir>` once. An existing
+`pre-commit` is never clobbered: it is copied to `pre-commit.pre-intellecta` and the two are
+**not** chained — merge them by hand if both are wanted.
+
+The generated hook hard-codes the absolute paths of the Python interpreter and of
+`lint-kb.py`, so a base whose repo is shared needs the linter available at that path on every
+machine. Re-run with `--install-hook` after moving the skill.
+
 ## Periodic linting
 
 Start with the automated linter: `python <skill>/assets/lint-kb.py <path-to-base>` — it flags broken internal `.md` links and hot overflow (`> max_quentes`) as **errors** (exit 1), plus hot-without-`guia: true`, orphans, stale `to validate`, low confidence, gaps, duplicate titles, and missing frontmatter as **warnings**. The index (`README.md`) and every `guia: true` entry are exempt from the orphan check — a starting point nobody links to is behaving correctly. Then review by hand:
