@@ -10,6 +10,8 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+## [0.9.0] — 2026-09-24
+
 ### Adicionado
 
 - **Orçamento do índice, cobrado pelo linter.** O `README.md` da base era o único
@@ -42,6 +44,16 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   copia-lo para `pre-commit.pre-intellecta`.
 
 ### Corrigido
+
+- **Link para dentro de submódulo git vira aviso, não erro.** O linter checava a
+  existência do alvo no disco; quando o alvo mora num submódulo, isso depende da
+  branch em que o submódulo está parado, então o mesmo link passa ou falha sem nada
+  ter mudado na base. Caso real: três docs da base de um projeto apontam para
+  `frontend/e2e/README.md`, que existe em `feat/e2e-tests`;
+  com o front em `fix/login`, o hook barrou um commit que não tinha nada a ver.
+  Os caminhos de submódulo agora saem do `.gitmodules` (versionado, independente do
+  checkout) e um link que cai dentro de um deles vira **AVISO** nomeando o
+  submódulo; link quebrado de verdade continua **ERRO**.
 
 - **Título duplicado deixa de cobrar índices.** Todo `README.md` sem `title` no
   frontmatter se chama "readme"; numa base com muitas coleções isso virava um aviso
