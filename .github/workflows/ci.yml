@@ -33,6 +33,9 @@ jobs:
       - name: READMEs EN/PT in sync
         run: python scripts/check-readme-sync.py
 
+      - name: CHANGELOGs PT/EN/ES in sync
+        run: python scripts/check-changelog-sync.py
+
       - name: SKILL.md within the progressive-disclosure budget
         run: python scripts/check-skill-size.py
 

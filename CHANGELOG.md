@@ -10,6 +10,15 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+### Adicionado
+
+- **`CHANGELOG.en.md` e `CHANGELOG.es.md`**, traduções deste arquivo (que segue sendo a
+  referência, em pt-BR — ao contrário das READMEs, onde o inglês é a referência). Novo
+  `scripts/check-changelog-sync.py`, mesma lógica do `check-readme-sync.py` adaptada ao
+  changelog: compara a espinha de headings entre os três arquivos e, adicionalmente,
+  cobra que todo heading de versão (`## [x.y.z] — data`) seja **idêntico** nos três —
+  número e data são fato, não prosa a traduzir. Rodando na CI.
+
 ## [0.9.0] — 2026-09-24
 
 ### Adicionado
