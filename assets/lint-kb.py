@@ -7,6 +7,8 @@ Checagens (sem dependencias externas):
   ERRO  -> exit 1 : links .md internos quebrados; mais quentes que max_quentes;
                     indice acima do teto (mapa virou sintese)
   AVISO -> exit 0 : quente sem ser guia; orfas (sem links de/para);
+                    link que aponta para dentro de submodulo git (nao e
+                    verificavel: depende da branch em que o submodulo esta);
                     wikilink sem destino ou ambiguo;
                     status 'a validar' antigo (>90d); confianca baixa; lacunas;
                     titulos duplicados; frontmatter faltando;
@@ -103,6 +105,42 @@ def parse_scalar(value: str):
     if value.startswith("[") and value.endswith("]"):
         return [v.strip() for v in value[1:-1].split(",") if v.strip()]
     return value
+
+
+def submodule_dirs(root: Path) -> list[Path]:
+    """Pastas de submodulo git declaradas acima da base, como caminhos absolutos.
+
+    Existe porque link que entra em submodulo nao e verificavel: o arquivo pode
+    existir de verdade e ainda assim faltar no disco, porque o submodulo esta
+    parado em outra branch. Checar `.gitmodules` (que e versionado) em vez do
+    disco torna o resultado independente do estado do checkout.
+    """
+    dirs: list[Path] = []
+    for base in [root, *root.parents]:
+        f = base / ".gitmodules"
+        if not f.exists():
+            continue
+        for raw in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = re.sub(r"\s+#.*$", "", raw).strip()
+            if line.startswith("path") and "=" in line:
+                dirs.append((base / line.split("=", 1)[1].strip()).resolve())
+        break
+    return dirs
+
+
+def dentro_de_submodulo(alvo: Path, subs: list[Path]) -> Path | None:
+    """O submodulo que contem `alvo`, ou None."""
+    try:
+        alvo = alvo.resolve()
+    except OSError:
+        return None
+    for sub in subs:
+        try:
+            alvo.relative_to(sub)
+        except ValueError:
+            continue
+        return sub
+    return None
 
 
 def read_config(root: Path) -> dict:
@@ -279,10 +317,18 @@ def main() -> int:
                 resolved.append(rel)
         e["links"] = list(dict.fromkeys(e["links"] + resolved))
 
-    # Links .md internos quebrados (ERRO)
+    # Links .md internos quebrados (ERRO), menos os que entram em submodulo (AVISO)
+    subs = submodule_dirs(root)
     for e in entries:
         for href in e["links"]:
-            if href not in by_rel and not (root / href).exists():
+            if href in by_rel or (root / href).exists():
+                continue
+            sub = dentro_de_submodulo(root / href, subs)
+            if sub is not None:
+                warnings.append(
+                    f"link para submodulo nao verificavel ({sub.name} pode estar "
+                    f"em outra branch): {e['rel']} -> {href}")
+            else:
                 errors.append(f"link quebrado em {e['rel']} -> {href}")
 
     # Excesso de quentes (ERRO)
