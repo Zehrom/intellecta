@@ -22,8 +22,19 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md", "claude.md", "readme.md"}  # readme = indice, contado a parte
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
 
 try:
     import tiktoken  # opcional — precisao maior se disponivel
@@ -79,7 +90,7 @@ def main() -> int:
     if "--query" in sys.argv:
         i = sys.argv.index("--query")
         query = sys.argv[i + 1] if i + 1 < len(sys.argv) else None
-    root = Path(args[0]).resolve() if args else Path.cwd()
+    root = resolve_base(Path(args[0]) if args else Path.cwd())
     cfg = read_config(root)
 
     entries = []

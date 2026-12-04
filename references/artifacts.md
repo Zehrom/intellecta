@@ -19,3 +19,5 @@ Optional, enabled by `html_artifacts: true` in `.kb.yml`. Generates a static wik
 ## MCP server (any client)
 
 The same base can be served to any MCP client (Cursor, Windsurf, Claude Desktop) by `assets/mcp-kb.py` — a stdio JSON-RPC server in pure stdlib (no `mcp` SDK, no `pip`). Register it in the client's `mcpServers` (template: `references/mcp.json`) with the base path as the argument. It exposes the index-first flow as tools: `kb_index` (read first), `kb_hot`, `kb_search`, `kb_get`, and `kb_capture` (create-only). `kb_capture` writes a new `.md` entry and logs it; regenerate the wiki afterward to publish it. Inside Claude Code / Codex you already have the base as files — the MCP server is for *other* clients.
+
+**Base in Google Drive** (`mundo: drive`, see `references/mundo.md`): pass the pointer folder to any of these scripts — they follow it to the entries in Drive. The wiki is then built into the pointer folder, not into Drive (a build rewrites hundreds of files; each would be an upload and, with two people building, a conflict); `llms.txt` stays next to the entries. The MCP server registered with the pointer serves the Drive copy.

@@ -12,6 +12,23 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
 
 ### Added
 
+- **Where the base lives: local, Google Drive, or bridge.** New `mundo` key in
+  `.kb.yml` (`local` | `drive` | `ponte`, aliases `world`/`bridge`) and new
+  `assets/mundo-kb.py`. In `drive`, the base lives in a Google Drive folder and the
+  project keeps only `.kb.yml` as a pointer — lint, build, tokens, eval, frontmatter, the
+  Curador dossier and the MCP server follow it; the wiki is built into the pointer, never
+  into Drive. In `ponte`, one copy on each side, reconciled by a three-way sync against
+  the last run's state: a conflict never overwrites, `log.md` is merged by line, a
+  deletion goes to `.kb-ponte/lixeira/`, an empty side (Drive not mounted) or a mass
+  deletion aborts. `--to` moves between any two worlds, both ways, and connects a fresh
+  project to a base already in Drive. Drive is treated as a folder, not an API (no OAuth,
+  still stdlib only); `drive:` is portable across machines, drive letters, macOS and the
+  Drive's language (`My Drive` = `Meu Drive` = `Mi unidad`). The Curador now knows where
+  the base lives: the contract says so, the session-start reminder hands over the real
+  path and, in a bridge, syncs first — and a new `SessionEnd` hook syncs on exit. The
+  linter warns about sync-conflict copies (`x (1).md`). Reference:
+  `references/mundo.md`; test: `tests/test-mundo-kb.py`, in CI.
+
 - **`CHANGELOG.en.md` and `CHANGELOG.es.md`**, translations of this file (which stays
   the reference, in pt-BR — unlike the READMEs, where English is the reference). New
   `scripts/check-changelog-sync.py`, the same logic as `check-readme-sync.py` adapted
@@ -19,6 +36,11 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
   additionally, requires every version heading (`## [x.y.z] — date`) to be
   **identical** across all three — the number and date are fact, not prose to
   translate. Running in CI.
+
+### Fixed
+
+- **Curador with a base outside the project** (`--base <absolute path>`) crashed with
+  `ValueError` while building the relative path; it now uses the absolute path.
 
 ## [0.9.0] — 2026-09-24
 

@@ -31,6 +31,7 @@ calls for it* — open the file, then act. Paths are relative to the skill folde
 | `references/eval.md` | Measuring whether the index actually routes — accuracy x token cost |
 | `references/curador.md` | The user says *curador* / asks to tidy, reorganize or de-duplicate the base; contradictions; installing the persistence contract |
 | `references/artifacts.md` | Generating the HTML wiki, `llms.txt` or the embedding export; serving the base over MCP |
+| `references/mundo.md` | The base should live in Google Drive, be mirrored with it, or move between project and Drive; `.kb.yml` says `mundo: drive`/`ponte` |
 | `references/maintenance.md` | Linting, bulk frontmatter normalization, archiving, putting the base under Git |
 | `references/models.md` | Templates for every entry type |
 
@@ -42,7 +43,7 @@ is how a base gets damaged.
 
 0. **Always ask the language first — `pt-BR` or `en-US`** — whenever creating or adopting a base, before writing anything. Ask it as the opening question (e.g. *"Idioma da base: pt-BR ou en-US?"*). Skip only when a `.kb.yml` already defines `language`/`idioma` (then honor it silently) or the user already stated the language in this request. The chosen value flows into `.kb.yml` and into every script via `--lang`.
 1. Identify the target base folder. Look in order for: `.kb.yml` at the root of a knowledge folder in the project; folders named `BaseDeConhecimento/`, `knowledge/`, `kb/`, `docs-md/`; or whatever the user points to.
-2. **If `.kb.yml` exists**: read it and follow its conventions (name, language, structure, index, role, routing). Do not reorganize the base to a different pattern unless explicitly asked.
+2. **If `.kb.yml` exists**: read it and follow its conventions (name, language, structure, index, role, routing). If it says `mundo: drive`, the folder is only a pointer — the entries live at `mundo-kb.py <folder> --where`; read and write there (see *Where the base lives*). Do not reorganize the base to a different pattern unless explicitly asked.
 3. **If it does NOT exist** but a base is already in place (e.g. a `knowledge/` folder with a README): treat it as an existing base, infer conventions from what is already there, and offer to write a `.kb.yml` to lock them in.
 4. **If creating a new base or adopting a project**: decide **name**, **language** (step 0), **index** (default `README.md`), **structure** (`numbered-thematic` | `thematic` | `flat`), **role** (`single` | `official` | `personal`) and optional **routing** — then go to **`references/adoption.md`** for the presets, the scaffold/enrich split, and the full `.kb.yml` format (keys are accepted in English *or* Portuguese).
 
@@ -73,6 +74,14 @@ A project may intentionally have more than one base (e.g. a personal/strategic o
 - Do not force a merge. Keeping them separate may be intentional.
 - Use `routing` to promote mature content from one base to another, recording the consolidated version at the destination.
 - When writing new knowledge, choose the base by role: reasoning / strategy / ideas in progress go in the personal base; consolidated, shareable reference goes in the official base.
+
+## Where the base lives — `mundo`
+
+`mundo` in `.kb.yml` says where the source of truth is: `local` (default), `drive` (a
+Google Drive folder; the project keeps only `.kb.yml` as a pointer that every script
+follows) or `ponte` (a copy on each side, three-way synced, conflicts never overwritten).
+`assets/mundo-kb.py --to` moves a base between any two, both ways. Drive is a synced
+folder, not an API. **Read `references/mundo.md`** before moving a base or syncing.
 
 ## Sources (`raw/`) and operations log (`log.md`)
 

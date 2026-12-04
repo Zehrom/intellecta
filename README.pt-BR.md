@@ -79,6 +79,7 @@ Veja a tabela de comparação abaixo.
 - Linter (`lint-kb.py`): links `.md` quebrados e excesso de quentes como erros; quente sem `guia`, órfãs, status obsoleto, baixa confiança, lacunas e títulos duplicados como avisos
 - Normalizador de frontmatter em massa (`frontmatter-kb.py`): preenche o frontmatter faltante em todos os `.md` de uma vez (dry-run por padrão, `--write` aplica)
 - Funciona com Claude Code (`/intellecta`) e Codex CLI
+- A base mora **no local, no Google Drive ou em ponte entre os dois** (`mundo` no `.kb.yml`) — e migra entre eles, nos dois sentidos, com um comando (`mundo-kb.py`)
 
 ---
 
@@ -172,6 +173,7 @@ arquivo_legado: _arquivo/
 artefatos_html: true            # liga a geração da wiki
 temperatura_padrao: fria
 max_quentes: 5
+mundo: local                    # local | drive | ponte — veja abaixo
 ```
 
 ---
@@ -187,6 +189,25 @@ Uma base é só arquivos, então vira um ótimo repo Git. A regra: **versionar a
 **Publicando a wiki?** O build escreve em `wiki/` por padrão; o GitHub Pages serve a raiz da branch ou `/docs` nativamente. Para publicar via Pages, configure `wiki_dir: docs` no `.kb.yml`, versione a pasta (tire do `.gitignore`) e aponte Settings → Pages → *Deploy from a branch* → `/docs`. Ou mantenha `wiki/` e publique via Actions — escolha um caminho.
 
 > Já tinha commitado o `docs/` antes de adicionar o ignore? O `.gitignore` só afeta arquivos *não rastreados* — rode `git rm -r --cached wiki/` uma vez (mantém os arquivos no disco) e commite.
+
+---
+
+## Local, Google Drive ou os dois
+
+Uma base pode morar na pasta do projeto (`mundo: local`, o padrão), numa pasta compartilhada do Google Drive (`mundo: drive` — o projeto guarda só o `.kb.yml`, como ponteiro que todo script segue) ou nos dois, sincronizados (`mundo: ponte`: histórico no git na cópia local, Drive para quem não está no repositório).
+
+```bash
+python assets/mundo-kb.py minha-kb --to ponte --drive "Drives compartilhados/Time/kb" --write
+python assets/mundo-kb.py minha-kb --sync --write
+python assets/mundo-kb.py minha-kb --to drive --write
+```
+
+- **O Drive é uma pasta, não uma API.** O Google Drive para computador já sincroniza; o Intellecta só acha a pasta — sem OAuth, segue só stdlib. O `drive:` é escrito como você o vê e resolve em qualquer máquina: qualquer letra de disco, macOS e o idioma do Drive (`My Drive` = `Meu Drive` = `Mi unidad`).
+- **Migra em qualquer direção** — local → drive, drive → local, entra e sai da ponte, ou conecta um clone novo a uma base que já mora no Drive. Dry-run antes; um arquivo local só sai depois de conferido, byte a byte, no Drive.
+- **A ponte nunca sobrescreve.** Sincronização de 3 vias: mudança de um lado é copiada; mudança dos dois lados é conflito que espera você (ou `--prefer local|drive`); `log.md` é mesclado por linha; apagamento vai para uma lixeira; um lado vazio (Drive desmontado) aborta a rodada.
+- **Nato, não lembrado.** Com base em ponte, o Curador sincroniza no início e no fim da sessão; em `drive`, o hook da sessão entrega ao agente o caminho real.
+
+Detalhes: [`references/mundo.md`](references/mundo.md).
 
 ---
 
@@ -394,6 +415,7 @@ intellecta/
 │   ├── graphify.md         # ler um grafo de terceiro sem importar as palavras dele
 │   ├── artifacts.md        # wiki HTML, llms.txt, export RAG, servidor MCP
 │   ├── maintenance.md      # linting, normalização de frontmatter, Git
+│   ├── mundo.md            # onde a base mora: local, Google Drive ou em ponte
 │   ├── models.md           # modelos: .kb.yml, índice, entrada, decisão, fonte, log
 │   ├── kb.gitignore        # .gitignore pronto para uma base de conhecimento
 │   └── mcp.json            # exemplo de config mcpServers
@@ -408,6 +430,7 @@ intellecta/
 │   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expõe a base a qualquer cliente
 │   ├── intellecta-kb.py    # dossiê do Curador: candidatos TF-IDF (dups, deriva, contradições)
 │   ├── curador-kb.py       # contrato de persistência: CLAUDE.md/AGENTS.md + hook SessionStart
+│   ├── mundo-kb.py         # local / Drive / ponte: estado, sync de 3 vias, migração nos dois sentidos
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css)
 ├── scripts/
 │   ├── check-readme-sync.py # confere se todas as traduções do README seguem sincronizadas

@@ -13,7 +13,9 @@ Checagens (sem dependencias externas):
                     status 'a validar' antigo (>90d); confianca baixa; lacunas;
                     titulos duplicados; frontmatter faltando;
                     indice grande; pasta que cresceu sem README; indice
-                    relistando o que o README da colecao ja lista
+                    relistando o que o README da colecao ja lista;
+                    copia de conflito de sincronizador ("x (1).md",
+                    "Copia de x.md") — base no Drive editada a quatro maos
 
 Markdown e a fonte da verdade; o linter so le, nunca edita.
 """
@@ -28,12 +30,25 @@ from pathlib import Path, PurePosixPath
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓
 
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md", "claude.md"}
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
+
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)#?\s]+\.md)")
 # [[alvo]], [[alvo|rotulo]], [[alvo#ancora]] — so o alvo interessa.
 WIKILINK_RE = re.compile(r"\[\[\s*([^\]|#\n]+?)\s*(?:[|#][^\]]*)?\]\]")
 FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
+CONFLICT_COPY_RE = re.compile(r"(?: \(\d+\)\.md$|^(?:copy of|c[oó]pia de) .+\.md$)", re.I)
 INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
 INATIVO = {"obsoleto", "obsolete", "arquivado", "archived", "superseded", "substituido"}
 STALE_DAYS = 90
@@ -289,7 +304,7 @@ def install_hook(root: Path) -> int:
 
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    root = Path(args[0]).resolve() if args else Path.cwd()
+    root = resolve_base(Path(args[0]) if args else Path.cwd())
     if "--install-hook" in sys.argv[1:]:
         return install_hook(root)
     cfg = read_config(root)
@@ -486,6 +501,15 @@ def main() -> int:
     for title, rels in seen.items():
         if len(rels) > 1:
             warnings.append(f"titulo duplicado '{title}': {', '.join(rels)}")
+
+    # Copias de conflito (AVISO). O Drive nao funde edicoes simultaneas: guarda as
+    # duas e numera uma. Numa base em mundo drive isso e o sinal de que duas pessoas
+    # editaram a mesma entrada — compare com a original e funda.
+    for e in entries:
+        name = PurePosixPath(e["rel"]).name
+        if CONFLICT_COPY_RE.search(name):
+            warnings.append(f"possivel copia de conflito do sincronizador: {e['rel']} "
+                            f"— compare com a original e funda")
 
     print(f"[lint] base '{root.name}' | {len(entries)} entradas | "
           f"{len(errors)} erro(s), {len(warnings)} aviso(s)")

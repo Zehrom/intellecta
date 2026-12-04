@@ -31,8 +31,19 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian",
-                "assets", "raw", "eval"}
+                "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md", "claude.md"}
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
 
 try:
     import tiktoken  # opcional — precisao maior se disponivel
@@ -227,7 +238,7 @@ def score(run: dict) -> dict:
 
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
-    root = Path(args[0]).resolve() if args else Path.cwd()
+    root = resolve_base(Path(args[0]) if args else Path.cwd())
     cfg = read_config(root)
     evald = root / "eval"
     run_file = evald / "run.json"

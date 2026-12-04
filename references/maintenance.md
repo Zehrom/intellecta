@@ -76,3 +76,4 @@ A base can be its own Git repository — recommended for anything worth keeping,
   - `chore(kb): rebuild wiki` — only when the wiki folder is committed
 - `log.md` records *what/why* (operations); Git records the *diff*. They complement each other.
 - **Secrets & binaries:** `raw/` may hold pasted material — never commit credentials; keep large binaries out (or use Git LFS).
+- **Git and Google Drive don't mix in one folder:** never put the base's `.git` inside Drive — it syncs file by file and corrupts. To have both, keep the git copy local and bridge it (`mundo: ponte`, `references/mundo.md`).

@@ -39,10 +39,12 @@ role: official              # single | official | personal
 description: ...            # optional one-liner; becomes the llms.txt summary
 legacy_archive: _archive/   # folder for archived / outdated items
 html_artifacts: false       # if true, generates a static HTML wiki
+world: local                # local | drive | ponte — where the base lives (references/mundo.md)
+# drive: Shared drives/Team/kb   # the Google Drive folder, when world is drive or ponte
 # Optional: routing rule between parallel bases
 routing:
   promotes_to: ../docs-official
   rule: "drafts and strategy stay here; consolidated reference goes to the official base"
 ```
 
-`.kb.yml` keys may be written in **English or Portuguese** — both are accepted and normalized (`name`/`nome`, `language`/`idioma`, `index`/`indice`, `structure`/`estrutura`, `role`/`papel`, `description`/`descricao`, `legacy_archive`/`arquivo_legado`, `html_artifacts`/`artefatos_html`, `default_temperature`/`temperatura_padrao`, `max_hot`/`max_quentes`).
+`.kb.yml` keys may be written in **English or Portuguese** — both are accepted and normalized (`name`/`nome`, `language`/`idioma`, `index`/`indice`, `structure`/`estrutura`, `role`/`papel`, `description`/`descricao`, `legacy_archive`/`arquivo_legado`, `html_artifacts`/`artefatos_html`, `default_temperature`/`temperatura_padrao`, `max_hot`/`max_quentes`, `world`/`mundo`; `drive` is the same in both).

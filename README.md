@@ -79,6 +79,7 @@ See the [feature comparison](#comparison) below.
 - Linter (`lint-kb.py`): broken `.md` links and hot overflow as errors; hot-without-`guia`, orphans, stale status, low confidence, gaps, duplicate titles as warnings
 - Bulk frontmatter normalizer (`frontmatter-kb.py`): fills missing frontmatter across all `.md` in one pass (dry-run by default, `--write` to apply)
 - Works with both Claude Code (`/intellecta`) and Codex CLI
+- The base lives **locally, in Google Drive, or bridged between both** (`mundo` in `.kb.yml`) — and moves between them in either direction with one command (`mundo-kb.py`)
 
 ---
 
@@ -172,6 +173,7 @@ arquivo_legado: _arquivo/
 artefatos_html: true            # enables wiki generation
 temperatura_padrao: fria
 max_quentes: 5
+mundo: local                    # local | drive | ponte — see below
 ```
 
 ---
@@ -187,6 +189,25 @@ A base is just files, so it makes a great Git repo. The rule: **version the sour
 **Publishing the wiki?** The build writes to `wiki/` by default; GitHub Pages serves a branch's root or `/docs` natively. To publish via Pages, set `wiki_dir: docs` in `.kb.yml`, commit the folder (drop it from `.gitignore`), and point Settings → Pages → *Deploy from a branch* → `/docs`. Or keep `wiki/` and deploy via Actions — pick one path.
 
 > Already committed `docs/` before adding the ignore? `.gitignore` only affects *untracked* files — run `git rm -r --cached wiki/` once (keeps files on disk), then commit.
+
+---
+
+## Local, Google Drive, or both
+
+A base can live in the project folder (`mundo: local`, the default), in a shared Google Drive folder (`mundo: drive` — the project keeps only `.kb.yml`, as a pointer every script follows), or in both, kept in sync (`mundo: ponte`, "bridge": git history on the local copy, Drive for the people who are not in the repo).
+
+```bash
+python assets/mundo-kb.py my-kb --to ponte --drive "Shared drives/Team/kb" --write
+python assets/mundo-kb.py my-kb --sync --write
+python assets/mundo-kb.py my-kb --to drive --write
+```
+
+- **Drive is a folder, not an API.** Google Drive for desktop already syncs; Intellecta just finds the folder — no OAuth, still stdlib only. `drive:` is written as you see it and resolves on every machine: any drive letter, macOS, and the Drive's language (`My Drive` = `Meu Drive` = `Mi unidad`).
+- **Migrate in any direction** — local → drive, drive → local, into and out of the bridge, or connect a fresh clone to a base that already lives in Drive. Dry-run first; a local file leaves only after its copy in Drive is checked byte-for-byte.
+- **The bridge never overwrites.** Three-way sync: a change on one side is copied; a change on both is a conflict that waits for you (or `--prefer local|drive`); `log.md` is merged by line; a deletion goes to a trash folder; an empty side (Drive not mounted) aborts the run.
+- **Native, not remembered.** With a bridged base, the Curador syncs at session start and end; in `drive`, the session hook hands the agent the real path.
+
+Details: [`references/mundo.md`](references/mundo.md).
 
 ---
 
@@ -395,6 +416,7 @@ intellecta/
 │   ├── eval.md             # routing harness: accuracy x token cost
 │   ├── artifacts.md        # HTML wiki, llms.txt, RAG export, MCP server
 │   ├── maintenance.md      # linting, frontmatter normalization, Git
+│   ├── mundo.md            # where the base lives: local, Google Drive, or bridged
 │   ├── models.md           # templates: .kb.yml, index, entry, decision, source, log
 │   ├── kb.gitignore        # ready-made .gitignore for a knowledge base
 │   └── mcp.json            # example mcpServers config
@@ -409,6 +431,7 @@ intellecta/
 │   ├── mcp-kb.py           # MCP server (pure stdlib) — exposes the base to any client
 │   ├── intellecta-kb.py    # Curador dossier: TF-IDF candidates (dups, drift, contradictions)
 │   ├── curador-kb.py       # persistence contract: CLAUDE.md/AGENTS.md + SessionStart hook
+│   ├── mundo-kb.py         # local / Drive / bridge: status, 3-way sync, migration both ways
 │   └── wiki/               # wiki template (index.html, app.js, styles.css)
 ├── scripts/
 │   ├── check-readme-sync.py # checks every README translation stays in sync

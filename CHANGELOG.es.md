@@ -12,6 +12,24 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ### Añadido
 
+- **Dónde vive la base: local, Google Drive o puente.** Nueva clave `mundo` en
+  `.kb.yml` (`local` | `drive` | `ponte`, alias `world`/`bridge`) y nuevo
+  `assets/mundo-kb.py`. En `drive`, la base vive en una carpeta de Google Drive y el
+  proyecto guarda solo el `.kb.yml` como puntero — lint, build, tokens, eval,
+  frontmatter, el dossier del Curador y el servidor MCP lo siguen; la wiki se genera en
+  el puntero, nunca en Drive. En `ponte`, una copia de cada lado, reconciliadas por una
+  sincronización de 3 vías contra el estado de la última pasada: un conflicto nunca
+  sobrescribe, `log.md` se fusiona por línea, lo borrado va a `.kb-ponte/lixeira/`, un
+  lado vacío (Drive desmontado) o un borrado masivo aborta. `--to` migra entre
+  cualquier par de mundos, en los dos sentidos, y conecta un proyecto nuevo a una base
+  que ya está en Drive. Drive se trata como carpeta, no como API (sin OAuth, sigue
+  siendo solo stdlib); `drive:` es portable entre máquinas, letras de disco, macOS e
+  idiomas del Drive (`My Drive` = `Meu Drive` = `Mi unidad`). El Curador ahora sabe
+  dónde vive la base: el contrato lo dice, el recordatorio de inicio de sesión entrega
+  la ruta real y, en puente, sincroniza antes — y un hook `SessionEnd` nuevo sincroniza
+  al salir. El linter avisa de copias de conflicto del sincronizador (`x (1).md`).
+  Referencia: `references/mundo.md`; test: `tests/test-mundo-kb.py`, en la CI.
+
 - **`CHANGELOG.en.md` y `CHANGELOG.es.md`**, traducciones de este archivo (que sigue
   siendo la referencia, en pt-BR — a diferencia de los READMEs, donde el inglés es la
   referencia). Nuevo `scripts/check-changelog-sync.py`, la misma lógica de
@@ -19,6 +37,11 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
   tres archivos y, además, exige que todo heading de versión (`## [x.y.z] — fecha`) sea
   **idéntico** en los tres — el número y la fecha son un hecho, no prosa a traducir.
   Corriendo en la CI.
+
+### Corregido
+
+- **Curador con una base fuera del proyecto** (`--base <ruta absoluta>`) caía con
+  `ValueError` al armar la ruta relativa; ahora usa la ruta absoluta.
 
 ## [0.9.0] — 2026-09-24
 

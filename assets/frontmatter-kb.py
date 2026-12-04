@@ -28,8 +28,19 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em ✓ / —
 
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md", "claude.md", "readme.md"}  # readme = indice, nao entrada
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
 
 # Ordem canonica das chaves no bloco criado/completado.
 FIELD_ORDER = ["id", "title", "type", "collection", "status", "updated", "tags", "temperatura"]
@@ -177,7 +188,7 @@ def process(path: Path, root: Path, cfg: dict, write: bool) -> list[str]:
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     write = "--write" in sys.argv
-    root = Path(args[0]).resolve() if args else Path.cwd()
+    root = resolve_base(Path(args[0]) if args else Path.cwd())
     cfg = read_config(root)
 
     changes: list[str] = []

@@ -7,6 +7,10 @@ docs/   # legado / GitHub Pages (o build usa wiki/ por padrão; veja wiki_dir no
 # Publicando a wiki no GitHub Pages? Configure `wiki_dir: docs` no .kb.yml e comente
 # a linha `docs/` acima para versionar a pasta. Escolha um caminho, não os dois.
 
+# Ponte com o Google Drive (mundo: ponte): estado da sincronizacao e lixeira, por
+# maquina. A pasta ja se auto-ignora; a linha aqui so deixa isso explicito.
+.kb-ponte/
+
 # Ruido de SO / editor
 .DS_Store
 Thumbs.db

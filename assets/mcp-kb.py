@@ -38,8 +38,19 @@ SERVER_NAME = "intellecta"
 SERVER_VERSION = "0.1.0"
 DEFAULT_PROTOCOL = "2024-11-05"
 
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md", "claude.md", "readme.md"}
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
 
 TYPE_BY_FOLDER = {
     "decisoes": "decisao", "decisions": "decisao",
@@ -66,7 +77,7 @@ def slugify(text: str) -> str:
 
 def kb_root() -> Path:
     arg = next((a for a in sys.argv[1:] if not a.startswith("-")), None)
-    return Path(arg or os.environ.get("KB_ROOT") or Path.cwd()).resolve()
+    return resolve_base(Path(arg or os.environ.get("KB_ROOT") or Path.cwd()))
 
 
 def split_frontmatter(raw: str) -> tuple[dict, str]:

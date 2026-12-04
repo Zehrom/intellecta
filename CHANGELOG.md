@@ -12,12 +12,34 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ### Adicionado
 
+- **Mundo da base: local, Google Drive ou ponte.** Nova chave `mundo` no `.kb.yml`
+  (`local` | `drive` | `ponte`, alias `world`/`bridge`) e novo `assets/mundo-kb.py`. Em
+  `drive`, a base mora numa pasta do Google Drive e o projeto guarda só o `.kb.yml`
+  como ponteiro — lint, build, tokens, eval, frontmatter, dossiê do Curador e o servidor
+  MCP o seguem; a wiki é gerada no ponteiro, nunca no Drive. Em `ponte`, uma cópia de
+  cada lado, reconciliadas por sincronização de 3 vias contra o estado da última rodada:
+  conflito nunca sobrescreve, `log.md` é mesclado por linha, apagamento vai para
+  `.kb-ponte/lixeira/`, lado vazio (Drive desmontado) ou apagamento em massa aborta.
+  `--to` migra entre quaisquer dois mundos, nos dois sentidos, e conecta um projeto
+  novo a uma base que já está no Drive. O Drive é tratado como pasta, não como API (sem
+  OAuth, segue só stdlib); `drive:` é portável entre máquinas, letras de disco, macOS e
+  idiomas do Drive (`My Drive` = `Meu Drive` = `Mi unidad`). O Curador passa a saber
+  onde a base mora: o contrato diz, o lembrete do início de sessão entrega o caminho
+  real e, em ponte, sincroniza antes — e um hook `SessionEnd` novo sincroniza ao sair.
+  O linter avisa cópia de conflito do sincronizador (`x (1).md`). Referência:
+  `references/mundo.md`; teste: `tests/test-mundo-kb.py`, na CI.
+
 - **`CHANGELOG.en.md` e `CHANGELOG.es.md`**, traduções deste arquivo (que segue sendo a
   referência, em pt-BR — ao contrário das READMEs, onde o inglês é a referência). Novo
   `scripts/check-changelog-sync.py`, mesma lógica do `check-readme-sync.py` adaptada ao
   changelog: compara a espinha de headings entre os três arquivos e, adicionalmente,
   cobra que todo heading de versão (`## [x.y.z] — data`) seja **idêntico** nos três —
   número e data são fato, não prosa a traduzir. Rodando na CI.
+
+### Corrigido
+
+- **Curador com base fora do projeto** (`--base <caminho absoluto>`) caía com
+  `ValueError` ao montar o caminho relativo; agora usa o caminho absoluto.
 
 ## [0.9.0] — 2026-09-24
 

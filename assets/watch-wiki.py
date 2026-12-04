@@ -15,8 +15,20 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
 BUILD = SKILL_DIR / "build-wiki.py"
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md"}
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
+
 INTERVAL = 1.0
 
 
@@ -37,14 +49,16 @@ def snapshot(root: Path) -> dict:
     return sig
 
 
-def build(root: Path) -> None:
-    subprocess.run([sys.executable, str(BUILD), str(root)], check=False)
+def build(here: Path) -> None:
+    # recebe a pasta original (ponteiro, em mundo drive): o build decide onde vai a wiki
+    subprocess.run([sys.executable, str(BUILD), str(here)], check=False)
 
 
 def main() -> None:
-    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+    here = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+    root = resolve_base(here)
     print(f"[knowledge] observando {root} (Ctrl+C para parar)")
-    build(root)
+    build(here)
     last = snapshot(root)
     try:
         while True:
@@ -55,7 +69,7 @@ def main() -> None:
                     1 for k in now if now[k] != last.get(k)
                 )
                 print(f"[knowledge] {changed} mudanca(s) -> regenerando a wiki")
-                build(root)
+                build(here)
                 last = now
     except KeyboardInterrupt:
         print("\n[knowledge] watcher parado.")

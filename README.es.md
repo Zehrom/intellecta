@@ -79,6 +79,7 @@ Mirá la [comparación](#comparación) más abajo.
 - Linter (`lint-kb.py`): enlaces `.md` rotos y exceso de calientes como errores; caliente-sin-`guia`, huérfanas, estado vencido, confianza baja, lagunas y títulos duplicados como advertencias
 - Normalizador masivo de frontmatter (`frontmatter-kb.py`): completa el frontmatter faltante en todos los `.md` de una pasada (dry-run por defecto, `--write` para aplicar)
 - Funciona tanto con Claude Code (`/intellecta`) como con Codex CLI
+- La base vive **en local, en Google Drive o en puente entre ambos** (`mundo` en `.kb.yml`) — y migra entre ellos, en los dos sentidos, con un comando (`mundo-kb.py`)
 
 ---
 
@@ -172,6 +173,7 @@ arquivo_legado: _arquivo/
 artefatos_html: true            # habilita la generación de la wiki
 temperatura_padrao: fria
 max_quentes: 5
+mundo: local                    # local | drive | ponte — ver abajo
 ```
 
 ---
@@ -187,6 +189,25 @@ Una base son solo archivos, así que hace un repo Git excelente. La regla: **ver
 **¿Publicar la wiki?** El build escribe en `wiki/` por defecto; GitHub Pages sirve nativamente la raíz de una rama o `/docs`. Para publicar vía Pages, poné `wiki_dir: docs` en `.kb.yml`, commiteá la carpeta (sacala del `.gitignore`) y apuntá Settings → Pages → *Deploy from a branch* → `/docs`. O quedate con `wiki/` y desplegá vía Actions — elegí un camino.
 
 > ¿Ya commiteaste `docs/` antes de agregar el ignore? `.gitignore` solo afecta archivos *no rastreados* — corré `git rm -r --cached wiki/` una vez (los archivos quedan en disco) y después commiteá.
+
+---
+
+## Local, Google Drive o ambos
+
+Una base puede vivir en la carpeta del proyecto (`mundo: local`, por defecto), en una carpeta compartida de Google Drive (`mundo: drive` — el proyecto guarda solo el `.kb.yml`, como puntero que todo script sigue) o en ambos, sincronizados (`mundo: ponte`, "puente": historial de git en la copia local, Drive para quien no está en el repositorio).
+
+```bash
+python assets/mundo-kb.py mi-kb --to ponte --drive "Unidades compartidas/Equipo/kb" --write
+python assets/mundo-kb.py mi-kb --sync --write
+python assets/mundo-kb.py mi-kb --to drive --write
+```
+
+- **Drive es una carpeta, no una API.** Google Drive para computadoras ya sincroniza; Intellecta solo encuentra la carpeta — sin OAuth, sigue siendo solo stdlib. `drive:` se escribe como lo ves y se resuelve en cualquier máquina: cualquier letra de disco, macOS y el idioma del Drive (`My Drive` = `Meu Drive` = `Mi unidad`).
+- **Migrá en cualquier dirección** — local → drive, drive → local, entrar y salir del puente, o conectar un clon nuevo a una base que ya vive en Drive. Dry-run antes; un archivo local solo sale después de verificado, byte a byte, en Drive.
+- **El puente nunca sobrescribe.** Sincronización de 3 vías: un cambio de un lado se copia; un cambio de ambos lados es un conflicto que te espera (o `--prefer local|drive`); `log.md` se fusiona por línea; lo borrado va a una papelera; un lado vacío (Drive desmontado) aborta la pasada.
+- **Nativo, no recordado.** Con una base en puente, el Curador sincroniza al inicio y al final de la sesión; en `drive`, el hook de sesión le pasa al agente la ruta real.
+
+Detalles: [`references/mundo.md`](references/mundo.md).
 
 ---
 
@@ -395,6 +416,7 @@ intellecta/
 │   ├── eval.md             # harness de ruteo: acierto x costo en tokens
 │   ├── artifacts.md        # wiki HTML, llms.txt, exportación RAG, servidor MCP
 │   ├── maintenance.md      # linting, normalización de frontmatter, Git
+│   ├── mundo.md            # dónde vive la base: local, Google Drive o en puente
 │   ├── models.md           # plantillas: .kb.yml, índice, entrada, decisión, fuente, log
 │   ├── kb.gitignore        # .gitignore listo para una base de conocimiento
 │   └── mcp.json            # ejemplo de configuración mcpServers
@@ -409,6 +431,7 @@ intellecta/
 │   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expone la base a cualquier cliente
 │   ├── intellecta-kb.py    # dossier del Curador: candidatos TF-IDF (dups, deriva, contradicciones)
 │   ├── curador-kb.py       # contrato de persistencia: CLAUDE.md/AGENTS.md + hook SessionStart
+│   ├── mundo-kb.py         # local / Drive / puente: estado, sync de 3 vías, migración en ambos sentidos
 │   └── wiki/               # plantilla de la wiki (index.html, app.js, styles.css)
 ├── scripts/
 │   ├── check-readme-sync.py # chequea que todas las traducciones del README queden sincronizadas

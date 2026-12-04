@@ -28,8 +28,19 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows (cp1252) nao quebra em — / ✓
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "wiki"
-EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval"}
+EXCLUDE_DIRS = {"wiki", "docs", "scripts", ".git", "node_modules", ".obsidian", "assets", "raw", "eval", ".kb-ponte"}
 EXCLUDE_FILES = {"log.md", "claude.md"}  # log, instrucoes de agente e raw/ nao viram entradas
+
+
+def resolve_base(root: Path) -> Path:
+    """Base em mundo drive: segue o ponteiro .kb.yml ate a pasta no Drive (mundo-kb.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "mundo_kb", Path(__file__).resolve().parent / "mundo-kb.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.resolve_base(root)
+
 
 # Tokenizador para a economia index-first exibida no hero (mesma logica do tokens-kb.py).
 # tiktoken se disponivel; senao heuristica ~4 chars/token. O que importa e a razao,
@@ -567,9 +578,13 @@ def build_llms_txt(entries: list, cfg: dict, root: Path) -> str:
 
 
 def main() -> None:
-    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+    here = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+    root = resolve_base(here)
     cfg = read_kb_config(root)
-    docs = root / str(cfg.get("pasta_wiki", "wiki"))
+    # Mundo drive: a wiki e gerada na pasta-ponteiro, nao no Drive — o build reescreve
+    # centenas de arquivos a cada rodada, e cada um viraria upload (e conflito, com
+    # duas pessoas buildando). Os .md e o llms.txt ficam no Drive.
+    docs = here / str(cfg.get("pasta_wiki", "wiki"))
     (docs / "data").mkdir(parents=True, exist_ok=True)
 
     index_name = str(cfg.get("indice", cfg.get("index", "README.md")))

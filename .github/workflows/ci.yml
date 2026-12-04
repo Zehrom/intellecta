@@ -30,6 +30,9 @@ jobs:
       - name: Unit — build-wiki contrato (índice fora, total, backlinks, órfãs)
         run: python tests/test-build-wiki.py
 
+      - name: Unit — mundo da base (local/drive/ponte, sync de 3 vias, migração)
+        run: python tests/test-mundo-kb.py
+
       - name: READMEs EN/PT in sync
         run: python scripts/check-readme-sync.py
 
