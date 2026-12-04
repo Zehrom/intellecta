@@ -11,6 +11,16 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+## [0.11.1] — 2026-12-04
+
+### Corrigido
+
+- **A skill do plugin levava o nome da pasta do cache.** Instalada pelo marketplace, ela
+  aparecia como `intellecta:0-11-0`: o plugin do Claude Code nomeia a skill pela pasta, não
+  pelo `name` do frontmatter. Nova entrada `skills/intellecta/SKILL.md`, que aponta para o
+  `SKILL.md` da raiz via `${CLAUDE_PLUGIN_ROOT}`; agora é `intellecta:intellecta`. O
+  `check-plugin-manifest.py` cobra que a entrada exista e repita `name` e `description` da raiz.
+
 ## [0.11.0] — 2026-12-04
 
 ### Adicionado

@@ -11,6 +11,17 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section a
 
 ## [Unreleased]
 
+## [0.11.1] — 2026-12-04
+
+### Fixed
+
+- **The plugin's skill was named after the cache folder.** Installed from the marketplace,
+  it showed up as `intellecta:0-11-0`: a Claude Code plugin names a skill after its folder,
+  not after the frontmatter `name`. New entry point `skills/intellecta/SKILL.md`, pointing to
+  the root `SKILL.md` through `${CLAUDE_PLUGIN_ROOT}`; it is now `intellecta:intellecta`.
+  `check-plugin-manifest.py` requires the entry to exist and to repeat the root's `name` and
+  `description`.
+
 ## [0.11.0] — 2026-12-04
 
 ### Added

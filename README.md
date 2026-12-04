@@ -222,7 +222,7 @@ Details: [`references/mundo.md`](references/mundo.md).
 /plugin install intellecta@zehrom
 ```
 
-Update later with `/plugin marketplace update zehrom`. The plugin also brings Curador's session hooks: they run in every project but stay silent unless that project accepted the persistence contract (`curador-kb.py <project> --write`), so nothing is written to the project's `.claude/settings.json`.
+The skill shows up as `/intellecta:intellecta` (or just ask; it triggers from its description). Update later with `/plugin marketplace update zehrom`. The plugin also brings Curador's session hooks: they run in every project but stay silent unless that project accepted the persistence contract (`curador-kb.py <project> --write`), so nothing is written to the project's `.claude/settings.json`.
 
 **Any Agent Skills tool (Claude Code, Codex, Cursor and others):**
 
@@ -427,6 +427,7 @@ intellecta/
 ├── media/hero.svg          # project hero image (README banner)
 ├── .claude-plugin/         # Claude Code plugin + marketplace manifests (version = VERSION)
 ├── hooks/hooks.json        # plugin's Curador hooks — silent unless the project has the contract
+├── skills/intellecta/      # plugin entry point: gives the skill a stable name, points to the root SKILL.md
 ├── references/             # read on demand — progressive disclosure
 │   ├── adoption.md         # creating/adopting a base; full .kb.yml format
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md

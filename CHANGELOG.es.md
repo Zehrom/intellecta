@@ -11,6 +11,17 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ## [Sin publicar]
 
+## [0.11.1] — 2026-12-04
+
+### Corregido
+
+- **La skill del plugin llevaba el nombre de la carpeta del caché.** Instalada desde el
+  marketplace, aparecía como `intellecta:0-11-0`: un plugin de Claude Code nombra la skill
+  por su carpeta, no por el `name` del frontmatter. Nueva entrada `skills/intellecta/SKILL.md`,
+  que apunta al `SKILL.md` de la raíz vía `${CLAUDE_PLUGIN_ROOT}`; ahora es
+  `intellecta:intellecta`. `check-plugin-manifest.py` exige que la entrada exista y repita
+  `name` y `description` de la raíz.
+
 ## [0.11.0] — 2026-12-04
 
 ### Añadido

@@ -222,7 +222,7 @@ Detalhes: [`references/mundo.md`](references/mundo.md).
 /plugin install intellecta@zehrom
 ```
 
-Para atualizar depois: `/plugin marketplace update zehrom`. O plugin traz também os hooks de sessão do Curador: rodam em todo projeto, mas ficam mudos a menos que o projeto tenha aceitado o contrato de persistência (`curador-kb.py <projeto> --write`), e nada é gravado no `.claude/settings.json` do projeto.
+A skill aparece como `/intellecta:intellecta` (ou é só pedir; ela dispara pela descrição). Para atualizar depois: `/plugin marketplace update zehrom`. O plugin traz também os hooks de sessão do Curador: rodam em todo projeto, mas ficam mudos a menos que o projeto tenha aceitado o contrato de persistência (`curador-kb.py <projeto> --write`), e nada é gravado no `.claude/settings.json` do projeto.
 
 **Qualquer ferramenta do padrão Agent Skills (Claude Code, Codex, Cursor e outras):**
 
@@ -427,6 +427,7 @@ intellecta/
 ├── media/hero.svg          # imagem hero do projeto (banner do README)
 ├── .claude-plugin/         # manifestos de plugin e marketplace do Claude Code (versão = VERSION)
 ├── hooks/hooks.json        # hooks do Curador no plugin — mudos sem o contrato no projeto
+├── skills/intellecta/      # entrada do plugin: dá nome fixo à skill e aponta para o SKILL.md da raiz
 ├── references/             # lidos sob demanda — divulgação progressiva
 │   ├── adoption.md         # criar/adotar base; formato completo do .kb.yml
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md

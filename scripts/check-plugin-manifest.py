@@ -10,6 +10,7 @@ instala, entao ela tem que andar junto com o VERSION (fonte unica). Checa:
   - plugin.json.version == VERSION;
   - o marketplace lista o plugin pelo mesmo nome, com source "./";
   - o name do frontmatter do SKILL.md e o do plugin batem;
+  - skills/<nome>/SKILL.md existe, aponta para a raiz e repete name e description dela;
   - todo script citado nos hooks existe.
 """
 from __future__ import annotations
@@ -52,6 +53,20 @@ def main() -> int:
     m = re.search(r"^name:\s*(\S+)", (ROOT / "SKILL.md").read_text(encoding="utf-8"), re.M)
     if not m or m.group(1) != plugin.get("name"):
         errs.append(f"SKILL.md name {m.group(1) if m else None!r} != plugin {plugin.get('name')!r}")
+
+    # O plugin nomeia a skill pela pasta: a entrada fica em skills/<nome>/ e aponta para a raiz.
+    entry_md = ROOT / "skills" / str(plugin.get("name")) / "SKILL.md"
+    if not entry_md.is_file():
+        errs.append(f"falta {entry_md.relative_to(ROOT).as_posix()} (sem ele a skill do plugin leva o nome da pasta do cache)")
+    else:
+        def fm(path: Path, key: str) -> str | None:
+            mm = re.search(rf"^{key}:\s*(.+)$", path.read_text(encoding="utf-8"), re.M)
+            return mm.group(1).strip() if mm else None
+        for key in ("name", "description"):
+            if fm(entry_md, key) != fm(ROOT / "SKILL.md", key):
+                errs.append(f"{key} de skills/{plugin.get('name')}/SKILL.md difere do SKILL.md da raiz")
+        if "${CLAUDE_PLUGIN_ROOT}/SKILL.md" not in entry_md.read_text(encoding="utf-8"):
+            errs.append("a entrada do plugin nao aponta para ${CLAUDE_PLUGIN_ROOT}/SKILL.md")
 
     for groups in hooks.get("hooks", {}).values():
         for g in groups:
