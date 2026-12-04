@@ -10,6 +10,8 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+## [0.10.0] — 2026-12-04
+
 ### Adicionado
 
 - **Mundo da base: local, Google Drive ou ponte.** Nova chave `mundo` no `.kb.yml`

@@ -10,6 +10,8 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-04
+
 ### Added
 
 - **Where the base lives: local, Google Drive, or bridge.** New `mundo` key in

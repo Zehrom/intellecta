@@ -10,6 +10,8 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ## [Sin publicar]
 
+## [0.10.0] — 2026-12-04
+
 ### Añadido
 
 - **Dónde vive la base: local, Google Drive o puente.** Nueva clave `mundo` en
