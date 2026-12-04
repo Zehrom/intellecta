@@ -215,7 +215,22 @@ Details: [`references/mundo.md`](references/mundo.md).
 
 **Requirement: Python 3.10+ on the PATH** (stdlib only, no `pip install`). Without it the skill still works — the agent reads and writes the base index-first — but the scripts do not run: wiki, linter, Curador dossier, the session hook, `mundo` sync and the MCP server. On Windows: `winget install Python.Python.3.12`.
 
-This repo is the skill itself. Point your tools at it with directory junctions (no admin required on Windows):
+**Claude Code — plugin (recommended).** In a Claude Code session:
+
+```
+/plugin marketplace add Zehrom/intellecta
+/plugin install intellecta@zehrom
+```
+
+Update later with `/plugin marketplace update zehrom`. The plugin also brings Curador's session hooks: they run in every project but stay silent unless that project accepted the persistence contract (`curador-kb.py <project> --write`), so nothing is written to the project's `.claude/settings.json`.
+
+**Any Agent Skills tool (Claude Code, Codex, Cursor and others):**
+
+```bash
+npx skills add Zehrom/intellecta
+```
+
+**Manual — clone and link** (development, or to pin a version). This repo is the skill itself; point your tools at it with directory junctions (no admin required on Windows):
 
 **Windows**
 ```powershell
@@ -273,7 +288,8 @@ Same retrieval discipline, same Markdown source — now from editors and desktop
 ## Quick start
 
 ```bash
-# 1. Clone the skill (anywhere you like)
+# 1. Install — in a Claude Code session: /plugin marketplace add Zehrom/intellecta
+#    then /plugin install intellecta@zehrom. Or clone and link it (steps 1-2):
 git clone https://github.com/Zehrom/intellecta
 
 # 2. Link it into your tool (see Installation above for Windows junctions)
@@ -409,6 +425,8 @@ intellecta/
 ├── README.pt-BR.md         # Portuguese (BR) translation
 ├── README.es.md            # Spanish translation
 ├── media/hero.svg          # project hero image (README banner)
+├── .claude-plugin/         # Claude Code plugin + marketplace manifests (version = VERSION)
+├── hooks/hooks.json        # plugin's Curador hooks — silent unless the project has the contract
 ├── references/             # read on demand — progressive disclosure
 │   ├── adoption.md         # creating/adopting a base; full .kb.yml format
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md

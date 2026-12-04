@@ -215,7 +215,22 @@ Detalles: [`references/mundo.md`](references/mundo.md).
 
 **Requisito: Python 3.10+ en el PATH** (solo stdlib, sin `pip install`). Sin él la skill igual funciona — el agente lee y escribe la base por el índice — pero los scripts no corren: wiki, linter, dossier del Curador, el hook de sesión, la sincronización de `mundo` y el servidor MCP. En Windows: `winget install Python.Python.3.12`.
 
-Este repo es la skill en sí. Apuntá tus herramientas hacia él con junctions de directorio (en Windows no hace falta ser admin):
+**Claude Code — plugin (recomendado).** En una sesión de Claude Code:
+
+```
+/plugin marketplace add Zehrom/intellecta
+/plugin install intellecta@zehrom
+```
+
+Para actualizar después: `/plugin marketplace update zehrom`. El plugin trae también los hooks de sesión del Curador: corren en todo proyecto, pero quedan mudos salvo que el proyecto haya aceptado el contrato de persistencia (`curador-kb.py <proyecto> --write`), y no se escribe nada en el `.claude/settings.json` del proyecto.
+
+**Cualquier herramienta del estándar Agent Skills (Claude Code, Codex, Cursor y otras):**
+
+```bash
+npx skills add Zehrom/intellecta
+```
+
+**Manual — clonar y enlazar** (desarrollo, o para fijar una versión). Este repo es la skill en sí; apuntá tus herramientas hacia él con junctions de directorio (en Windows no hace falta ser admin):
 
 **Windows**
 ```powershell
@@ -273,7 +288,8 @@ Misma disciplina de recuperación, mismo Markdown fuente — ahora también desd
 ## Inicio rápido
 
 ```bash
-# 1. Cloná la skill (donde quieras)
+# 1. Instalá — en una sesión de Claude Code: /plugin marketplace add Zehrom/intellecta
+#    y después /plugin install intellecta@zehrom. O cloná y enlazá (pasos 1-2):
 git clone https://github.com/Zehrom/intellecta
 
 # 2. Enlazala en tu herramienta (ver Instalación arriba para junctions de Windows)
@@ -409,6 +425,8 @@ intellecta/
 ├── README.pt-BR.md         # traducción al portugués (BR)
 ├── README.es.md            # este archivo (español)
 ├── media/hero.svg          # imagen hero del proyecto (banner del README)
+├── .claude-plugin/         # manifiestos de plugin y marketplace de Claude Code (versión = VERSION)
+├── hooks/hooks.json        # hooks del Curador en el plugin — mudos sin el contrato en el proyecto
 ├── references/             # lectura bajo demanda — divulgación progresiva
 │   ├── adoption.md         # crear/adoptar una base; formato completo de .kb.yml
 │   ├── collections.md      # lexico/, entidades/, analises/, overview.md

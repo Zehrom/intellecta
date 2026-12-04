@@ -5,6 +5,7 @@ Uso:
     python curador-kb.py <projeto> ... --write                                  # aplica
     python curador-kb.py <projeto> --remind                                     # hook SessionStart
     python curador-kb.py <projeto> --sync                                       # hook SessionEnd (ponte)
+    python curador-kb.py --remind --if-contract    # hook do plugin: projeto = $CLAUDE_PROJECT_DIR ou cwd
 
 Problema que resolve: a memoria nativa do agente nao garante comportamento
 "sempre". Para o projeto SEMPRE registrar conhecimento na base (em vez de so na
@@ -28,12 +29,19 @@ o papel (role/papel) de cada uma e a regra de roteamento (routing.rule), e escre
 UM contrato que lista as bases e diz qual usar. Voce nao configura nada novo — ele
 le as etiquetas que ja existem.
 
+Instalado como plugin do Claude Code: o plugin traz os dois hooks (hooks/hooks.json,
+com ${CLAUDE_PLUGIN_ROOT}), que rodam em todo projeto com `--if-contract` — saem na
+hora se o CLAUDE.md/AGENTS.md do projeto nao tem o contrato. Por isso, rodando de
+dentro do cache de plugins, o Curador NAO grava hook no .claude/settings.json: o
+caminho do cache muda a cada versao e o hook gravado apontaria para uma pasta que some.
+
 Aditivo e idempotente: nunca sobrescreve conteudo existente; re-rodar nao duplica.
 Dry-run por padrao; `--write` aplica. So edita texto/JSON do projeto, nunca a base.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -46,6 +54,23 @@ EXCLUDE_FILES = {"log.md", "claude.md", "readme.md", "agents.md"}
 START = "<!-- intellecta:curador:start -->"
 END = "<!-- intellecta:curador:end -->"
 ROLE_PT = {"personal": "pessoal", "official": "oficial", "single": ""}
+
+
+def from_plugin_cache() -> bool:
+    """Este script roda de uma copia instalada pelo marketplace de plugins do Claude Code?"""
+    return "/plugins/cache/" in Path(__file__).resolve().as_posix()
+
+
+def has_contract(project: Path) -> bool:
+    """O projeto aceitou o contrato do Curador? Checagem barata, sem varrer a arvore."""
+    for name in ("CLAUDE.md", "AGENTS.md"):
+        f = project / name
+        try:
+            if f.is_file() and START in f.read_text(encoding="utf-8", errors="ignore"):
+                return True
+        except OSError:
+            pass
+    return False
 
 
 def _mundo():
@@ -275,6 +300,8 @@ def plant(path: Path, block: str, write: bool) -> str:
 
 def install_hook(project: Path, write: bool, event: str = "SessionStart",
                  flag: str = "--remind") -> str:
+    if from_plugin_cache():
+        return f"vem do plugin (hooks/hooks.json, {event}) — nada a gravar no projeto"
     settings = project / ".claude" / "settings.json"
     # `; exit 0`: sem Python na máquina o hook não vira "hook failed" a cada sessão.
     # `;` (não `||`) porque o hook roda em Git Bash ou, sem ele, em PowerShell 5.1.
@@ -367,11 +394,17 @@ def remind(project: Path) -> None:
 def main() -> int:
     argv = sys.argv[1:]
     args = [a for a in argv if not a.startswith("--")]
-    if not args:
+    hook_mode = "--remind" in argv or "--sync" in argv
+    if not args and not hook_mode:
         print("uso: curador-kb.py <projeto> [--base <rel> ...] [--lang ..] [--no-hook] [--write]")
         return 1
-    project = Path(args[0]).resolve()
+    if args:
+        project = Path(args[0]).resolve()
+    else:  # hook do plugin: o Claude Code exporta o diretorio do projeto
+        project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
 
+    if "--if-contract" in argv and not has_contract(project):
+        return 0
     if "--remind" in argv:
         remind(project)
         return 0

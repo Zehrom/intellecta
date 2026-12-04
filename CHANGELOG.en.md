@@ -6,9 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versioning follows [SemVer](https://semver.org/). The current version
 lives in [`VERSION`](VERSION) (single source of truth); the build stamps it in the
 wiki footer, in the `llms.txt` header, and in every `rag-index.jsonl` record. When
-bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
+bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section and set
+`version` in `.claude-plugin/plugin.json` to match (CI checks both are equal).
 
 ## [Unreleased]
+
+## [0.11.0] — 2026-12-04
+
+### Added
+
+- **Claude Code plugin with its own marketplace.** Install with `/plugin marketplace add
+  Zehrom/intellecta` and `/plugin install intellecta@zehrom`, no clone or junction. The repo
+  is still the skill (the root `SKILL.md` loads as the plugin's skill) and is also found by
+  `npx skills add Zehrom/intellecta`. The plugin ships Curador's hooks in
+  `hooks/hooks.json`, with `--remind --if-contract`: they run in every project and exit at
+  once where `CLAUDE.md`/`AGENTS.md` lacks the contract. New
+  `scripts/check-plugin-manifest.py`, in CI, requires the plugin version to match `VERSION`,
+  the marketplace, the name in `SKILL.md` and the scripts the hooks cite.
+
+### Changed
+
+- **Curador knows when it runs from a plugin.** `--remind`/`--sync` run without the
+  project path (they use `CLAUDE_PROJECT_DIR` or the current folder), `--if-contract` exits
+  without walking the tree when the project has no contract and, running from the plugin
+  cache, Curador writes no hook to `.claude/settings.json` (the cache path changes with
+  every version).
 
 ## [0.10.0] — 2026-12-04
 

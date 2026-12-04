@@ -1,0 +1,15 @@
+{
+  "name": "zehrom",
+  "description": "Zehrom's open-source plugins for AI agents.",
+  "owner": {
+    "name": "Zehrom",
+    "url": "https://github.com/Zehrom"
+  },
+  "plugins": [
+    {
+      "name": "intellecta",
+      "source": "./",
+      "description": "The LLM-Wiki curator: a Markdown-first knowledge base for AI agents, read index-first instead of RAG."
+    }
+  ]
+}

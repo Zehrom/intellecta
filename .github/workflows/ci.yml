@@ -33,6 +33,25 @@ jobs:
       - name: Unit — mundo da base (local/drive/ponte, sync de 3 vias, migração)
         run: python tests/test-mundo-kb.py
 
+      - name: Plugin do Claude Code coerente (versao, marketplace, SKILL.md, hooks)
+        run: python scripts/check-plugin-manifest.py
+
+      - name: Smoke — hook do plugin (mudo sem contrato, lembra com contrato)
+        run: |
+          set -euo pipefail
+          PROJ="$(mktemp -d)"
+          mkdir -p "$PROJ/kb"
+          printf 'nome: hook
+idioma: pt-BR
+' > "$PROJ/kb/.kb.yml"
+          printf '# Index
+' > "$PROJ/kb/README.md"
+          out="$(CLAUDE_PROJECT_DIR="$PROJ" python assets/curador-kb.py --remind --if-contract)"
+          test -z "$out"   # sem contrato: nao fala nada
+          python assets/curador-kb.py "$PROJ" --write --no-hook
+          CLAUDE_PROJECT_DIR="$PROJ" python assets/curador-kb.py --remind --if-contract | grep -q "Intellecta"
+          echo "plugin hook ok"
+
       - name: READMEs EN/PT in sync
         run: python scripts/check-readme-sync.py
 

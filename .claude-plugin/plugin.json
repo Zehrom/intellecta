@@ -1,0 +1,10 @@
+{
+  "name": "intellecta",
+  "version": "0.11.0",
+  "description": "The LLM-Wiki curator: a Markdown-first knowledge base for AI agents, read index-first instead of RAG. Hot/cold context budget, deterministic linter, Curador, Léxico, static wiki and MCP server, stdlib only.",
+  "author": { "name": "Zehrom", "url": "https://github.com/Zehrom" },
+  "homepage": "https://github.com/Zehrom/intellecta",
+  "repository": "https://github.com/Zehrom/intellecta",
+  "license": "MIT",
+  "keywords": ["knowledge-base", "llm-wiki", "markdown", "memory", "rag", "curation"]
+}
