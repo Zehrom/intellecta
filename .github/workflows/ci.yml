@@ -44,11 +44,8 @@ jobs:
           set -euo pipefail
           PROJ="$(mktemp -d)"
           mkdir -p "$PROJ/kb"
-          printf 'nome: hook
-idioma: pt-BR
-' > "$PROJ/kb/.kb.yml"
-          printf '# Index
-' > "$PROJ/kb/README.md"
+          printf 'nome: hook\nidioma: pt-BR\n' > "$PROJ/kb/.kb.yml"
+          printf '# Index\n' > "$PROJ/kb/README.md"
           out="$(CLAUDE_PROJECT_DIR="$PROJ" python assets/curador-kb.py --remind --if-contract)"
           test -z "$out"   # sem contrato: nao fala nada
           python assets/curador-kb.py "$PROJ" --write --no-hook
