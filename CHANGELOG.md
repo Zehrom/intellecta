@@ -14,6 +14,12 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ### Adicionado
 
+- **Python: checar, oferecer, nunca instalar calado.** Novo `references/python.md`, lido
+  antes do primeiro script da sessão: detecta Python 3.10+ (inclusive o falso `python` da
+  Microsoft Store, que sai com 9009), usa `py -3`/`python3` quando só eles existem, oferece
+  o comando de instalação por sistema (`winget ... --scope user`, sem admin) e só roda com o
+  sim do usuário; sem Python, segue só com o agente.
+
 - **Mundo da base: local, Google Drive ou ponte.** Nova chave `mundo` no `.kb.yml`
   (`local` | `drive` | `ponte`, alias `world`/`bridge`) e novo `assets/mundo-kb.py`. Em
   `drive`, a base mora numa pasta do Google Drive e o projeto guarda só o `.kb.yml`
@@ -39,6 +45,9 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
   número e data são fato, não prosa a traduzir. Rodando na CI.
 
 ### Corrigido
+
+- **Hook do Curador sem Python não falha mais a cada sessão.** O comando termina em
+  `; exit 0`, válido em Git Bash e PowerShell 5.1; rodar o Curador de novo atualiza o hook.
 
 - **Instalação no README.** A junction do Windows criava `skills\knowledge`, mas a
   skill se chama `intellecta`; o clone em pt-BR apontava para `seu-usuario`. E o

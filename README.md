@@ -419,6 +419,7 @@ intellecta/
 │   ├── artifacts.md        # HTML wiki, llms.txt, RAG export, MCP server
 │   ├── maintenance.md      # linting, frontmatter normalization, Git
 │   ├── mundo.md            # where the base lives: local, Google Drive, or bridged
+│   ├── python.md           # Python check: detect, offer install, never silently
 │   ├── models.md           # templates: .kb.yml, index, entry, decision, source, log
 │   ├── kb.gitignore        # ready-made .gitignore for a knowledge base
 │   └── mcp.json            # example mcpServers config

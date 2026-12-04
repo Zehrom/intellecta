@@ -26,6 +26,7 @@ calls for it* — open the file, then act. Paths are relative to the skill folde
 | Read this | When |
 | --- | --- |
 | `references/adoption.md` | Creating a new base or adopting an existing project; full `.kb.yml` format and key aliases |
+| `references/python.md` | Before the first script of a session, or a script/hook fails for lack of Python — detect, offer install, never silently |
 | `references/collections.md` | Working with `lexico/`, `entidades/`, `analises/` or `overview.md` |
 | `references/ingest.md` | Material arriving from outside: a document, transcript, paper, exported page |
 | `references/eval.md` | Measuring whether the index actually routes — accuracy x token cost |

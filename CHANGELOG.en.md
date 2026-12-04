@@ -14,6 +14,12 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
 
 ### Added
 
+- **Python: check, offer, never install silently.** New `references/python.md`, read
+  before the first script of a session: detects Python 3.10+ (including the fake Microsoft
+  Store `python`, which exits 9009), uses `py -3`/`python3` when only those exist, offers the
+  install command per OS (`winget ... --scope user`, no admin) and runs it only on the
+  user's yes; without Python, carries on agent-only.
+
 - **Where the base lives: local, Google Drive, or bridge.** New `mundo` key in
   `.kb.yml` (`local` | `drive` | `ponte`, aliases `world`/`bridge`) and new
   `assets/mundo-kb.py`. In `drive`, the base lives in a Google Drive folder and the
@@ -40,6 +46,9 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
   translate. Running in CI.
 
 ### Fixed
+
+- **Curador hook no longer fails every session without Python.** The command ends in
+  `; exit 0`, valid in Git Bash and PowerShell 5.1; re-running Curador updates the hook.
 
 - **Installation in the README.** The Windows junction created `skills\knowledge`,
   but the skill is named `intellecta`; the pt-BR clone pointed at `seu-usuario`. The

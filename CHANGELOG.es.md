@@ -14,6 +14,12 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ### Añadido
 
+- **Python: chequear, ofrecer, nunca instalar callado.** Nuevo `references/python.md`,
+  leído antes del primer script de la sesión: detecta Python 3.10+ (incluido el `python`
+  falso de la Microsoft Store, que sale con 9009), usa `py -3`/`python3` cuando solo existen
+  esos, ofrece el comando de instalación por sistema (`winget ... --scope user`, sin admin) y
+  solo lo corre con el sí del usuario; sin Python, sigue solo con el agente.
+
 - **Dónde vive la base: local, Google Drive o puente.** Nueva clave `mundo` en
   `.kb.yml` (`local` | `drive` | `ponte`, alias `world`/`bridge`) y nuevo
   `assets/mundo-kb.py`. En `drive`, la base vive en una carpeta de Google Drive y el
@@ -41,6 +47,9 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
   Corriendo en la CI.
 
 ### Corregido
+
+- **El hook del Curador sin Python ya no falla en cada sesión.** El comando termina en
+  `; exit 0`, válido en Git Bash y PowerShell 5.1; correr el Curador de nuevo actualiza el hook.
 
 - **Instalación en el README.** La junction de Windows creaba `skills\knowledge`,
   pero la skill se llama `intellecta`; el clone en pt-BR apuntaba a `seu-usuario`. Y el

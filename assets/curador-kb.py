@@ -276,7 +276,9 @@ def plant(path: Path, block: str, write: bool) -> str:
 def install_hook(project: Path, write: bool, event: str = "SessionStart",
                  flag: str = "--remind") -> str:
     settings = project / ".claude" / "settings.json"
-    cmd = f'python "{Path(__file__).resolve()}" "{project}" {flag}'
+    # `; exit 0`: sem Python na máquina o hook não vira "hook failed" a cada sessão.
+    # `;` (não `||`) porque o hook roda em Git Bash ou, sem ele, em PowerShell 5.1.
+    cmd = f'python "{Path(__file__).resolve()}" "{project}" {flag}; exit 0'
     data: dict = {}
     if settings.exists():
         try:
