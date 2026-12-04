@@ -11,6 +11,22 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+## [0.11.3] — 2026-12-04
+
+### Corrigido
+
+- **README conferido contra o código, nos 3 idiomas.** Os valores de `status` do exemplo
+  (`aprovado`, que nenhum script conhece) viraram os que o código usa: `rascunho`,
+  `consolidado`, `a validar`, `obsoleto`, `superseded` (o `models.md` também). Os comandos
+  usam `<skill>/assets/...`, com uma nota dizendo onde fica a pasta em cada instalação (clone,
+  plugin, `npx skills`). A seção do Curador conta o hook de fim de sessão da ponte e o modo
+  plugin. A lista do linter ganhou os erros e avisos que faltavam. A estrutura do repo ganhou
+  `VERSION`, changelogs, `NOTICE`, `tests/`, a CI e as checagens. A comparação deixou de dizer
+  que só o Intellecta usa hooks: entrou o claude-mem, e o link do Talamus, que levava a uma
+  lista, deu lugar ao mnemonic. A instalação manual no Codex aponta para `~/.agents/skills`.
+  No pt-BR, voltaram a linha do `eval.md` e o link da comparação. O `curador.md` falava em
+  sete categorias e listava oito.
+
 ## [0.11.2] — 2026-12-04
 
 ### Corrigido

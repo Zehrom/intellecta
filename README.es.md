@@ -11,7 +11,7 @@
 
 _Un producto abierto de **Zehrom**._
 
-**Intellecta** construye y cura una LLM-wiki para tu proyecto: una skill para **Claude Code** y **Codex CLI** (se invoca como `/intellecta`) — y un **servidor MCP** para cualquier otro cliente (Cursor, Windsurf, Claude Desktop). El conocimiento vive como Markdown en disco; el agente lee primero un índice liviano y abre solo lo que necesita. Los archivos fuente son la verdad — la wiki navegable, el índice de máquina `llms.txt` y el feed de embeddings son todos generados, y la wiki abre directo desde `file://`: sin servidor, sin pipeline de build, sin Node.js.
+**Intellecta** construye y cura una LLM-wiki para tu proyecto: una skill para **Claude Code** y **Codex CLI** (se invoca como `/intellecta`, o `/intellecta:intellecta` cuando se instala como plugin) — y un **servidor MCP** para cualquier otro cliente (Cursor, Windsurf, Claude Desktop). El conocimiento vive como Markdown en disco; el agente lee primero un índice liviano y abre solo lo que necesita. Los archivos fuente son la verdad — la wiki navegable, el índice de máquina `llms.txt` y el feed de embeddings son todos generados, y la wiki abre directo desde `file://`: sin servidor, sin pipeline de build, sin Node.js.
 
 ---
 
@@ -45,7 +45,7 @@ El ciclo es **`capturar → enlazar → lint`**: escribís la nota, dejás que s
 
 Hoy hay muchas herramientas que le ponen Markdown adelante a un agente — la LLM Wiki de Karpathy como patrón, Basic Memory y ReMe como productos, las propias skills de agente de Obsidian. La ventaja no es el Markdown, y tampoco es el "sin RAG" (la industria ya se movió para allá). Es lo que mantiene viva una base después de la tercera semana:
 
-- **Un contrato de persistencia, no una buena intención.** Intellecta cablea el `CLAUDE.md`/`AGENTS.md` del proyecto *y* un hook `SessionStart`, así "registrá esto en la base" se dispara de forma determinista en vez de depender de que el modelo se acuerde. Todas las demás herramientas asumen que el conocimiento aparece solo.
+- **Un contrato de persistencia, no una buena intención.** Intellecta cablea el `CLAUDE.md`/`AGENTS.md` del proyecto *y* hooks de sesión, así "registrá esto en la base" se dispara de forma determinista en vez de depender de que el modelo se acuerde. Los hooks solos no son nuevos — claude-mem graba cada sesión con ellos —, pero el contrato decide *qué* entra (conocimiento duradero y curado, en Markdown) y *en cuál* base.
 - **Un presupuesto de contexto.** Caliente/frío con tope duro: un puñado de entradas siempre presentes más la que señala el índice. Ninguna otra tiene noción de lo que el agente debería saber siempre — ni de lo que *no* debe cargar.
 - **Curaduría con humano en el circuito.** El Curador lee un dossier TF-IDF barato, aplica juicio real y propone fusiones / mudanzas / enlaces / cambios de estado — vos confirmás por lote. El mantenimiento es lo que mata a todo segundo cerebro; esta es la respuesta.
 - **Cero infraestructura, todas las caras generadas.** Solo stdlib — sin base vectorial, sin servidor, sin Node. El mismo Markdown se vuelve una wiki `file://`, un índice `llms.txt`, un feed JSONL para embeddings y un servidor MCP.
@@ -76,7 +76,7 @@ Mirá la [comparación](#comparación) más abajo.
 **Para el flujo de trabajo**
 - Un `.kb.yml` por base — la skill lo lee y lo respeta, sin configuración global
 - Soporta bases paralelas con roles distintos (personal vs. oficial) y ruteo entre ellas
-- Linter (`lint-kb.py`): enlaces `.md` rotos y exceso de calientes como errores; caliente-sin-`guia`, huérfanas, estado vencido, confianza baja, lagunas y títulos duplicados como advertencias
+- Linter (`lint-kb.py`): errores — enlaces `.md` rotos, exceso de calientes, índice por encima del tope, `vigencia` inválida en el Léxico; advertencias — caliente sin `guia`, huérfanas, wikilink sin destino, `a validar` vencido, confianza baja, lagunas, títulos duplicados, frontmatter faltante, carpeta que creció sin README propio, copias de conflicto de Drive
 - Normalizador masivo de frontmatter (`frontmatter-kb.py`): completa el frontmatter faltante en todos los `.md` de una pasada (dry-run por defecto, `--write` para aplicar)
 - Funciona tanto con Claude Code (`/intellecta`) como con Codex CLI
 - La base vive **en local, en Google Drive o en puente entre ambos** (`mundo` en `.kb.yml`) — y migra entre ellos, en los dos sentidos, con un comando (`mundo-kb.py`)
@@ -152,7 +152,7 @@ Agregá frontmatter solo para sobrescribir una inferencia o activar una funciona
 ---
 title: Título de la entrada      # si no, el primer H1, y después el nombre de archivo
 type: conceito                   # si no, se infiere de la carpeta (decisoes → decisao, …)
-status: aprovado                 # aprovado | a validar | obsoleto
+status: consolidado             # rascunho | consolidado | a validar | obsoleto | superseded
 tags: [tag-a, tag-b]
 favorite: false                  # true = seleccionada por defecto al abrir la wiki
 guia: true                       # entrada-índice: dice dónde vive cada cosa — la razón para ser caliente
@@ -197,9 +197,9 @@ Una base son solo archivos, así que hace un repo Git excelente. La regla: **ver
 Una base puede vivir en la carpeta del proyecto (`mundo: local`, por defecto), en una carpeta compartida de Google Drive (`mundo: drive` — el proyecto guarda solo el `.kb.yml`, como puntero que todo script sigue) o en ambos, sincronizados (`mundo: ponte`, "puente": historial de git en la copia local, Drive para quien no está en el repositorio).
 
 ```bash
-python assets/mundo-kb.py mi-kb --to ponte --drive "Unidades compartidas/Equipo/kb" --write
-python assets/mundo-kb.py mi-kb --sync --write
-python assets/mundo-kb.py mi-kb --to drive --write
+python <skill>/assets/mundo-kb.py mi-kb --to ponte --drive "Unidades compartidas/Equipo/kb" --write
+python <skill>/assets/mundo-kb.py mi-kb --sync --write
+python <skill>/assets/mundo-kb.py mi-kb --to drive --write
 ```
 
 - **Drive es una carpeta, no una API.** Google Drive para computadoras ya sincroniza; Intellecta solo encuentra la carpeta — sin OAuth, sigue siendo solo stdlib. `drive:` se escribe como lo ves y se resuelve en cualquier máquina: cualquier letra de disco, macOS y el idioma del Drive (`My Drive` = `Meu Drive` = `Mi unidad`).
@@ -238,8 +238,8 @@ npx skills add Zehrom/intellecta
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\intellecta" `
          -Target "C:\ruta\a\intellecta"
 
-# Codex CLI
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\intellecta" `
+# Codex (versiones viejas leen ~/.codex/skills)
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.agents\skills\intellecta" `
          -Target "C:\ruta\a\intellecta"
 ```
 
@@ -248,11 +248,13 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\intellecta" `
 # Claude Code
 ln -s /ruta/a/intellecta ~/.claude/skills/intellecta
 
-# Codex CLI
-ln -s /ruta/a/intellecta ~/.codex/skills/intellecta
+# Codex (versiones viejas leen ~/.codex/skills)
+ln -s /ruta/a/intellecta ~/.agents/skills/intellecta
 ```
 
 Las dos herramientas comparten el mismo repo vía el junction/symlink — un `git pull` y las dos ven la actualización al instante.
+
+**Dónde están los scripts.** Los comandos de este README usan `<skill>/assets/...`: `<skill>` es la carpeta donde está instalado Intellecta — tu clon (enlazado en `~/.claude/skills/intellecta`) en la instalación manual, `~/.claude/plugins/cache/zehrom/intellecta/<versión>/` en el plugin, o la carpeta que eligió `npx skills`. Casi nunca hace falta tipearlos: pedíselo a `/intellecta` y el agente corre el script correcto desde donde esté instalado.
 
 ---
 
@@ -303,7 +305,7 @@ mkdir mi-proyecto-kb && cd mi-proyecto-kb
 # La skill detecta que no hay .kb.yml, hace unas preguntas y arma el andamiaje.
 
 # 5. Generá la wiki (cuando quieras)
-python ~/.claude/skills/intellecta/assets/build-wiki.py .
+python <skill>/assets/build-wiki.py .
 # Abrí wiki/index.html en tu navegador
 ```
 
@@ -316,8 +318,8 @@ python ~/.claude/skills/intellecta/assets/build-wiki.py .
 **Adoptar un proyecto existente (con `.md` ya presentes, o ninguno).** Un comando arranca la base entera — elige dónde vive, arma `.kb.yml` + índice, normaliza el frontmatter y construye la wiki:
 
 ```
-python ~/.claude/skills/intellecta/assets/init-kb.py <proyecto> --type dev|pessoal|docs   # dry-run
-python ~/.claude/skills/intellecta/assets/init-kb.py <proyecto> --type dev --write          # aplica
+python <skill>/assets/init-kb.py <proyecto> --type dev|pessoal|docs   # dry-run
+python <skill>/assets/init-kb.py <proyecto> --type dev --write          # aplica
 ```
 
 - `dev` → base en una **subcarpeta** `knowledge/`, así nunca toca el `README.md`/`CLAUDE.md` del repo.
@@ -330,18 +332,18 @@ Dry-run por defecto; nunca sobrescribe; idempotente. El andamiaje es determinist
 **Actualizar la wiki (`wiki/`) — no es automático.** Regenerá cuando quieras:
 
 ```
-python ~/.claude/skills/intellecta/assets/build-wiki.py <base>
+python <skill>/assets/build-wiki.py <base>
 ```
 
 Para reconstrucción automática al guardar, dejá el watcher corriendo en una terminal:
 
 ```
-python ~/.claude/skills/intellecta/assets/watch-wiki.py <base>
+python <skill>/assets/watch-wiki.py <base>
 ```
 
 **Abrir / buscar.** Doble clic en `wiki/index.html` (`file://`, sin servidor). Búsqueda, modo oscuro, árbol, grafo y Mermaid funcionan offline.
 
-**Chequeo de salud (opcional).** `python ~/.claude/skills/intellecta/assets/lint-kb.py <base>` marca enlaces rotos, huérfanas, exceso de calientes, confianza baja y lagunas.
+**Chequeo de salud (opcional).** `python <skill>/assets/lint-kb.py <base>` marca enlaces rotos, huérfanas, exceso de calientes, confianza baja y lagunas.
 
 El flujo: capturar → `frontmatter-kb --write` → `build-wiki` (o el watcher) → abrir `wiki/index.html`.
 
@@ -354,7 +356,7 @@ El flujo: capturar → `frontmatter-kb --write` → `build-wiki` (o el watcher) 
 **Ordenamiento.** El linter atrapa defectos *mecánicos* (enlaces rotos, exceso de calientes, estado vencido). El Curador atrapa los *semánticos* — duplicación, deriva, conexiones perdidas — y los resuelve **con vos en el circuito**, nunca en silencio.
 
 ```
-python assets/intellecta-kb.py <base>          # dossier en Markdown (--json para salida de máquina)
+python <skill>/assets/intellecta-kb.py <base>          # dossier en Markdown (--json para salida de máquina)
 ```
 
 El script es el esqueleto determinista: calcula similitud coseno TF-IDF entre entradas (sin embeddings, sin red, solo stdlib) y emite una **lista corta de candidatos** en ocho baldes — casi-duplicadas (¿fusionar?), entradas mal ubicadas (¿mover?), enlaces sugeridos (cercanas pero sin enlazar), cambios de temperatura (por función — `guia: true`, nunca por cantidad de citas), hubs no declarados (grado de salida por encima del de entrada — la firma HITS de una entrada-índice que nadie marcó), deriva de ciclo de vida (estado vencido), **contradicciones** y deriva del índice (ausentes del README) — más un **mapa semántico** compacto (título + resumen por entrada).
@@ -366,10 +368,10 @@ El script es el esqueleto determinista: calcula similitud coseno TF-IDF entre en
 **Contrato de persistencia.** Una base solo ayuda si el conocimiento efectivamente aterriza en ella — y la memoria nativa no puede garantizarlo (es puntual y personal). Así que el Curador planta la regla donde el agente la carga en cada sesión:
 
 ```
-python assets/curador-kb.py <proyecto> --write     # contrato + hook (dry-run sin --write)
+python <skill>/assets/curador-kb.py <proyecto> --write     # contrato + hooks (dry-run sin --write)
 ```
 
-Anexa un bloque idempotente al `CLAUDE.md` **y** al `AGENTS.md` del proyecto ("registrá conocimiento duradero en la base, consultá el índice primero, dejá la memoria nativa para pistas efímeras") y fusiona un hook `SessionStart` en `.claude/settings.json` que inyecta un recordatorio de una línea al inicio de cada sesión — el refuerzo determinista. Aditivo y seguro: nunca sobrescribe, nunca duplica, nunca rompe un `settings.json` inválido. Corrélo justo después de la adopción, para que el gesto que crea la base también instale la disciplina que la mantiene alimentada.
+Anexa un bloque idempotente al `CLAUDE.md` **y** al `AGENTS.md` del proyecto ("registrá conocimiento duradero en la base, consultá el índice primero, dejá la memoria nativa para pistas efímeras") y fusiona hooks de sesión en `.claude/settings.json`: `SessionStart` inyecta un recordatorio de una línea al inicio de cada sesión — el refuerzo determinista — y, en una base en puente con Drive, `SessionEnd` sincroniza al salir. Instalado como plugin, los hooks vienen con el plugin y no se escribe nada en `settings.json`. Aditivo y seguro: nunca sobrescribe, nunca duplica, nunca rompe un `settings.json` inválido. Corrélo justo después de la adopción, para que el gesto que crea la base también instale la disciplina que la mantiene alimentada.
 
 **¿Más de una base en un proyecto?** El Curador encuentra cada `.kb.yml` por su cuenta, lee el `role` de cada base (personal/oficial) y la regla de `routing`, y escribe un único contrato que las lista con la guía de cuál usar — sin configuración extra. (Por ejemplo: una base personal de estrategia fuera del repo + la base oficial del equipo adentro.)
 
@@ -390,7 +392,7 @@ Adjuntos / código         (solo si la entrada apunta ahí)
 Responder una pregunta nunca necesita la base entera — solo el índice, las entradas calientes y la única entrada fría que importa. `tokens-kb.py` mide la diferencia sobre **tu** base:
 
 ```
-python ~/.claude/skills/intellecta/assets/tokens-kb.py <base>
+python <skill>/assets/tokens-kb.py <base>
 ```
 
 Reporta dos estrategias para la misma pregunta — *dump* (índice + todas las entradas) vs *índice-primero* (índice + calientes + una fría):
@@ -407,9 +409,9 @@ Límite recomendado: **5 entradas calientes por base** — y como caliente signi
 **Pero barato es solo la mitad de la afirmación.** `tokens-kb.py` asume que la entrada correcta fue encontrada — la "una entrada fría" de su aritmética es el objetivo que vos le pasaste. Si el índice tiene señal suficiente para *llegar* a esa entrada es otra pregunta, y `eval-kb.py` es lo que la responde:
 
 ```
-python ~/.claude/skills/intellecta/assets/eval-kb.py <base> --scaffold   # escribir las preguntas
-python ~/.claude/skills/intellecta/assets/eval-kb.py <base>              # armar la corrida
-python ~/.claude/skills/intellecta/assets/eval-kb.py <base> --score      # acierto x costo
+python <skill>/assets/eval-kb.py <base> --scaffold   # escribir las preguntas
+python <skill>/assets/eval-kb.py <base>              # armar la corrida
+python <skill>/assets/eval-kb.py <base> --score      # acierto x costo
 ```
 
 El agente ve solo el índice y las entradas calientes, nombra la única entrada fría que abriría, y el script puntúa eso contra la entrada-patrón de cada pregunta — así el titular es **acierto de ruteo a un costo de tokens medido**, no uno sin el otro. Es un detector de regresión y una sonda de calidad del índice, no un benchmark adversarial: te dice de forma confiable si el índice de hoy rutea mejor que el del mes pasado. Cada fallo nombra una entrada que existe y no fue alcanzada — un defecto del índice, y la entrada para la próxima pasada del Curador.
@@ -424,6 +426,8 @@ intellecta/
 ├── README.md               # el archivo en inglés
 ├── README.pt-BR.md         # traducción al portugués (BR)
 ├── README.es.md            # este archivo (español)
+├── VERSION                 # fuente única de la versión (plugin.json la sigue)
+├── CHANGELOG.md            # historial de cambios, pt-BR (+ CHANGELOG.en.md, CHANGELOG.es.md)
 ├── media/hero.svg          # imagen hero del proyecto (banner del README)
 ├── .claude-plugin/         # manifiestos de plugin y marketplace de Claude Code (versión = VERSION)
 ├── hooks/hooks.json        # hooks del Curador en el plugin — mudos sin el contrato en el proyecto
@@ -452,14 +456,19 @@ intellecta/
 │   ├── eval-kb.py          # harness de ruteo — ¿el índice llega a la entrada correcta?
 │   ├── mcp-kb.py           # servidor MCP (stdlib puro) — expone la base a cualquier cliente
 │   ├── intellecta-kb.py    # dossier del Curador: candidatos TF-IDF (dups, deriva, contradicciones)
-│   ├── curador-kb.py       # contrato de persistencia: CLAUDE.md/AGENTS.md + hook SessionStart
+│   ├── curador-kb.py       # contrato de persistencia: CLAUDE.md/AGENTS.md + hooks de sesión
 │   ├── mundo-kb.py         # local / Drive / puente: estado, sync de 3 vías, migración en ambos sentidos
-│   └── wiki/               # plantilla de la wiki (index.html, app.js, styles.css)
+│   └── wiki/               # plantilla de la wiki (index.html, app.js, styles.css, vendor/mermaid.min.js)
 ├── scripts/
+│   ├── check-changelog-sync.py  # chequea que los tres CHANGELOG tengan las mismas versiones y secciones
+│   ├── check-plugin-manifest.py # chequea plugin.json, marketplace.json y hooks contra VERSION y SKILL.md
 │   ├── check-readme-sync.py # chequea que todas las traducciones del README queden sincronizadas
 │   └── check-skill-size.py  # falla si el cuerpo de SKILL.md supera el presupuesto de 5k tokens
+├── tests/                  # tests del build de la wiki, del renderizador de Markdown y del sync de mundo (corren en la CI)
+├── .github/workflows/ci.yml # CI: chequeos + tests en cada push
 ├── agents/
 │   └── openai.yaml         # metadatos de interfaz para Codex CLI
+├── NOTICE                  # atribuciones (Mermaid incluido)
 └── LICENSE                 # MIT
 ```
 
@@ -469,25 +478,28 @@ intellecta/
 
 Contra las herramientas que realmente ocupan este espacio hoy — no apps de notas de propósito general. `prompt` significa que el comportamiento existe como una instrucción que el modelo puede seguir o no, no como código.
 
-|                                            | Intellecta | LLM Wiki (gist) | Basic Memory | ReMe | Obsidian + Skills |
-|--------------------------------------------|:---:|:---:|:---:|:---:|:---:|
-| Markdown plano como fuente de verdad        | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Sin índice/DB más allá de los `.md`         | ✓ | ✓ | — | — | — |
-| Cero dependencias pip / npm                 | ✓ | ✓ | — | — | — |
-| Automatización determinista (código, no prompt) | ✓ | — | ✓ | ✓ | ✓ |
-| Capas caliente/frío con tope duro           | ✓ | — | — | — | — |
-| Contrato de persistencia (hook `SessionStart`) | ✓ | — | — | — | — |
-| Linter de la base (enlaces, huérfanas, estado) | ✓ | prompt | — | — | — |
-| Curaduría conversada, confirmada por lote   | ✓ | prompt | — | — | — |
-| Léxico — capa de decodificación de términos | ✓ | — | — | — | — |
-| Wiki estática propia (`file://`, sin app)   | ✓ | — | — | — | — |
-| `llms.txt` + exportación JSONL para embeddings | ✓ | — | — | — | — |
-| Servidor MCP para cualquier cliente         | ✓ | — | ✓ | ✓ | ✓ |
-| Consolidación de notas sin que se la pidan  | — | — | — | ✓ | — |
-| Historia bi-temporal + procedencia          | — | — | — | — | — |
-| Puntaje en benchmark público                | — | — | — | — | — |
+|                                            | Intellecta | LLM Wiki (gist) | Basic Memory | ReMe | Obsidian + Skills | claude-mem |
+|--------------------------------------------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Markdown plano como fuente de verdad        | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| Sin índice/DB más allá de los `.md`         | ✓ | ✓ | — | — | — | — |
+| Cero dependencias pip / npm                 | ✓ | ✓ | — | — | — | — |
+| Automatización determinista (código, no prompt) | ✓ | — | ✓ | ✓ | ✓ | ✓ |
+| Capas caliente/frío con tope duro           | ✓ | — | — | — | — | — |
+| Hooks de sesión (en código, no prompt) | ✓ | — | — | — | — | ✓ |
+| Contrato de persistencia (`CLAUDE.md`/`AGENTS.md`) | ✓ | — | — | — | — | — |
+| Linter de la base (enlaces, huérfanas, estado) | ✓ | prompt | — | — | — | — |
+| Curaduría conversada, confirmada por lote   | ✓ | prompt | — | — | — | — |
+| Léxico — capa de decodificación de términos | ✓ | — | — | — | — | — |
+| Wiki estática propia (`file://`, sin app)   | ✓ | — | — | — | — | — |
+| `llms.txt` + exportación JSONL para embeddings | ✓ | — | — | — | — | — |
+| Servidor MCP para cualquier cliente         | ✓ | — | ✓ | ✓ | ✓ | ✓ |
+| Consolidación de notas sin que se la pidan  | — | — | — | ✓ | — | — |
+| Historia bi-temporal + procedencia          | — | — | — | — | — | — |
+| Puntaje en benchmark público                | — | — | — | — | — | — |
 
-Las últimas tres filas son huecos honestos. La consolidación no pedida es el `auto_dream` de ReMe; la historia bi-temporal y la procedencia las entregan [Talamus](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory) e inspeximus; y ninguna herramienta Markdown-first, esta incluida, fue medida todavía en el [Agent Memory Leaderboard](https://github.com/AML-memory/agent-memory-leaderboard). Están en el roadmap, en ese orden.
+Las últimas tres filas son huecos honestos. La consolidación no pedida es el `auto_dream` de ReMe; la historia bi-temporal y la procedencia ya existen en herramientas como [mnemonic](https://github.com/modeled-information-format/mnemonic); y ninguna herramienta Markdown-first, esta incluida, fue medida todavía en el [Agent Memory Leaderboard](https://github.com/AML-memory/agent-memory-leaderboard). Están en el roadmap, en ese orden.
+
+[claude-mem](https://github.com/thedotmack/claude-mem) es otra capa: graba cada sesión automáticamente en una base SQLite local, con búsqueda. Está en la tabla porque usa los mismos hooks de sesión; los dos pueden correr juntos.
 
 ---
 ## Licencia

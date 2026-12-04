@@ -81,7 +81,7 @@ id: stable-kebab-case-id            # unique in the base; key in the wiki and ra
 title: Entry title
 type: <concept/decision/procedure/insight/source/question>
 collection: <Concepts/Decisions/...> # inferred from parent folder if omitted
-status: <approved | to validate | obsolete>
+status: <rascunho | consolidado | a validar | obsoleto | superseded>  # also: draft, to validate, obsolete
 updated: <YYYY-MM-DD>
 owner: <name or team>               # optional
 tags: [<tag>, <tag>]

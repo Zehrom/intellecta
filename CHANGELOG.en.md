@@ -11,6 +11,21 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section a
 
 ## [Unreleased]
 
+## [0.11.3] — 2026-12-04
+
+### Fixed
+
+- **README checked against the code, in all 3 languages.** The example `status` values
+  (`aprovado`, which no script knows) are now the ones the code uses: `rascunho`,
+  `consolidado`, `a validar`, `obsoleto`, `superseded` (in `models.md` too). Commands use
+  `<skill>/assets/...`, with a note on where that folder is for each install (clone, plugin,
+  `npx skills`). The Curador section covers the bridge's session-end hook and plugin mode. The
+  linter list gained the missing errors and warnings. The repo layout gained `VERSION`, the
+  changelogs, `NOTICE`, `tests/`, CI and the checks. The comparison no longer claims only
+  Intellecta uses hooks: claude-mem is in, and the Talamus link, which led to a list, gave way
+  to mnemonic. The manual Codex install points to `~/.agents/skills`. In pt-BR, the `eval.md`
+  line and the comparison link are back. `curador.md` said seven buckets and listed eight.
+
 ## [0.11.2] — 2026-12-04
 
 ### Fixed

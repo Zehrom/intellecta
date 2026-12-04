@@ -11,6 +11,22 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ## [Sin publicar]
 
+## [0.11.3] — 2026-12-04
+
+### Corregido
+
+- **README contrastado con el código, en los 3 idiomas.** Los valores de `status` del ejemplo
+  (`aprovado`, que ningún script conoce) pasaron a ser los que usa el código: `rascunho`,
+  `consolidado`, `a validar`, `obsoleto`, `superseded` (también en `models.md`). Los comandos
+  usan `<skill>/assets/...`, con una nota sobre dónde queda esa carpeta en cada instalación
+  (clon, plugin, `npx skills`). La sección del Curador cuenta el hook de fin de sesión del
+  puente y el modo plugin. La lista del linter ganó los errores y advertencias que faltaban.
+  La estructura del repo ganó `VERSION`, los changelogs, `NOTICE`, `tests/`, la CI y los
+  chequeos. La comparación dejó de decir que solo Intellecta usa hooks: entró claude-mem, y el
+  enlace a Talamus, que llevaba a una lista, dio paso a mnemonic. La instalación manual en
+  Codex apunta a `~/.agents/skills`. En pt-BR volvieron la línea de `eval.md` y el enlace de
+  la comparación. `curador.md` hablaba de siete categorías y listaba ocho.
+
 ## [0.11.2] — 2026-12-04
 
 ### Corregido
