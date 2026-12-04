@@ -11,6 +11,25 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+## [0.12.0] — 2026-12-04
+
+### Adicionado
+
+- **Pacote para o diretório de plugins da OpenAI (ChatGPT + Codex).**
+  `scripts/build-openai-package.py` gera `dist/intellecta-openai-<versão>.zip` a partir de
+  `packaging/openai/plugin.json` (formato portável, com `extensions.com.openai.interface`). O
+  ZIP leva a skill inteira em `skills/intellecta/`, porque lá não existe
+  `${CLAUDE_PLUGIN_ROOT}`, e vai sem hooks, que o diretório público recusa: o Curador segue
+  pelo contrato no `AGENTS.md`. Com `--check`, só valida (versão, limites dos campos, ícone,
+  arquivos citados no `SKILL.md`, ausência de hooks) e roda na CI. Ícone quadrado novo em
+  `media/icon.svg`.
+
+### Corrigido
+
+- `agents/openai.yaml` ainda chamava a skill de "Knowledge"; agora é Intellecta, em inglês.
+- A entrada `skills/intellecta/SKILL.md` diz onde está a raiz quando o agente não expande
+  `${CLAUDE_PLUGIN_ROOT}` (`../../SKILL.md`).
+
 ## [0.11.3] — 2026-12-04
 
 ### Corrigido

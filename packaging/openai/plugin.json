@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "intellecta",
+  "version": "0.12.0",
+  "description": "The LLM-Wiki curator: a Markdown-first knowledge base for AI agents, read index-first instead of RAG. Hot/cold context budget, deterministic linter, Curador, Léxico and a static wiki, stdlib only.",
+  "author": {
+    "name": "Zehrom",
+    "url": "https://github.com/Zehrom"
+  },
+  "homepage": "https://github.com/Zehrom/intellecta",
+  "repository": "https://github.com/Zehrom/intellecta",
+  "license": "MIT",
+  "keywords": [
+    "knowledge-base",
+    "llm-wiki",
+    "markdown",
+    "memory",
+    "rag",
+    "curation"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Intellecta",
+        "shortDescription": "Project memory in Markdown",
+        "longDescription": "Intellecta builds and curates a knowledge base for your project in plain Markdown files. The agent reads a light index first and opens only the entry it needs, instead of searching a vector database. A small set of always-on entries carries what the agent should always know; everything else loads on demand. It records decisions, concepts and open questions with their sources, keeps an append-only log, decodes the team's own terms through a Léxico, checks the base with a deterministic linter, and proposes merges, moves and links that you confirm. A static wiki and an llms.txt index are generated from the same files. Scripts use the Python standard library only. The base stays on your disk, or in a Google Drive folder you choose.",
+        "developerName": "Zehrom",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://github.com/Zehrom/intellecta",
+        "supportURL": "https://github.com/Zehrom/intellecta/issues",
+        "composerIcon": "./media/icon.svg",
+        "logo": "./media/icon.svg"
+      }
+    }
+  }
+}

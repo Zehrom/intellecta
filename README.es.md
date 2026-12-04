@@ -230,6 +230,8 @@ La skill aparece como `/intellecta:intellecta` (o simplemente pedilo; se dispara
 npx skills add Zehrom/intellecta
 ```
 
+**Codex y ChatGPT — plugin de OpenAI.** El `npx skills add` de arriba ya lo instala para Codex. Para el directorio de plugins de OpenAI, `python scripts/build-openai-package.py` genera `dist/intellecta-openai-<versión>.zip`: solo la skill, sin los hooks de sesión que el directorio no acepta — el Curador sigue valiendo por el contrato en `AGENTS.md`.
+
 **Manual — clonar y enlazar** (desarrollo, o para fijar una versión). Este repo es la skill en sí; apuntá tus herramientas hacia él con junctions de directorio (en Windows no hace falta ser admin):
 
 **Windows**
@@ -429,7 +431,9 @@ intellecta/
 ├── VERSION                 # fuente única de la versión (plugin.json la sigue)
 ├── CHANGELOG.md            # historial de cambios, pt-BR (+ CHANGELOG.en.md, CHANGELOG.es.md)
 ├── media/hero.svg          # imagen hero del proyecto (banner del README)
+├── media/icon.svg          # ícono cuadrado (paquete del plugin de OpenAI)
 ├── .claude-plugin/         # manifiestos de plugin y marketplace de Claude Code (versión = VERSION)
+├── packaging/openai/       # manifiesto del plugin de OpenAI, formato portable (versión = VERSION)
 ├── hooks/hooks.json        # hooks del Curador en el plugin — mudos sin el contrato en el proyecto
 ├── skills/intellecta/      # entrada del plugin: da nombre fijo a la skill y apunta al SKILL.md de la raíz
 ├── references/             # lectura bajo demanda — divulgación progresiva
@@ -460,6 +464,7 @@ intellecta/
 │   ├── mundo-kb.py         # local / Drive / puente: estado, sync de 3 vías, migración en ambos sentidos
 │   └── wiki/               # plantilla de la wiki (index.html, app.js, styles.css, vendor/mermaid.min.js)
 ├── scripts/
+│   ├── build-openai-package.py  # genera el ZIP del plugin de OpenAI (solo la skill, sin hooks)
 │   ├── check-changelog-sync.py  # chequea que los tres CHANGELOG tengan las mismas versiones y secciones
 │   ├── check-plugin-manifest.py # chequea plugin.json, marketplace.json y hooks contra VERSION y SKILL.md
 │   ├── check-readme-sync.py # chequea que todas las traducciones del README queden sincronizadas

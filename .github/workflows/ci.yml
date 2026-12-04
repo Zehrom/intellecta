@@ -36,6 +36,9 @@ jobs:
       - name: Plugin do Claude Code coerente (versao, marketplace, SKILL.md, hooks)
         run: python scripts/check-plugin-manifest.py
 
+      - name: Pacote do plugin da OpenAI (manifesto, limites, sem hooks)
+        run: python scripts/build-openai-package.py --check
+
       - name: Smoke — hook do plugin (mudo sem contrato, lembra com contrato)
         run: |
           set -euo pipefail

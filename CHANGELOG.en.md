@@ -11,6 +11,25 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section a
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-04
+
+### Added
+
+- **Package for the OpenAI plugin directory (ChatGPT + Codex).**
+  `scripts/build-openai-package.py` builds `dist/intellecta-openai-<version>.zip` from
+  `packaging/openai/plugin.json` (portable format, with `extensions.com.openai.interface`). The
+  ZIP carries the whole skill under `skills/intellecta/`, since `${CLAUDE_PLUGIN_ROOT}` does not
+  exist there, and ships without hooks, which the public directory rejects: Curador keeps
+  working through the contract in `AGENTS.md`. With `--check` it only validates (version, field
+  limits, icon, files cited in `SKILL.md`, no hooks) and runs in CI. New square icon at
+  `media/icon.svg`.
+
+### Fixed
+
+- `agents/openai.yaml` still called the skill "Knowledge"; it is now Intellecta, in English.
+- The `skills/intellecta/SKILL.md` entry point says where the root is when the agent does not
+  expand `${CLAUDE_PLUGIN_ROOT}` (`../../SKILL.md`).
+
 ## [0.11.3] — 2026-12-04
 
 ### Fixed

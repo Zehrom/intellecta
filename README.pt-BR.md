@@ -230,6 +230,8 @@ A skill aparece como `/intellecta:intellecta` (ou é só pedir; ela dispara pela
 npx skills add Zehrom/intellecta
 ```
 
+**Codex e ChatGPT — plugin da OpenAI.** O `npx skills add` acima já instala para o Codex. Para o diretório de plugins da OpenAI, `python scripts/build-openai-package.py` gera `dist/intellecta-openai-<versão>.zip`: só a skill, sem os hooks de sessão que o diretório não aceita — o Curador segue valendo pelo contrato no `AGENTS.md`.
+
 **Manual — clonar e linkar** (desenvolvimento, ou para fixar uma versão). Este repo é a própria skill; aponte suas ferramentas para ele com junctions de diretório (não exigem admin no Windows):
 
 **Windows**
@@ -429,7 +431,9 @@ intellecta/
 ├── VERSION                 # fonte única da versão (o plugin.json acompanha)
 ├── CHANGELOG.md            # histórico de mudanças, pt-BR (+ CHANGELOG.en.md, CHANGELOG.es.md)
 ├── media/hero.svg          # imagem hero do projeto (banner do README)
+├── media/icon.svg          # ícone quadrado (pacote do plugin da OpenAI)
 ├── .claude-plugin/         # manifestos de plugin e marketplace do Claude Code (versão = VERSION)
+├── packaging/openai/       # manifesto do plugin da OpenAI, formato portável (versão = VERSION)
 ├── hooks/hooks.json        # hooks do Curador no plugin — mudos sem o contrato no projeto
 ├── skills/intellecta/      # entrada do plugin: dá nome fixo à skill e aponta para o SKILL.md da raiz
 ├── references/             # lidos sob demanda — divulgação progressiva
@@ -460,6 +464,7 @@ intellecta/
 │   ├── mundo-kb.py         # local / Drive / ponte: estado, sync de 3 vias, migração nos dois sentidos
 │   └── wiki/               # template da wiki (index.html, app.js, styles.css, vendor/mermaid.min.js)
 ├── scripts/
+│   ├── build-openai-package.py  # gera o ZIP do plugin da OpenAI (só a skill, sem hooks)
 │   ├── check-changelog-sync.py  # confere se os três CHANGELOGs têm as mesmas versões e seções
 │   ├── check-plugin-manifest.py # confere plugin.json, marketplace.json e hooks contra o VERSION e o SKILL.md
 │   ├── check-readme-sync.py # confere se todas as traduções do README seguem sincronizadas

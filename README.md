@@ -230,6 +230,8 @@ The skill shows up as `/intellecta:intellecta` (or just ask; it triggers from it
 npx skills add Zehrom/intellecta
 ```
 
+**Codex and ChatGPT — OpenAI plugin.** `npx skills add` above already installs it for Codex. For the OpenAI plugin directory, `python scripts/build-openai-package.py` builds `dist/intellecta-openai-<version>.zip`: skills only, without the session hooks the directory does not accept — Curador keeps working through the contract in `AGENTS.md`.
+
 **Manual — clone and link** (development, or to pin a version). This repo is the skill itself; point your tools at it with directory junctions (no admin required on Windows):
 
 **Windows**
@@ -429,7 +431,9 @@ intellecta/
 ├── VERSION                 # single source of the version (plugin.json follows it)
 ├── CHANGELOG.md            # changelog, pt-BR (+ CHANGELOG.en.md, CHANGELOG.es.md)
 ├── media/hero.svg          # project hero image (README banner)
+├── media/icon.svg          # square icon (OpenAI plugin package)
 ├── .claude-plugin/         # Claude Code plugin + marketplace manifests (version = VERSION)
+├── packaging/openai/       # OpenAI plugin manifest, portable format (version = VERSION)
 ├── hooks/hooks.json        # plugin's Curador hooks — silent unless the project has the contract
 ├── skills/intellecta/      # plugin entry point: gives the skill a stable name, points to the root SKILL.md
 ├── references/             # read on demand — progressive disclosure
@@ -460,6 +464,7 @@ intellecta/
 │   ├── mundo-kb.py         # local / Drive / bridge: status, 3-way sync, migration both ways
 │   └── wiki/               # wiki template (index.html, app.js, styles.css, vendor/mermaid.min.js)
 ├── scripts/
+│   ├── build-openai-package.py  # builds the OpenAI plugin ZIP (skills only, no hooks)
 │   ├── check-changelog-sync.py  # checks the three CHANGELOGs keep the same versions and sections
 │   ├── check-plugin-manifest.py # checks plugin.json, marketplace.json and hooks against VERSION and SKILL.md
 │   ├── check-readme-sync.py # checks every README translation stays in sync

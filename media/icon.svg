@@ -1,0 +1,13 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t">
+  <title id="t">Intellecta</title>
+  <rect width="512" height="512" rx="112" fill="#16191b"/>
+  <rect x="96" y="104" width="232" height="304" rx="28" fill="#2f3438"/>
+  <rect x="132" y="152" width="160" height="24" rx="12" fill="#dfe3e6"/>
+  <rect x="132" y="208" width="120" height="16" rx="8" fill="#3a3f43"/>
+  <rect x="132" y="244" width="140" height="16" rx="8" fill="#3a3f43"/>
+  <rect x="132" y="280" width="104" height="16" rx="8" fill="#3a3f43"/>
+  <rect x="132" y="316" width="128" height="16" rx="8" fill="#3a3f43"/>
+  <circle cx="368" cy="176" r="40" fill="#2dd4bf"/>
+  <circle cx="392" cy="336" r="28" fill="#2dd4bf" opacity="0.7"/>
+  <path d="M328 176 H368 M328 336 H392" stroke="#2dd4bf" stroke-width="12" stroke-linecap="round"/>
+</svg>

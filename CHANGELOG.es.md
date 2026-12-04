@@ -11,6 +11,25 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ## [Sin publicar]
 
+## [0.12.0] — 2026-12-04
+
+### Añadido
+
+- **Paquete para el directorio de plugins de OpenAI (ChatGPT + Codex).**
+  `scripts/build-openai-package.py` genera `dist/intellecta-openai-<versión>.zip` a partir de
+  `packaging/openai/plugin.json` (formato portable, con `extensions.com.openai.interface`). El
+  ZIP lleva la skill entera en `skills/intellecta/`, porque allí no existe
+  `${CLAUDE_PLUGIN_ROOT}`, y va sin hooks, que el directorio público rechaza: el Curador sigue
+  por el contrato en `AGENTS.md`. Con `--check` solo valida (versión, límites de los campos,
+  ícono, archivos citados en `SKILL.md`, ausencia de hooks) y corre en la CI. Ícono cuadrado
+  nuevo en `media/icon.svg`.
+
+### Corregido
+
+- `agents/openai.yaml` todavía llamaba a la skill "Knowledge"; ahora es Intellecta, en inglés.
+- La entrada `skills/intellecta/SKILL.md` dice dónde está la raíz cuando el agente no expande
+  `${CLAUDE_PLUGIN_ROOT}` (`../../SKILL.md`).
+
 ## [0.11.3] — 2026-12-04
 
 ### Corregido

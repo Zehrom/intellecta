@@ -9,7 +9,9 @@ metadata:
 
 The full skill lives at the plugin root. Before doing anything else, read
 `${CLAUDE_PLUGIN_ROOT}/SKILL.md` and follow it. Every path it gives (`references/...`,
-`assets/...`, `<skill>/...`) is relative to `${CLAUDE_PLUGIN_ROOT}`.
+`assets/...`, `<skill>/...`) is relative to `${CLAUDE_PLUGIN_ROOT}`. If that variable is
+not expanded (an agent other than Claude Code), the plugin root is two folders above this
+file: `../../SKILL.md`.
 
 <!-- Why this file exists: a Claude Code plugin names a skill after its folder. Loaded from
 the root, the skill was called after the cache folder (`intellecta:0-11-0`). This entry point
