@@ -213,16 +213,18 @@ Detalhes: [`references/mundo.md`](references/mundo.md).
 
 ## Instalação
 
+**Requisito: Python 3.10+ no PATH** (só stdlib, sem `pip install`). Sem ele a skill ainda funciona — o agente lê e escreve a base pelo índice — mas os scripts não rodam: wiki, linter, dossiê do Curador, o hook de sessão, a sincronização do `mundo` e o servidor MCP. No Windows: `winget install Python.Python.3.12`.
+
 Este repo é a própria skill. Aponte suas ferramentas para ele com junctions de diretório (não exigem admin no Windows):
 
 **Windows**
 ```powershell
 # Claude Code
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\intellecta" `
          -Target "C:\caminho\para\intellecta"
 
 # Codex CLI
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\intellecta" `
          -Target "C:\caminho\para\intellecta"
 ```
 
@@ -272,7 +274,7 @@ Mesma disciplina de recuperação, mesma fonte Markdown — agora também de edi
 
 ```bash
 # 1. Clone a skill (onde preferir)
-git clone https://github.com/seu-usuario/intellecta
+git clone https://github.com/Zehrom/intellecta
 
 # 2. Linke no seu tool (veja Instalação acima para junctions no Windows)
 ln -s "$(pwd)/intellecta" ~/.claude/skills/intellecta

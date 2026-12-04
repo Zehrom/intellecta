@@ -213,16 +213,18 @@ Details: [`references/mundo.md`](references/mundo.md).
 
 ## Installation
 
+**Requirement: Python 3.10+ on the PATH** (stdlib only, no `pip install`). Without it the skill still works — the agent reads and writes the base index-first — but the scripts do not run: wiki, linter, Curador dossier, the session hook, `mundo` sync and the MCP server. On Windows: `winget install Python.Python.3.12`.
+
 This repo is the skill itself. Point your tools at it with directory junctions (no admin required on Windows):
 
 **Windows**
 ```powershell
 # Claude Code
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\knowledge" `
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\intellecta" `
          -Target "C:\path\to\intellecta"
 
 # Codex CLI
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\knowledge" `
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.codex\skills\intellecta" `
          -Target "C:\path\to\intellecta"
 ```
 

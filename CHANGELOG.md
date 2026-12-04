@@ -38,6 +38,10 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ### Corrigido
 
+- **Instalação no README.** A junction do Windows criava `skills\knowledge`, mas a
+  skill se chama `intellecta`; o clone em pt-BR apontava para `seu-usuario`. E o
+  requisito de Python 3.10+ no PATH passa a ser dito, com o que a skill perde sem ele.
+
 - **Curador com base fora do projeto** (`--base <caminho absoluto>`) caía com
   `ValueError` ao montar o caminho relativo; agora usa o caminho absoluto.
 

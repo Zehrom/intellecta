@@ -40,6 +40,10 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ### Corregido
 
+- **Instalación en el README.** La junction de Windows creaba `skills\knowledge`,
+  pero la skill se llama `intellecta`; el clone en pt-BR apuntaba a `seu-usuario`. Y el
+  requisito de Python 3.10+ en el PATH pasa a estar dicho, con lo que la skill pierde sin él.
+
 - **Curador con una base fuera del proyecto** (`--base <ruta absoluta>`) caía con
   `ValueError` al armar la ruta relativa; ahora usa la ruta absoluta.
 

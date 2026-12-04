@@ -39,6 +39,10 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section.
 
 ### Fixed
 
+- **Installation in the README.** The Windows junction created `skills\knowledge`,
+  but the skill is named `intellecta`; the pt-BR clone pointed at `seu-usuario`. The
+  Python 3.10+ on PATH requirement is now stated, with what the skill loses without it.
+
 - **Curador with a base outside the project** (`--base <absolute path>`) crashed with
   `ValueError` while building the relative path; it now uses the absolute path.
 
