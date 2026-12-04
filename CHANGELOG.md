@@ -11,6 +11,17 @@ no cabeçalho do `llms.txt` e em cada registro do `rag-index.jsonl`. Ao subir o
 
 ## [Não lançado]
 
+## [0.11.2] — 2026-12-04
+
+### Corrigido
+
+- **O frontmatter do `SKILL.md` não era YAML válido.** A `description` trazia
+  `Intellecta's curation: conversational` sem aspas; `: ` no meio de um escalar é erro de
+  YAML, e o Claude Code descartava o frontmatter inteiro (aviso *Failed to parse YAML
+  frontmatter*). Na instalação por plugin isso escondia a skill da lista do agente. O texto
+  virou `Intellecta's curation — for conversational`, e o `check-plugin-manifest.py` agora
+  recusa `: ` ou ` #` em escalar sem aspas no frontmatter dos dois `SKILL.md`.
+
 ## [0.11.1] — 2026-12-04
 
 ### Corrigido

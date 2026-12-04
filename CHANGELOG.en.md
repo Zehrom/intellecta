@@ -11,6 +11,17 @@ bumping `VERSION`, move whatever is in _Unreleased_ into the new dated section a
 
 ## [Unreleased]
 
+## [0.11.2] — 2026-12-04
+
+### Fixed
+
+- **The `SKILL.md` frontmatter was not valid YAML.** The `description` carried an unquoted
+  `Intellecta's curation: conversational`; `: ` inside a plain scalar is a YAML error, and
+  Claude Code dropped the whole frontmatter (*Failed to parse YAML frontmatter*). Installed
+  as a plugin, that hid the skill from the agent's list. The text is now
+  `Intellecta's curation — for conversational`, and `check-plugin-manifest.py` rejects `: `
+  or ` #` in an unquoted scalar in both `SKILL.md` frontmatters.
+
 ## [0.11.1] — 2026-12-04
 
 ### Fixed

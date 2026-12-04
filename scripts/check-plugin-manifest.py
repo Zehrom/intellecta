@@ -11,7 +11,9 @@ instala, entao ela tem que andar junto com o VERSION (fonte unica). Checa:
   - o marketplace lista o plugin pelo mesmo nome, com source "./";
   - o name do frontmatter do SKILL.md e o do plugin batem;
   - skills/<nome>/SKILL.md existe, aponta para a raiz e repete name e description dela;
-  - todo script citado nos hooks existe.
+  - todo script citado nos hooks existe;
+  - os escalares sem aspas do frontmatter dos SKILL.md sao YAML valido (": " ou " #"
+    no meio derrubam o parser do Claude Code, que descarta o frontmatter inteiro).
 """
 from __future__ import annotations
 
@@ -28,6 +30,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def load(rel: str) -> dict:
     return json.loads((ROOT / rel).read_text(encoding="utf-8"))
+
+
+def plain_scalar_errors(path: Path) -> list[str]:
+    """Escalar YAML sem aspas nao pode ter ': ' nem ' #' no meio (vira mapa/comentario)."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        return [f"{path.relative_to(ROOT).as_posix()}: sem frontmatter"]
+    head = lines[1:lines.index("---", 1)]
+    out = []
+    for n, line in enumerate(head, start=2):
+        m = re.match(r"^\s*[\w.-]+:\s+(.+)$", line)
+        if not m:
+            continue
+        value = m.group(1)
+        if value[0] in "\"'|>[{":
+            continue
+        if ": " in value or " #" in value or value.endswith(":"):
+            out.append(f"{path.relative_to(ROOT).as_posix()}:{n}: escalar sem aspas com ': ' ou ' #' "
+                       "e YAML invalido (o Claude Code ignora o frontmatter)")
+    return out
 
 
 def main() -> int:
@@ -67,6 +89,10 @@ def main() -> int:
                 errs.append(f"{key} de skills/{plugin.get('name')}/SKILL.md difere do SKILL.md da raiz")
         if "${CLAUDE_PLUGIN_ROOT}/SKILL.md" not in entry_md.read_text(encoding="utf-8"):
             errs.append("a entrada do plugin nao aponta para ${CLAUDE_PLUGIN_ROOT}/SKILL.md")
+
+    for md in (ROOT / "SKILL.md", entry_md):
+        if md.is_file():
+            errs += plain_scalar_errors(md)
 
     for groups in hooks.get("hooks", {}).values():
         for g in groups:

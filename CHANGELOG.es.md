@@ -11,6 +11,17 @@ subir `VERSION`, mueve lo que esté en _Sin publicar_ a la nueva sección fechad
 
 ## [Sin publicar]
 
+## [0.11.2] — 2026-12-04
+
+### Corregido
+
+- **El frontmatter del `SKILL.md` no era YAML válido.** La `description` llevaba
+  `Intellecta's curation: conversational` sin comillas; `: ` dentro de un escalar es un error
+  de YAML, y Claude Code descartaba todo el frontmatter (*Failed to parse YAML frontmatter*).
+  Instalada como plugin, eso ocultaba la skill de la lista del agente. El texto pasó a
+  `Intellecta's curation — for conversational`, y `check-plugin-manifest.py` rechaza `: ` o
+  ` #` en un escalar sin comillas en el frontmatter de ambos `SKILL.md`.
+
 ## [0.11.1] — 2026-12-04
 
 ### Corregido
